@@ -1,0 +1,462 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { motion, AnimatePresence } from 'framer-motion'
+import toast from 'react-hot-toast'
+import { createClient } from '@/lib/supabase/client'
+import LoadingSpinner from '@/components/ui/LoadingSpinner'
+
+interface Gym {
+  id: string
+  name: string
+  owner_id: string
+  status: 'active' | 'inactive'
+  created_at: string
+  profiles?: { name: string; email: string }
+}
+
+interface Member {
+  id: string
+  user_id: string
+  name: string
+  email: string
+  role: string
+  gym_id: string | null
+  onboarding_complete: boolean
+  created_at: string
+  gyms?: { name: string }
+}
+
+interface Prompt {
+  id: string
+  name: string
+  system_prompt: string
+  created_at: string
+}
+
+interface Props {
+  gyms: Gym[]
+  members: Member[]
+  prompts: Prompt[]
+}
+
+type Tab = 'gyms' | 'members' | 'prompts'
+
+export default function AdminClient({ gyms: initGyms, members, prompts: initPrompts }: Props) {
+  const router = useRouter()
+  const supabase = createClient()
+  const [activeTab, setActiveTab] = useState<Tab>('gyms')
+  const [gyms, setGyms] = useState(initGyms)
+  const [prompts, setPrompts] = useState(initPrompts)
+  const [showCreateGym, setShowCreateGym] = useState(false)
+  const [gymName, setGymName] = useState('')
+  const [ownerName, setOwnerName] = useState('')
+  const [ownerEmail, setOwnerEmail] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [editingPrompt, setEditingPrompt] = useState<Prompt | null>(null)
+  const [savingPrompt, setSavingPrompt] = useState(false)
+  const [search, setSearch] = useState('')
+
+  const signOut = async () => {
+    await supabase.auth.signOut()
+    router.push('/')
+  }
+
+  const createGym = async () => {
+    if (!gymName.trim() || !ownerName.trim() || !ownerEmail.trim()) {
+      toast.error('All fields required')
+      return
+    }
+    setCreating(true)
+    try {
+      const res = await fetch('/api/create-gym', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gymName, ownerName, ownerEmail }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed')
+      toast.success('Gym and owner account created!')
+      setShowCreateGym(false)
+      setGymName(''); setOwnerName(''); setOwnerEmail('')
+      router.refresh()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create gym')
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const toggleGymStatus = async (gym: Gym) => {
+    const newStatus = gym.status === 'active' ? 'inactive' : 'active'
+    const { error } = await supabase.from('gyms').update({ status: newStatus }).eq('id', gym.id)
+    if (error) { toast.error('Failed to update status'); return }
+    setGyms(prev => prev.map(g => g.id === gym.id ? { ...g, status: newStatus } : g))
+    toast.success(`Gym ${newStatus}`)
+  }
+
+  const savePrompt = async () => {
+    if (!editingPrompt) return
+    setSavingPrompt(true)
+    const { error } = await supabase
+      .from('ai_prompts')
+      .update({ system_prompt: editingPrompt.system_prompt })
+      .eq('id', editingPrompt.id)
+    if (error) { toast.error('Failed to save'); setSavingPrompt(false); return }
+    setPrompts(prev => prev.map(p => p.id === editingPrompt.id ? editingPrompt : p))
+    setEditingPrompt(null)
+    toast.success('Prompt saved!')
+    setSavingPrompt(false)
+  }
+
+  const filteredMembers = members.filter(m =>
+    m.name?.toLowerCase().includes(search.toLowerCase()) ||
+    m.email?.toLowerCase().includes(search.toLowerCase()) ||
+    m.gyms?.name?.toLowerCase().includes(search.toLowerCase())
+  )
+
+  const tabs: { id: Tab; label: string; icon: string; count: number }[] = [
+    { id: 'gyms', label: 'Gyms', icon: '🏢', count: gyms.length },
+    { id: 'members', label: 'All Members', icon: '👥', count: members.length },
+    { id: 'prompts', label: 'AI Prompts', icon: '🤖', count: prompts.length },
+  ]
+
+  return (
+    <div className="min-h-screen" style={{ background: '#000' }}>
+      <header
+        className="sticky top-0 z-40 px-6 py-4"
+        style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.95)', backdropFilter: 'blur(12px)' }}
+      >
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div
+              className="font-syne font-black text-lg"
+              style={{
+                background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              FitAI Pro
+            </div>
+            <span
+              className="px-2 py-0.5 rounded-full text-xs font-semibold"
+              style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }}
+            >
+              Super Admin
+            </span>
+          </div>
+          <button
+            onClick={signOut}
+            className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors"
+            style={{ border: '1px solid #1a1a1a' }}
+          >
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="mb-8">
+          <h1 className="font-syne font-black text-3xl text-white mb-1">Admin Panel</h1>
+          <p className="text-white/40">Manage all gyms, members, and AI settings</p>
+        </div>
+
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-3 mb-8">
+          {[
+            { label: 'Gyms', value: gyms.length },
+            { label: 'Active', value: gyms.filter(g => g.status === 'active').length },
+            { label: 'Total Members', value: members.filter(m => m.role === 'member').length },
+            { label: 'Onboarded', value: members.filter(m => m.onboarding_complete).length },
+            { label: 'Gym Owners', value: members.filter(m => m.role === 'gym_owner').length },
+            { label: 'AI Prompts', value: prompts.length },
+          ].map((s, i) => (
+            <div
+              key={i}
+              className="rounded-xl p-4 text-center"
+              style={{ background: '#111', border: '1px solid #1a1a1a' }}
+            >
+              <div className="font-mono font-black text-xl" style={{ color: '#C9A84C' }}>{s.value}</div>
+              <div className="text-white/30 text-xs mt-1">{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div
+          className="flex gap-1 mb-6 p-1 rounded-2xl inline-flex"
+          style={{ background: '#111', border: '1px solid #1a1a1a' }}
+        >
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200"
+              style={{
+                background: activeTab === tab.id ? 'linear-gradient(135deg, #C9A84C, #E8C97A)' : 'transparent',
+                color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.5)',
+              }}
+            >
+              {tab.icon} {tab.label}
+              <span
+                className="text-xs font-mono px-1.5 py-0.5 rounded-full"
+                style={{
+                  background: activeTab === tab.id ? 'rgba(0,0,0,0.2)' : '#1a1a1a',
+                  color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.3)',
+                }}
+              >
+                {tab.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {activeTab === 'gyms' && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+            <div className="p-6 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
+              <h2 className="font-syne font-bold text-white">All Gyms</h2>
+              <button
+                onClick={() => setShowCreateGym(true)}
+                className="px-4 py-2 rounded-xl font-semibold text-sm text-black"
+                style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+              >
+                + Add Gym
+              </button>
+            </div>
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                  {['Gym Name', 'Owner', 'Status', 'Created', ''].map((h, i) => (
+                    <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {gyms.map((gym, i) => (
+                  <tr key={gym.id} style={{ borderBottom: i < gyms.length - 1 ? '1px solid #1a1a1a' : 'none' }}>
+                    <td className="px-6 py-4 font-medium text-white">{gym.name}</td>
+                    <td className="px-6 py-4 text-white/60 text-sm">
+                      <div>{(gym.profiles as any)?.name || '—'}</div>
+                      <div className="text-white/30 text-xs">{(gym.profiles as any)?.email}</div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className="px-2 py-0.5 rounded-full text-xs font-semibold"
+                        style={{
+                          background: gym.status === 'active' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+                          color: gym.status === 'active' ? '#4ade80' : '#f87171',
+                          border: `1px solid ${gym.status === 'active' ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}`,
+                        }}
+                      >
+                        {gym.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-white/40 text-sm">{new Date(gym.created_at).toLocaleDateString()}</td>
+                    <td className="px-6 py-4">
+                      <button
+                        onClick={() => toggleGymStatus(gym)}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold"
+                        style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
+                      >
+                        {gym.status === 'active' ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {activeTab === 'members' && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+            <div className="p-6 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
+              <h2 className="font-syne font-bold text-white">All Members</h2>
+              <div
+                className="flex items-center gap-2 px-3 py-2 rounded-xl"
+                style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                  <circle cx="6" cy="6" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
+                  <path d="M10 10L13 13" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className="bg-transparent text-white text-sm outline-none placeholder:text-white/20 w-36"
+                />
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                    {['Name', 'Email', 'Role', 'Gym', 'Status', 'Joined'].map((h, i) => (
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredMembers.map((m, i) => (
+                    <tr key={m.id} style={{ borderBottom: i < filteredMembers.length - 1 ? '1px solid #1a1a1a' : 'none' }}>
+                      <td className="px-6 py-4 font-medium text-white">{m.name}</td>
+                      <td className="px-6 py-4 text-white/50 text-sm">{m.email}</td>
+                      <td className="px-6 py-4">
+                        <span
+                          className="px-2 py-0.5 rounded-full text-xs font-semibold"
+                          style={{
+                            background: m.role === 'gym_owner' ? 'rgba(201,168,76,0.1)' : '#0a0a0a',
+                            color: m.role === 'gym_owner' ? '#C9A84C' : 'rgba(255,255,255,0.4)',
+                            border: `1px solid ${m.role === 'gym_owner' ? 'rgba(201,168,76,0.2)' : '#1a1a1a'}`,
+                          }}
+                        >
+                          {m.role}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-white/40 text-sm">{(m.gyms as any)?.name || '—'}</td>
+                      <td className="px-6 py-4">
+                        <span className={`text-xs ${m.onboarding_complete ? 'text-green-400' : 'text-white/30'}`}>
+                          {m.onboarding_complete ? '✓ Onboarded' : '⏳ Pending'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-white/30 text-sm">{new Date(m.created_at).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'prompts' && (
+          <div className="space-y-4">
+            {prompts.map(prompt => (
+              <div
+                key={prompt.id}
+                className="rounded-2xl p-6"
+                style={{ background: '#111', border: '1px solid #1a1a1a' }}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="font-syne font-bold text-white">{prompt.name}</h3>
+                    <p className="text-white/30 text-xs mt-0.5">Click edit to modify what Gemini generates</p>
+                  </div>
+                  <button
+                    onClick={() => setEditingPrompt(editingPrompt?.id === prompt.id ? null : { ...prompt })}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold transition-all"
+                    style={{
+                      background: editingPrompt?.id === prompt.id ? 'rgba(201,168,76,0.15)' : '#0a0a0a',
+                      border: '1px solid rgba(201,168,76,0.3)',
+                      color: '#C9A84C',
+                    }}
+                  >
+                    {editingPrompt?.id === prompt.id ? 'Cancel' : 'Edit'}
+                  </button>
+                </div>
+                {editingPrompt?.id === prompt.id ? (
+                  <div>
+                    <textarea
+                      value={editingPrompt.system_prompt}
+                      onChange={e => setEditingPrompt({ ...editingPrompt, system_prompt: e.target.value })}
+                      rows={10}
+                      className="w-full px-4 py-3 rounded-xl text-white/80 text-sm font-mono resize-none mb-3"
+                      style={{ background: '#0a0a0a', border: '1px solid rgba(201,168,76,0.3)', outline: 'none', lineHeight: 1.6 }}
+                    />
+                    <button
+                      onClick={savePrompt}
+                      disabled={savingPrompt}
+                      className="px-5 py-2.5 rounded-xl font-semibold text-sm text-black flex items-center gap-2"
+                      style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+                    >
+                      {savingPrompt ? <><LoadingSpinner size={16} /> Saving...</> : 'Save Prompt'}
+                    </button>
+                  </div>
+                ) : (
+                  <pre
+                    className="text-white/40 text-xs font-mono leading-relaxed max-h-32 overflow-hidden relative"
+                    style={{ background: '#0a0a0a', padding: '12px', borderRadius: '10px', border: '1px solid #1a1a1a' }}
+                  >
+                    {prompt.system_prompt.substring(0, 300)}...
+                    <div
+                      className="absolute bottom-0 left-0 right-0 h-8"
+                      style={{ background: 'linear-gradient(to bottom, transparent, #0a0a0a)' }}
+                    />
+                  </pre>
+                )}
+              </div>
+            ))}
+            {prompts.length === 0 && (
+              <div className="rounded-2xl p-10 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                <p className="text-white/30">No AI prompts found. They will appear after running the database setup.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <AnimatePresence>
+        {showCreateGym && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }}
+            onClick={() => setShowCreateGym(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.95 }}
+              className="w-full max-w-md rounded-2xl p-6"
+              style={{ background: '#111', border: '1px solid #1a1a1a' }}
+              onClick={e => e.stopPropagation()}
+            >
+              <h2 className="font-syne font-bold text-xl text-white mb-6">Create New Gym</h2>
+              <div className="space-y-4 mb-6">
+                {[
+                  { label: 'Gym Name', value: gymName, set: setGymName, placeholder: 'Elite Fitness London' },
+                  { label: 'Owner Name', value: ownerName, set: setOwnerName, placeholder: 'John Smith' },
+                  { label: 'Owner Email', value: ownerEmail, set: setOwnerEmail, placeholder: 'john@elitefitness.com' },
+                ].map((f, i) => (
+                  <div key={i}>
+                    <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">{f.label}</label>
+                    <input
+                      type={f.label.includes('Email') ? 'email' : 'text'}
+                      value={f.value}
+                      onChange={e => f.set(e.target.value)}
+                      placeholder={f.placeholder}
+                      className="w-full px-4 py-3 rounded-xl text-white text-sm"
+                      style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgba(201,168,76,0.5)')}
+                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowCreateGym(false)}
+                  className="flex-1 py-3 rounded-xl text-white/60 text-sm"
+                  style={{ border: '1px solid #1a1a1a' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={createGym}
+                  disabled={creating}
+                  className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
+                  style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+                >
+                  {creating ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Gym →'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}

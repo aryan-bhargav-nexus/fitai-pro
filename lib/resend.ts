@@ -1,0 +1,163 @@
+import { Resend } from 'resend'
+
+function getResend() {
+  if (!process.env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set')
+  return new Resend(process.env.RESEND_API_KEY)
+}
+
+const FROM_EMAIL = 'FitAI Pro <onboarding@resend.dev>'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+
+export async function sendWelcomeEmail(
+  to: string,
+  name: string,
+  tempPassword: string,
+  gymName: string
+) {
+  const resend = getResend()
+  const { data, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to,
+    subject: `Welcome to ${gymName} — Your FitAI Pro Account`,
+    html: `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: Inter, -apple-system, sans-serif; background: #000; color: #fff; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
+    .logo { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #C9A84C, #E8C97A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
+    .card { background: #111; border: 1px solid #1a1a1a; border-radius: 16px; padding: 32px; margin: 24px 0; }
+    h1 { font-size: 28px; font-weight: 700; margin: 0 0 16px; }
+    p { color: #888; line-height: 1.6; margin: 0 0 16px; }
+    .cred-label { font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .cred-value { font-family: monospace; font-size: 16px; color: #C9A84C; background: #0a0a0a; padding: 12px 16px; border-radius: 8px; border: 1px solid #1a1a1a; margin-bottom: 16px; }
+    .btn { display: inline-block; background: linear-gradient(135deg, #C9A84C, #E8C97A); color: #000; font-weight: 700; padding: 16px 32px; border-radius: 12px; text-decoration: none; font-size: 16px; margin: 16px 0; }
+    .footer { color: #333; font-size: 12px; margin-top: 40px; }
+    .steps { counter-reset: step; }
+    .step { display: flex; gap: 16px; margin-bottom: 20px; }
+    .step-num { background: #C9A84C; color: #000; font-weight: 700; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+    .step-text p { margin: 0; }
+    .step-text strong { color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">FitAI Pro</div>
+    <div class="card">
+      <h1>Welcome, ${name}! 👋</h1>
+      <p>Your ${gymName} trainer has set up your FitAI Pro account. You now have access to AI-powered personalised workout plans, nutrition guides, and your own 24/7 AI trainer.</p>
+
+      <p>Here are your login credentials:</p>
+
+      <div class="cred-label">Email Address</div>
+      <div class="cred-value">${to}</div>
+
+      <div class="cred-label">Temporary Password</div>
+      <div class="cred-value">${tempPassword}</div>
+
+      <a href="${APP_URL}/login" class="btn">Log In Now →</a>
+
+      <p style="margin-top: 24px; font-size: 13px;">After logging in, you'll be guided through a quick onboarding — upload your InBody report and get your personalised plans generated in under 30 seconds.</p>
+    </div>
+
+    <div class="card">
+      <h2 style="margin: 0 0 20px; font-size: 18px;">Getting started</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text"><strong>Log in</strong> with the credentials above</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text"><strong>Enter your goals</strong> and health information</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text"><strong>Upload your InBody report</strong> photo</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text"><strong>Get your plans</strong> in under 30 seconds</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>© 2026 FitAI Pro. This email was sent to ${to} because your gym created an account for you.</p>
+    </div>
+  </div>
+</body>
+</html>
+    `,
+  })
+
+  if (error) throw new Error(`Failed to send welcome email: ${error.message}`)
+  return data
+}
+
+export async function sendPlanReadyEmail(
+  to: string,
+  trainerEmail: string,
+  memberName: string,
+  gymName: string,
+  assessment: string,
+  workoutPlan: string,
+  nutritionPlan: string
+) {
+  const trainerHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: Inter, -apple-system, sans-serif; background: #000; color: #fff; margin: 0; padding: 0; }
+    .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
+    .logo { font-size: 24px; font-weight: 800; background: linear-gradient(135deg, #C9A84C, #E8C97A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
+    .badge { display: inline-block; background: #C9A84C; color: #000; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px; }
+    h1 { font-size: 26px; font-weight: 700; margin: 0 0 8px; }
+    h2 { font-size: 18px; font-weight: 600; color: #C9A84C; margin: 32px 0 16px; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; }
+    p { color: #888; line-height: 1.6; margin: 0 0 16px; }
+    .section { background: #111; border: 1px solid #1a1a1a; border-radius: 12px; padding: 24px; margin: 16px 0; }
+    pre { white-space: pre-wrap; font-family: inherit; color: #ccc; font-size: 14px; margin: 0; line-height: 1.7; }
+    .footer { color: #333; font-size: 12px; margin-top: 40px; border-top: 1px solid #111; padding-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">FitAI Pro</div>
+    <div class="badge">New Member Plans Ready</div>
+    <h1>Plans generated for ${memberName}</h1>
+    <p>FitAI Pro has successfully generated personalised plans for your new member. Review them below.</p>
+
+    <h2>Trainer Assessment</h2>
+    <div class="section"><pre>${assessment}</pre></div>
+
+    <h2>Workout Plan (Summary)</h2>
+    <div class="section"><pre>${workoutPlan.substring(0, 1000)}...</pre></div>
+
+    <h2>Nutrition Plan (Summary)</h2>
+    <div class="section"><pre>${nutritionPlan.substring(0, 1000)}...</pre></div>
+
+    <div class="footer">
+      <p>© 2026 FitAI Pro — ${gymName}</p>
+    </div>
+  </div>
+</body>
+</html>
+  `
+
+  const resend = getResend()
+  const promises = [
+    resend.emails.send({
+      from: FROM_EMAIL,
+      to: trainerEmail,
+      subject: `[FitAI Pro] Plans ready for ${memberName} — ${gymName}`,
+      html: trainerHtml,
+    }),
+  ]
+
+  const results = await Promise.all(promises)
+  return results
+}

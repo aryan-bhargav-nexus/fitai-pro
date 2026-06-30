@@ -1,0 +1,14 @@
+{
+  "terminal.integrated.defaultProfile.windows": "WSL Bash",
+  "terminal.integrated.profiles.windows": {
+    "WSL Bash": {
+      "path": "C:\\Windows\\System32\\wsl.exe",
+      "args": ["-e", "bash", "-l"],
+      "icon": "terminal-bash"
+    }
+  },
+  "terminal.integrated.automationProfile.windows": {
+    "path": "C:\\Windows\\System32\\wsl.exe",
+    "args": ["-e", "bash", "-l"]
+  }
+}

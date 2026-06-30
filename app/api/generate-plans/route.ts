@@ -1,0 +1,173 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { generateTrainerAssessment, generateWorkoutPlan, generateNutritionPlan } from '@/lib/gemini'
+import { sendPlanReadyEmail } from '@/lib/resend'
+
+// Allow up to 5 minutes on Vercel (3 sequential AI calls). Needs Fluid Compute enabled.
+export const maxDuration = 300
+
+const FALLBACK_ASSESSMENT = `## Fitness Status Overview
+Your personalised assessment is being prepared by your trainer. Please check back shortly.
+
+## Primary Focus Areas
+Based on your goals, your trainer will tailor a programme specifically for you.
+
+## Next Steps
+Your workout and nutrition plans are ready below. Your trainer will review your InBody data and update this assessment soon.`
+
+const FALLBACK_WORKOUT = JSON.stringify({
+  plan_name: 'Your Personalised Plan',
+  overview: 'Your full workout plan is being generated. Please refresh your dashboard in a few minutes.',
+  days: [],
+  weekly_notes: 'Your trainer will review and personalise this plan based on your InBody results.',
+  progression: 'Progressive overload will be applied week by week.',
+})
+
+const FALLBACK_NUTRITION = JSON.stringify({
+  daily_calories: null,
+  protein_g: null,
+  carbs_g: null,
+  fats_g: null,
+  overview: 'Your personalised nutrition plan is being prepared. Please refresh your dashboard shortly.',
+  meal_plan: [],
+  foods_to_eat: [],
+  foods_to_avoid: [],
+  hydration: 'Aim for 2–3 litres of water per day.',
+  supplements: [],
+  notes: 'Your trainer will review your InBody data and finalise your nutrition targets.',
+})
+
+export async function POST(req: NextRequest) {
+  try {
+    const userSupabase = createClient()
+    const { data: { user: requestingUser } } = await userSupabase.auth.getUser()
+    if (!requestingUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { memberId } = await req.json()
+    if (!memberId) {
+      return NextResponse.json({ error: 'memberId is required' }, { status: 400 })
+    }
+
+    if (requestingUser.id !== memberId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const supabase = createServiceClient()
+
+    // Resolve the member's profile first — DB foreign keys reference profiles.id
+    const profileRes = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('user_id', memberId)
+      .single()
+
+    if (profileRes.error || !profileRes.data) {
+      return NextResponse.json({ error: 'Member profile not found' }, { status: 404 })
+    }
+
+    const profile = profileRes.data
+    const profileId = profile.id
+
+    // Rate guard: block rapid repeat generations so the AI cost can't be spammed.
+    const { data: lastPlan } = await supabase
+      .from('plans')
+      .select('generated_at')
+      .eq('member_id', profileId)
+      .order('generated_at', { ascending: false })
+      .limit(1)
+      .single()
+    if (lastPlan?.generated_at && Date.now() - new Date(lastPlan.generated_at).getTime() < 60_000) {
+      return NextResponse.json({ error: 'Please wait a minute before regenerating your plans.' }, { status: 429 })
+    }
+
+    const [inbodyRes, promptsRes, gymRes] = await Promise.all([
+      supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: false }).limit(1).single(),
+      supabase.from('ai_prompts').select('*'),
+      supabase.from('profiles').select('*, gyms(name, profiles!gyms_owner_id_fkey(email))').eq('user_id', memberId).single(),
+    ])
+    // inbody may be null if extraction failed — that's fine
+    const inbody = inbodyRes.data || {}
+    const prompts = promptsRes.data || []
+
+    const getPrompt = (name: string) => prompts.find((p: any) => p.name === name)?.system_prompt
+
+    const profileForAI = {
+      name: profile.name,
+      age: profile.age,
+      gender: profile.gender,
+      primary_goal: profile.primary_goal,
+      training_experience: profile.training_experience,
+      days_available: profile.days_available,
+      dietary_preference: profile.dietary_preference || 'not specified',
+      injury_history: profile.injury_history || 'None reported',
+      medical_considerations: profile.medical_considerations || 'None reported',
+    }
+
+    const inbodyForAI = {
+      weight_kg: inbody.weight_kg,
+      skeletal_muscle_mass_kg: inbody.smm_kg,
+      body_fat_percentage: inbody.body_fat_percentage,
+      bmi: inbody.bmi,
+      basal_metabolic_rate_kcal: inbody.bmr_kcal,
+      visceral_fat_level: inbody.visceral_fat,
+      inbody_score: inbody.inbody_score,
+    }
+
+    // Each AI call has its own fallback — one failure never blocks the others
+    let assessment = FALLBACK_ASSESSMENT
+    let workout = FALLBACK_WORKOUT
+    let nutrition = FALLBACK_NUTRITION
+
+    try {
+      assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
+    } catch (e) { console.error('[generate-plans] assessment failed:', e) }
+
+    try {
+      workout = await generateWorkoutPlan(profileForAI, inbodyForAI, assessment, getPrompt('workout_plan'))
+    } catch (e) { console.error('[generate-plans] workout failed:', e) }
+
+    try {
+      nutrition = await generateNutritionPlan(profileForAI, inbodyForAI, getPrompt('nutrition_plan'))
+    } catch (e) { console.error('[generate-plans] nutrition failed:', e) }
+
+    const { data: savedPlan, error: saveError } = await supabase
+      .from('plans')
+      .upsert({
+        member_id: profileId,
+        trainer_assessment: assessment,
+        workout_plan: workout,
+        nutrition_plan: nutrition,
+        generated_at: new Date().toISOString(),
+      })
+      .select()
+      .single()
+
+    if (saveError) {
+      return NextResponse.json({ error: 'Failed to save plans: ' + saveError.message }, { status: 500 })
+    }
+
+    await supabase.from('profiles').update({ onboarding_complete: true }).eq('user_id', memberId)
+
+    const gymData = gymRes.data as any
+    const gymName = gymData?.gyms?.name || 'Your Gym'
+    const trainerEmail = gymData?.gyms?.profiles?.email
+
+    if (trainerEmail) {
+      try {
+        await sendPlanReadyEmail(profile.email, trainerEmail, profile.name, gymName, assessment, workout, nutrition)
+      } catch (emailErr) {
+        console.error('Email send failed (non-fatal):', emailErr)
+      }
+    }
+
+    return NextResponse.json({ success: true, plans: savedPlan })
+  } catch (err) {
+    console.error('[generate-plans]', err)
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}

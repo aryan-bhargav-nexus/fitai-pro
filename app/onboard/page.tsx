@@ -1,0 +1,571 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { motion, AnimatePresence } from 'framer-motion'
+import toast from 'react-hot-toast'
+import { createClient } from '@/lib/supabase/client'
+
+type Goal = 'fat_loss' | 'muscle_gain' | 'strength' | 'fitness'
+type Experience = 'beginner' | 'intermediate' | 'advanced'
+type Gender = 'male' | 'female' | 'other'
+type Diet = 'vegetarian' | 'vegan' | 'eggetarian' | 'non_vegetarian'
+
+const diets: { id: Diet; label: string }[] = [
+  { id: 'vegetarian', label: 'Vegetarian (no meat, fish or eggs)' },
+  { id: 'eggetarian', label: 'Vegetarian + eggs (eggetarian)' },
+  { id: 'non_vegetarian', label: 'Non-vegetarian' },
+  { id: 'vegan', label: 'Vegan (no animal products)' },
+]
+
+const goals = [
+  { id: 'fat_loss' as Goal, icon: '🔥', label: 'Fat Loss', desc: 'Burn fat, reveal muscle' },
+  { id: 'muscle_gain' as Goal, icon: '💪', label: 'Muscle Gain', desc: 'Build lean mass' },
+  { id: 'strength' as Goal, icon: '🏋️', label: 'Strength', desc: 'Get stronger' },
+  { id: 'fitness' as Goal, icon: '⚡', label: 'Fitness', desc: 'Overall health' },
+]
+
+const experiences = [
+  { id: 'beginner' as Experience, label: 'Beginner', desc: '0-1 years', icon: '🌱' },
+  { id: 'intermediate' as Experience, label: 'Intermediate', desc: '1-3 years', icon: '💫' },
+  { id: 'advanced' as Experience, label: 'Advanced', desc: '3+ years', icon: '🔥' },
+]
+
+const STATUS_MESSAGES = [
+  'Reading your InBody report...',
+  'Analysing your body composition...',
+  'Building your trainer assessment...',
+  'Generating your workout plan...',
+  'Creating your nutrition plan...',
+  'Almost ready...',
+]
+
+export default function OnboardPage() {
+  const router = useRouter()
+  const [step, setStep] = useState(1)
+  const [generating, setGenerating] = useState(false)
+  const [statusIdx, setStatusIdx] = useState(0)
+  const [progress, setProgress] = useState(0)
+
+  const [goal, setGoal] = useState<Goal | null>(null)
+  const [experience, setExperience] = useState<Experience | null>(null)
+  const [daysPerWeek, setDaysPerWeek] = useState(4)
+  const [age, setAge] = useState('')
+  const [gender, setGender] = useState<Gender | null>(null)
+  const [diet, setDiet] = useState<Diet | null>(null)
+  const [injuries, setInjuries] = useState('')
+  const [medical, setMedical] = useState('')
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [isRescan, setIsRescan] = useState(false)
+
+  // Returning members ("re-assess"): prefill goals/health from their saved
+  // profile and jump straight to the upload step.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('rescan') !== '1') return
+    setIsRescan(true)
+    ;(async () => {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data: p } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
+      if (p) {
+        if (p.primary_goal) setGoal(p.primary_goal as Goal)
+        if (p.training_experience) setExperience(p.training_experience as Experience)
+        if (p.days_available) setDaysPerWeek(p.days_available)
+        if (p.age != null) setAge(String(p.age))
+        if (p.gender) setGender(p.gender as Gender)
+        if (p.dietary_preference) setDiet(p.dietary_preference as Diet)
+        if (p.injury_history) setInjuries(p.injury_history)
+        if (p.medical_considerations) setMedical(p.medical_considerations)
+      }
+      setStep(3)
+    })()
+  }, [])
+
+  const handleImageSelect = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file')
+      return
+    }
+    setImageFile(file)
+    const reader = new FileReader()
+    reader.onload = e => setImagePreview(e.target?.result as string)
+    reader.readAsDataURL(file)
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragging(false)
+    const file = e.dataTransfer.files[0]
+    if (file) handleImageSelect(file)
+  }
+
+  const startGeneration = async () => {
+    if (!goal || !experience || !imageFile) {
+      toast.error('Please complete all required fields')
+      return
+    }
+
+    setGenerating(true)
+    setStatusIdx(0)
+    setProgress(0)
+
+    const interval = setInterval(() => {
+      setStatusIdx(prev => Math.min(prev + 1, STATUS_MESSAGES.length - 1))
+      setProgress(prev => Math.min(prev + 18, 95))
+    }, 4000)
+
+    try {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { router.push('/login'); return }
+
+      const uploadForm = new FormData()
+      uploadForm.append('file', imageFile)
+      uploadForm.append('memberId', user.id)
+      const uploadRes = await fetch('/api/upload-inbody', { method: 'POST', body: uploadForm })
+      if (!uploadRes.ok) {
+        const { error } = await uploadRes.json()
+        throw new Error(error || 'Failed to upload image')
+      }
+      const { publicUrl } = await uploadRes.json()
+
+      await supabase.from('profiles').update({
+        primary_goal: goal,
+        training_experience: experience,
+        days_available: daysPerWeek,
+        injury_history: injuries || null,
+        medical_considerations: medical || null,
+        age: age ? parseInt(age) : null,
+        gender: gender,
+        dietary_preference: diet,
+      }).eq('user_id', user.id)
+
+      const extractRes = await fetch('/api/extract-inbody', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageUrl: publicUrl, memberId: user.id }),
+      })
+      if (!extractRes.ok) throw new Error('Failed to extract InBody data')
+
+      const generateRes = await fetch('/api/generate-plans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ memberId: user.id }),
+      })
+      if (!generateRes.ok) throw new Error('Failed to generate plans')
+
+      clearInterval(interval)
+      setProgress(100)
+
+      await new Promise(r => setTimeout(r, 800))
+      toast.success('Your plans are ready!')
+      router.push('/member-dashboard')
+    } catch (err) {
+      clearInterval(interval)
+      setGenerating(false)
+      toast.error(err instanceof Error ? err.message : 'Something went wrong')
+    }
+  }
+
+  if (generating) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: '#000' }}>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="flex flex-col items-center gap-8 max-w-md w-full px-6"
+        >
+          <div className="relative w-24 h-24">
+            <div
+              className="absolute inset-0 rounded-full"
+              style={{
+                border: '2px solid rgba(201,168,76,0.2)',
+                animation: 'spin 3s linear infinite',
+              }}
+            />
+            <div
+              className="absolute inset-2 rounded-full"
+              style={{
+                border: '2px solid transparent',
+                borderTopColor: '#C9A84C',
+                animation: 'spin 1.5s linear infinite',
+              }}
+            />
+            <div className="absolute inset-0 flex items-center justify-center text-2xl">🧬</div>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={statusIdx}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.4 }}
+              className="text-white/80 text-lg font-medium text-center"
+            >
+              {STATUS_MESSAGES[statusIdx]}
+            </motion.p>
+          </AnimatePresence>
+
+          <div className="w-full">
+            <div className="flex justify-between text-xs text-white/30 mb-2">
+              <span>Processing</span>
+              <span>{progress}%</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full" style={{ background: '#1a1a1a' }}>
+              <motion.div
+                className="h-full rounded-full"
+                style={{ background: 'linear-gradient(90deg, #C9A84C, #E8C97A)' }}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.8, ease: 'easeInOut' }}
+              />
+            </div>
+          </div>
+
+          <p className="text-white/30 text-sm text-center">
+            Powered by Gemini AI · This takes about 30 seconds
+          </p>
+        </motion.div>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: '#000' }}>
+      <div className="sticky top-0 z-10 px-6 py-4" style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}>
+        <div className="max-w-2xl mx-auto flex items-center justify-between">
+          <div
+            className="font-syne font-black text-xl"
+            style={{
+              background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            FitAI Pro
+          </div>
+          <div className="flex items-center gap-3">
+            {[1, 2, 3].map(s => (
+              <div
+                key={s}
+                className="w-8 h-1.5 rounded-full transition-all duration-300"
+                style={{
+                  background: s <= step ? '#C9A84C' : '#1a1a1a',
+                  width: s === step ? 32 : 20,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 flex flex-col items-center justify-center px-6 py-12">
+        <div className="w-full max-w-2xl">
+          <AnimatePresence mode="wait">
+            {step === 1 && (
+              <motion.div
+                key="step1"
+                initial={{ opacity: 0, x: 30 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -30 }}
+                transition={{ duration: 0.4 }}
+              >
+                <div className="mb-10">
+                  <div className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: '#C9A84C' }}>Step 1 of 3</div>
+                  <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Tell us your goals</h1>
+                  <p className="text-white/40">This helps us build the perfect plan for you.</p>
+                </div>
+
+                <div className="mb-10">
+                  <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-4">Primary Goal</h2>
+                  <div className="grid grid-cols-2 gap-3">
+                    {goals.map(g => (
+                      <button
+                        key={g.id}
+                        onClick={() => setGoal(g.id)}
+                        className="p-5 rounded-2xl text-left transition-all duration-200"
+                        style={{
+                          background: goal === g.id ? 'rgba(201,168,76,0.12)' : '#111',
+                          border: goal === g.id ? '1.5px solid rgba(201,168,76,0.6)' : '1.5px solid #1a1a1a',
+                          boxShadow: goal === g.id ? '0 0 20px rgba(201,168,76,0.15)' : 'none',
+                        }}
+                      >
+                        <div className="text-2xl mb-2">{g.icon}</div>
+                        <div className="font-semibold text-white text-sm">{g.label}</div>
+                        <div className="text-white/40 text-xs mt-1">{g.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mb-10">
+                  <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-4">Training Experience</h2>
+                  <div className="grid grid-cols-3 gap-3">
+                    {experiences.map(e => (
+                      <button
+                        key={e.id}
+                        onClick={() => setExperience(e.id)}
+                        className="p-4 rounded-2xl text-center transition-all duration-200"
+                        style={{
+                          background: experience === e.id ? 'rgba(201,168,76,0.12)' : '#111',
+                          border: experience === e.id ? '1.5px solid rgba(201,168,76,0.6)' : '1.5px solid #1a1a1a',
+                        }}
+                      >
+                        <div className="text-xl mb-1">{e.icon}</div>
+                        <div className="font-semibold text-white text-sm">{e.label}</div>
+                        <div className="text-white/30 text-xs">{e.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mb-10">
+                  <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-4">
+                    Training Days Per Week: <span style={{ color: '#C9A84C' }}>{daysPerWeek}</span>
+                  </h2>
+                  <div className="px-1">
+                    <input
+                      type="range"
+                      min="2"
+                      max="6"
+                      value={daysPerWeek}
+                      onChange={e => setDaysPerWeek(parseInt(e.target.value))}
+                      className="w-full appearance-none h-1.5 rounded-full outline-none"
+                      style={{
+                        background: `linear-gradient(to right, #C9A84C ${((daysPerWeek - 2) / 4) * 100}%, #1a1a1a ${((daysPerWeek - 2) / 4) * 100}%)`,
+                        accentColor: '#C9A84C',
+                      }}
+                    />
+                    <div className="flex justify-between text-xs text-white/30 mt-2">
+                      {[2,3,4,5,6].map(n => <span key={n}>{n}</span>)}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    if (!goal) { toast.error('Please select a goal'); return }
+                    if (!experience) { toast.error('Please select your experience level'); return }
+                    setStep(2)
+                  }}
+                  className="w-full py-4 rounded-xl font-bold text-black text-base"
+                  style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)', boxShadow: '0 0 30px rgba(201,168,76,0.3)' }}
+                >
+                  Continue →
+                </button>
+              </motion.div>
+            )}
+
+            {step === 2 && (
+              <motion.div
+                key="step2"
+                initial={{ opacity: 0, x: 30 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -30 }}
+                transition={{ duration: 0.4 }}
+              >
+                <div className="mb-10">
+                  <div className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: '#C9A84C' }}>Step 2 of 3</div>
+                  <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Health information</h1>
+                  <p className="text-white/40">Helps us create a safe, personalised plan.</p>
+                </div>
+
+                <div className="space-y-6 mb-10">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Age</label>
+                      <input
+                        type="number"
+                        value={age}
+                        onChange={e => setAge(e.target.value)}
+                        placeholder="25"
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgba(201,168,76,0.5)')}
+                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Gender</label>
+                      <select
+                        value={gender || ''}
+                        onChange={e => setGender(e.target.value as Gender)}
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      >
+                        <option value="">Select</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Dietary Preference</label>
+                    <select
+                      value={diet || ''}
+                      onChange={e => setDiet(e.target.value as Diet)}
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                    >
+                      <option value="">Select your diet</option>
+                      {diets.map(d => (
+                        <option key={d.id} value={d.id}>{d.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">
+                      Injury History <span className="normal-case text-white/20">(optional)</span>
+                    </label>
+                    <textarea
+                      value={injuries}
+                      onChange={e => setInjuries(e.target.value)}
+                      rows={3}
+                      placeholder="e.g. Lower back pain, left knee injury..."
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm resize-none"
+                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgba(201,168,76,0.5)')}
+                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">
+                      Medical Considerations <span className="normal-case text-white/20">(optional)</span>
+                    </label>
+                    <textarea
+                      value={medical}
+                      onChange={e => setMedical(e.target.value)}
+                      rows={3}
+                      placeholder="e.g. High blood pressure, diabetes, heart condition..."
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm resize-none"
+                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgba(201,168,76,0.5)')}
+                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setStep(1)}
+                    className="flex-1 py-4 rounded-xl font-bold text-white text-base transition-all"
+                    style={{ background: '#111', border: '1px solid #1a1a1a' }}
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (!diet) { toast.error('Please select your dietary preference'); return }
+                      setStep(3)
+                    }}
+                    className="flex-[2] py-4 rounded-xl font-bold text-black text-base"
+                    style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)', boxShadow: '0 0 30px rgba(201,168,76,0.3)' }}
+                  >
+                    Continue →
+                  </button>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 3 && (
+              <motion.div
+                key="step3"
+                initial={{ opacity: 0, x: 30 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -30 }}
+                transition={{ duration: 0.4 }}
+              >
+                <div className="mb-10">
+                  <div className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: '#C9A84C' }}>Step 3 of 3</div>
+                  <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Upload your InBody</h1>
+                  <p className="text-white/40">Take a photo of your InBody printout report. Our AI will read every metric.</p>
+                </div>
+
+                <div className="mb-8">
+                  <label
+                    className="relative block w-full rounded-2xl overflow-hidden cursor-pointer transition-all duration-300"
+                    onDragOver={e => { e.preventDefault(); setDragging(true) }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={handleDrop}
+                    style={{
+                      border: `2px dashed ${dragging ? '#C9A84C' : imagePreview ? 'rgba(201,168,76,0.6)' : 'rgba(201,168,76,0.25)'}`,
+                      background: dragging ? 'rgba(201,168,76,0.05)' : 'rgba(17,17,17,0.8)',
+                      minHeight: 260,
+                    }}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={e => { const f = e.target.files?.[0]; if (f) handleImageSelect(f) }}
+                    />
+
+                    {imagePreview ? (
+                      <div className="relative">
+                        <img src={imagePreview} alt="InBody report" className="w-full max-h-64 object-contain p-4" />
+                        <div className="absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-semibold text-black" style={{ background: '#C9A84C' }}>
+                          ✓ Ready
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+                        <div className="text-5xl mb-4">📸</div>
+                        <p className="text-white/70 font-semibold mb-2">Drag & drop or click to upload</p>
+                        <p className="text-white/30 text-sm">JPG, PNG, HEIC — any InBody printout photo</p>
+                        <div
+                          className="mt-6 px-6 py-2.5 rounded-full text-sm font-semibold"
+                          style={{ background: 'rgba(201,168,76,0.1)', border: '1px solid rgba(201,168,76,0.3)', color: '#C9A84C' }}
+                        >
+                          Choose Photo
+                        </div>
+                      </div>
+                    )}
+                  </label>
+
+                  {imagePreview && (
+                    <button
+                      onClick={() => { setImageFile(null); setImagePreview(null) }}
+                      className="mt-3 text-white/30 text-sm hover:text-white/60 transition-colors"
+                    >
+                      Remove and upload a different photo
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setStep(2)}
+                    className="flex-1 py-4 rounded-xl font-bold text-white text-base"
+                    style={{ background: '#111', border: '1px solid #1a1a1a' }}
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    onClick={startGeneration}
+                    disabled={!imageFile}
+                    className="flex-[2] py-4 rounded-xl font-bold text-black text-base transition-all duration-300"
+                    style={{
+                      background: imageFile ? 'linear-gradient(135deg, #C9A84C, #E8C97A)' : 'rgba(201,168,76,0.3)',
+                      boxShadow: imageFile ? '0 0 40px rgba(201,168,76,0.5)' : 'none',
+                    }}
+                  >
+                    ✦ Generate My Plans
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </div>
+  )
+}

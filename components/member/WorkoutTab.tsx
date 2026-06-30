@@ -1,0 +1,198 @@
+'use client'
+
+import { useState } from 'react'
+
+interface Exercise {
+  name: string
+  sets: number
+  reps: string
+  rest: string
+  cue: string
+  muscle_group?: string
+}
+
+interface Day {
+  day: string
+  focus: string
+  warmup?: string
+  exercises: Exercise[]
+  cooldown?: string
+  notes?: string
+}
+
+interface WorkoutPlan {
+  plan_name?: string
+  overview?: string
+  days: Day[]
+  weekly_notes?: string
+  progression?: string
+}
+
+interface WorkoutTabProps {
+  workoutPlan: string
+}
+
+export default function WorkoutTab({ workoutPlan }: WorkoutTabProps) {
+  const [completedDays, setCompletedDays] = useState<Set<string>>(new Set())
+  const [expandedDay, setExpandedDay] = useState<string | null>(null)
+
+  let plan: WorkoutPlan | null = null
+  try {
+    plan = JSON.parse(workoutPlan)
+  } catch {
+    return (
+      <div
+        className="rounded-2xl p-6"
+        style={{ background: '#111', border: '1px solid #1a1a1a' }}
+      >
+        <pre className="text-white/60 text-sm whitespace-pre-wrap leading-relaxed">{workoutPlan}</pre>
+      </div>
+    )
+  }
+
+  if (!plan || !plan.days) {
+    return <div className="text-white/30 py-20 text-center">No workout plan available.</div>
+  }
+
+  const toggleDay = (day: string) => {
+    const next = new Set(completedDays)
+    if (next.has(day)) next.delete(day); else next.add(day)
+    setCompletedDays(next)
+  }
+
+  return (
+    <div className="space-y-4">
+      {plan.plan_name && (
+        <div
+          className="rounded-2xl p-5 mb-6"
+          style={{ background: 'rgba(201,168,76,0.06)', border: '1px solid rgba(201,168,76,0.2)' }}
+        >
+          <div className="text-white font-syne font-bold text-lg mb-1">{plan.plan_name}</div>
+          {plan.overview && <p className="text-white/50 text-sm leading-relaxed">{plan.overview}</p>}
+        </div>
+      )}
+
+      {plan.days.map((day, i) => {
+        const isComplete = completedDays.has(day.day)
+        const isExpanded = expandedDay === day.day
+
+        return (
+          <div
+            key={i}
+            className="rounded-2xl overflow-hidden transition-all duration-300"
+            style={{
+              background: '#111',
+              border: `1px solid ${isComplete ? 'rgba(34,197,94,0.3)' : '#1a1a1a'}`,
+              boxShadow: isComplete ? '0 0 20px rgba(34,197,94,0.05)' : 'none',
+            }}
+          >
+            <div
+              className="flex items-center justify-between p-5 cursor-pointer"
+              onClick={() => setExpandedDay(isExpanded ? null : day.day)}
+            >
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={e => { e.stopPropagation(); toggleDay(day.day) }}
+                  className="w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all duration-200"
+                  style={{
+                    borderColor: isComplete ? '#4ade80' : '#333',
+                    background: isComplete ? '#4ade80' : 'transparent',
+                  }}
+                >
+                  {isComplete && <span className="text-black text-xs font-bold">✓</span>}
+                </button>
+                <div>
+                  <div className="font-syne font-bold text-white">{day.day}</div>
+                  <div className="text-white/40 text-sm">{day.focus}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-white/30 text-xs">{day.exercises.length} exercises</span>
+                <span
+                  className="text-white/30 transition-transform duration-200"
+                  style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                >
+                  ▼
+                </span>
+              </div>
+            </div>
+
+            {isExpanded && (
+              <div className="px-5 pb-5" style={{ borderTop: '1px solid #1a1a1a' }}>
+                {day.warmup && (
+                  <div className="py-3">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-white/30 mb-1">Warm Up</div>
+                    <p className="text-white/60 text-sm">{day.warmup}</p>
+                  </div>
+                )}
+
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                        <th className="text-left pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider pr-4">Exercise</th>
+                        <th className="text-center pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider px-3">Sets</th>
+                        <th className="text-center pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider px-3">Reps</th>
+                        <th className="text-center pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider px-3">Rest</th>
+                        <th className="text-left pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider pl-3">Coaching Cue</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {day.exercises.map((ex, j) => (
+                        <tr
+                          key={j}
+                          style={{ borderBottom: j < day.exercises.length - 1 ? '1px solid #1a1a1a' : 'none' }}
+                        >
+                          <td className="py-3 pr-4">
+                            <div className="text-white font-medium">{ex.name}</div>
+                            {ex.muscle_group && <div className="text-white/30 text-xs mt-0.5">{ex.muscle_group}</div>}
+                          </td>
+                          <td className="py-3 px-3 text-center font-mono font-bold" style={{ color: '#C9A84C' }}>{ex.sets}</td>
+                          <td className="py-3 px-3 text-center text-white/70">{ex.reps}</td>
+                          <td className="py-3 px-3 text-center text-white/40 text-xs">{ex.rest}</td>
+                          <td className="py-3 pl-3 text-white/50 text-xs leading-relaxed max-w-xs">{ex.cue}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {day.cooldown && (
+                  <div className="pt-3 mt-3" style={{ borderTop: '1px solid #1a1a1a' }}>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-white/30 mb-1">Cool Down</div>
+                    <p className="text-white/60 text-sm">{day.cooldown}</p>
+                  </div>
+                )}
+                {day.notes && (
+                  <div className="mt-3 p-3 rounded-xl text-xs text-white/40 italic" style={{ background: '#0a0a0a' }}>
+                    📝 {day.notes}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      })}
+
+      {(plan.weekly_notes || plan.progression) && (
+        <div
+          className="rounded-2xl p-5 mt-4"
+          style={{ background: 'rgba(201,168,76,0.05)', border: '1px solid rgba(201,168,76,0.15)' }}
+        >
+          {plan.weekly_notes && (
+            <div className="mb-3">
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#C9A84C' }}>Weekly Notes</div>
+              <p className="text-white/60 text-sm">{plan.weekly_notes}</p>
+            </div>
+          )}
+          {plan.progression && (
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#C9A84C' }}>Progression</div>
+              <p className="text-white/60 text-sm">{plan.progression}</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

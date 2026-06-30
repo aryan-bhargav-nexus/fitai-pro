@@ -1,0 +1,232 @@
+'use client'
+
+import { useState, useRef, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import toast from 'react-hot-toast'
+
+interface Message {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+}
+
+interface AIChatProps {
+  memberId: string
+}
+
+export default function AIChat({ memberId }: AIChatProps) {
+  const [open, setOpen] = useState(false)
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      content: 'Hi! I\'m your personal AI trainer. I have full access to your workout plan, nutrition plan, and body composition data. Ask me anything! 💪',
+    },
+  ])
+  const [input, setInput] = useState('')
+  const [streaming, setStreaming] = useState(false)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (open) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, open])
+
+  const sendMessage = async () => {
+    if (!input.trim() || streaming) return
+
+    const userMsg: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: input.trim(),
+    }
+
+    setMessages(prev => [...prev, userMsg])
+    setInput('')
+    setStreaming(true)
+
+    const assistantId = (Date.now() + 1).toString()
+    setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: '' }])
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: userMsg.content, memberId }),
+      })
+
+      if (!res.ok) throw new Error('Chat failed')
+      if (!res.body) throw new Error('No response body')
+
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let fullContent = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        const chunk = decoder.decode(value, { stream: true })
+        fullContent += chunk
+        setMessages(prev =>
+          prev.map(m => m.id === assistantId ? { ...m, content: fullContent } : m)
+        )
+      }
+    } catch {
+      toast.error('Failed to get response. Please try again.')
+      setMessages(prev => prev.filter(m => m.id !== assistantId))
+    } finally {
+      setStreaming(false)
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      sendMessage()
+    }
+  }
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen(!open)}
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl"
+        style={{
+          background: open ? '#111' : 'linear-gradient(135deg, #C9A84C, #E8C97A)',
+          border: open ? '1px solid rgba(201,168,76,0.3)' : 'none',
+          boxShadow: '0 0 30px rgba(201,168,76,0.4)',
+        }}
+        onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 0 50px rgba(201,168,76,0.7)')}
+        onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 0 30px rgba(201,168,76,0.4)')}
+      >
+        {open ? (
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M15 5L5 15M5 5l10 10" stroke="#C9A84C" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        ) : (
+          <span className="text-xl text-black">💬</span>
+        )}
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            transition={{ duration: 0.25 }}
+            className="fixed bottom-24 right-6 z-50 w-[380px] max-w-[calc(100vw-24px)] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+            style={{
+              background: '#0a0a0a',
+              border: '1px solid #1a1a1a',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(201,168,76,0.1)',
+              height: 520,
+            }}
+          >
+            <div
+              className="flex items-center gap-3 px-4 py-3.5"
+              style={{ borderBottom: '1px solid #1a1a1a', background: '#111' }}
+            >
+              <div
+                className="w-8 h-8 rounded-full flex items-center justify-center text-sm"
+                style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+              >
+                🤖
+              </div>
+              <div>
+                <div className="text-white font-semibold text-sm">AI Trainer</div>
+                <div className="text-white/30 text-xs flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />
+                  Online 24/7
+                </div>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4" style={{ scrollbarWidth: 'thin' }}>
+              {messages.map(msg => (
+                <div
+                  key={msg.id}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed"
+                    style={{
+                      background: msg.role === 'user'
+                        ? 'linear-gradient(135deg, #C9A84C, #E8C97A)'
+                        : '#111',
+                      color: msg.role === 'user' ? '#000' : 'rgba(255,255,255,0.85)',
+                      border: msg.role === 'assistant' ? '1px solid #1a1a1a' : 'none',
+                      borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                    }}
+                  >
+                    {msg.content || (
+                      <span className="flex gap-1">
+                        {[0, 1, 2].map(i => (
+                          <span
+                            key={i}
+                            className="w-1.5 h-1.5 rounded-full inline-block"
+                            style={{
+                              background: '#C9A84C',
+                              animation: `bounce 1.4s ease-in-out ${i * 0.2}s infinite`,
+                            }}
+                          />
+                        ))}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <div ref={messagesEndRef} />
+              <style>{`
+                @keyframes bounce {
+                  0%, 60%, 100% { transform: translateY(0); }
+                  30% { transform: translateY(-6px); }
+                }
+              `}</style>
+            </div>
+
+            <div
+              className="p-3"
+              style={{ borderTop: '1px solid #1a1a1a', background: '#111' }}
+            >
+              <div
+                className="flex items-end gap-2 rounded-xl px-3 py-2"
+                style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}
+              >
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Ask your AI trainer..."
+                  rows={1}
+                  disabled={streaming}
+                  className="flex-1 bg-transparent text-white text-sm resize-none outline-none placeholder:text-white/25 max-h-24"
+                  style={{ lineHeight: 1.5, padding: '4px 0' }}
+                />
+                <button
+                  onClick={sendMessage}
+                  disabled={!input.trim() || streaming}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-200"
+                  style={{
+                    background: input.trim() && !streaming
+                      ? 'linear-gradient(135deg, #C9A84C, #E8C97A)'
+                      : '#1a1a1a',
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path
+                      d="M1 13L13 7L1 1V6L9 7L1 8V13Z"
+                      fill={input.trim() && !streaming ? '#000' : '#333'}
+                    />
+                  </svg>
+                </button>
+              </div>
+              <p className="text-white/20 text-[10px] text-center mt-2">⌘ Enter to send</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}

@@ -1,0 +1,221 @@
+'use client'
+
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
+import { createClient } from '@/lib/supabase/client'
+import AssessmentTab from '@/components/member/AssessmentTab'
+import WorkoutTab from '@/components/member/WorkoutTab'
+import NutritionTab from '@/components/member/NutritionTab'
+import AIChat from '@/components/member/AIChat'
+import ProgressTab from '@/components/member/ProgressTab'
+import type { Profile, InBodyReport, Plans } from '@/types'
+
+interface Props {
+  profile: Profile | null
+  inbody: InBodyReport | null
+  plans: Plans | null
+  history: InBodyReport[]
+  userId: string
+}
+
+type Tab = 'assessment' | 'workout' | 'nutrition' | 'progress'
+
+function getGreeting() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 18) return 'Good afternoon'
+  return 'Good evening'
+}
+
+function MetricCard({ label, value, sub, icon }: { label: string; value: string; sub?: string; icon: string }) {
+  return (
+    <div
+      className="rounded-2xl p-5 flex flex-col gap-1 transition-all duration-300"
+      style={{ background: '#111', border: '1px solid #1a1a1a' }}
+      onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(201,168,76,0.3)')}
+      onMouseLeave={e => (e.currentTarget.style.borderColor = '#1a1a1a')}
+    >
+      <div className="text-xl mb-1">{icon}</div>
+      <div className="font-mono font-black text-2xl" style={{ color: '#C9A84C' }}>{value}</div>
+      <div className="text-white/60 text-sm font-medium">{label}</div>
+      {sub && <div className="text-white/30 text-xs">{sub}</div>}
+    </div>
+  )
+}
+
+export default function MemberDashboardClient({ profile, inbody, plans, history, userId }: Props) {
+  const [activeTab, setActiveTab] = useState<Tab>('assessment')
+  const router = useRouter()
+  const supabase = createClient()
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut()
+    toast.success('Signed out')
+    router.push('/')
+  }
+
+  const firstName = profile?.name?.split(' ')[0] || 'there'
+
+  const tabs: { id: Tab; label: string; icon: string }[] = [
+    { id: 'assessment', label: 'Assessment', icon: '📋' },
+    { id: 'workout', label: 'Workout Plan', icon: '🏋️' },
+    { id: 'nutrition', label: 'Nutrition', icon: '🥗' },
+    { id: 'progress', label: 'Progress', icon: '📈' },
+  ]
+
+  return (
+    <div className="min-h-screen" style={{ background: '#000' }}>
+      <header
+        className="sticky top-0 z-40 px-4 md:px-6 py-4"
+        style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}
+      >
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
+          <div
+            className="font-syne font-black text-lg"
+            style={{
+              background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            FitAI Pro
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="hidden md:flex flex-col items-end">
+              <span className="text-white text-sm font-medium">{profile?.name}</span>
+              <span
+                className="text-xs px-2 py-0.5 rounded-full"
+                style={{ background: 'rgba(201,168,76,0.1)', color: '#C9A84C', border: '1px solid rgba(201,168,76,0.2)' }}
+              >
+                Member
+              </span>
+            </div>
+            <button
+              onClick={handleSignOut}
+              className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors"
+              style={{ border: '1px solid #1a1a1a' }}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto px-4 md:px-6 py-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="mb-8 flex items-start justify-between gap-4"
+        >
+          <div>
+            <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-1">
+              {getGreeting()}, {firstName} 👋
+            </h1>
+            <p className="text-white/40">
+              {plans ? 'Your personalised plans are ready.' : 'Complete your onboarding to get your plans.'}
+            </p>
+          </div>
+          {plans && (
+            <a
+              href="/onboard?rescan=1"
+              className="shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold text-black whitespace-nowrap"
+              style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+            >
+              + New InBody report
+            </a>
+          )}
+        </motion.div>
+
+        {inbody && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+          >
+            <MetricCard
+              label="Body Fat"
+              value={inbody.body_fat_percentage ? `${inbody.body_fat_percentage}%` : '—'}
+              sub="Percentage"
+              icon="💧"
+            />
+            <MetricCard
+              label="Muscle Mass"
+              value={inbody.smm_kg ? `${inbody.smm_kg} kg` : '—'}
+              sub="Skeletal muscle"
+              icon="💪"
+            />
+            <MetricCard
+              label="BMR"
+              value={inbody.bmr_kcal ? `${inbody.bmr_kcal}` : '—'}
+              sub="kcal / day"
+              icon="🔥"
+            />
+            <MetricCard
+              label="InBody Score"
+              value={inbody.inbody_score ? `${inbody.inbody_score}` : '—'}
+              sub={inbody.inbody_score ? (inbody.inbody_score >= 80 ? '✦ Excellent' : inbody.inbody_score >= 60 ? 'Above average' : 'Keep going') : ''}
+              icon="🏆"
+            />
+          </motion.div>
+        )}
+
+        {plans ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+          >
+            <div
+              className="flex gap-1 mb-6 p-1 rounded-2xl w-full md:w-auto md:inline-flex"
+              style={{ background: '#111', border: '1px solid #1a1a1a' }}
+            >
+              {tabs.map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200"
+                  style={{
+                    background: activeTab === tab.id ? 'linear-gradient(135deg, #C9A84C, #E8C97A)' : 'transparent',
+                    color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.5)',
+                  }}
+                >
+                  <span>{tab.icon}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div>
+              {activeTab === 'assessment' && <AssessmentTab assessment={plans.trainer_assessment} />}
+              {activeTab === 'workout' && <WorkoutTab workoutPlan={plans.workout_plan} />}
+              {activeTab === 'nutrition' && <NutritionTab nutritionPlan={plans.nutrition_plan} />}
+              {activeTab === 'progress' && <ProgressTab history={history} />}
+            </div>
+          </motion.div>
+        ) : (
+          <div
+            className="rounded-2xl p-10 text-center"
+            style={{ background: '#111', border: '1px solid #1a1a1a' }}
+          >
+            <div className="text-4xl mb-4">🧬</div>
+            <h2 className="font-syne font-bold text-xl text-white mb-3">No plans yet</h2>
+            <p className="text-white/40 mb-6">Complete your onboarding to generate your personalised plans.</p>
+            <a
+              href="/onboard"
+              className="inline-block px-6 py-3 rounded-xl font-semibold text-black"
+              style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+            >
+              Start Onboarding →
+            </a>
+          </div>
+        )}
+      </main>
+
+      {plans && <AIChat memberId={userId} />}
+    </div>
+  )
+}
