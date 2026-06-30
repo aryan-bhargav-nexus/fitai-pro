@@ -7,7 +7,6 @@ import dynamic from 'next/dynamic'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
-import ErrorBoundary from '@/components/ui/ErrorBoundary'
 
 const LoginOrb = dynamic(() => import('@/components/login/LoginOrb'), { ssr: false })
 

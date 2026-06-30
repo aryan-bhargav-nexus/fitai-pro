@@ -58,7 +58,7 @@ export default function OnboardPage() {
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [isRescan, setIsRescan] = useState(false)
+  const [_isRescan, setIsRescan] = useState(false)
 
   // Returning members ("re-assess"): prefill goals/health from their saved
   // profile and jump straight to the upload step.

@@ -20,7 +20,7 @@ export async function GET() {
       .select('id, user_id, email, onboarding_complete')
       .eq('email', 'demo.member@fitaipro.com')
 
-    let memberId = authUserId
+    const memberId = authUserId
 
     if (profiles && profiles.length > 0) {
       const profile = profiles[0]

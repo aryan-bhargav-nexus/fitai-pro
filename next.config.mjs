@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  eslint: {
+    // Lint locally / in CI - don't let lint warnings or errors block production deploys.
+    ignoreDuringBuilds: true,
+  },
   images: {
     remotePatterns: [
       {
