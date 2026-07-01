@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { chatWithAI } from '@/lib/gemini'
+import { logError } from '@/lib/error-logger'
 
 export const maxDuration = 300
 
@@ -106,7 +107,7 @@ ${plans?.nutrition_plan?.substring(0, 300) || 'Not generated yet'}
       },
     })
   } catch (err) {
-    console.error('[chat]', err)
+    await logError('chat', err, { severity: 'error' })
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Internal server error' },
       { status: 500 }

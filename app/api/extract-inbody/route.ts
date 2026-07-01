@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { extractInBodyFromImage } from '@/lib/gemini'
+import { logError } from '@/lib/error-logger'
 
 export const maxDuration = 60
 
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
     try {
       metrics = await extractInBodyFromImage(imageBase64, contentType)
     } catch (aiErr) {
-      console.error('[extract-inbody] Gemini failed, continuing with null metrics:', aiErr)
+      await logError('extract-inbody:gemini', aiErr, { severity: 'warning', context: { memberId } })
     }
 
     const supabase = createServiceClient()
@@ -76,7 +77,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, inbody: data })
   } catch (err) {
-    console.error('[extract-inbody]', err)
+    await logError('extract-inbody', err, { severity: 'error' })
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Internal server error' },
       { status: 500 }

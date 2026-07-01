@@ -7,6 +7,52 @@ function getResend() {
 
 const FROM_EMAIL = 'FitAI Pro <onboarding@resend.dev>'
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+const ADMIN_ALERT_EMAIL = process.env.ADMIN_ALERT_EMAIL || 'cpt.aryanbhargav@gmail.com'
+
+// Sends a critical-error alert to the super admin's inbox.
+export async function sendErrorAlertEmail(
+  source: string,
+  message: string,
+  context?: Record<string, unknown> | null
+) {
+  const resend = getResend()
+  const when = new Date().toISOString()
+  const contextRows = context
+    ? Object.entries(context)
+        .map(([k, v]) => `<tr><td style="color:#666;padding:2px 12px 2px 0">${k}</td><td style="color:#ccc;font-family:monospace">${String(v)}</td></tr>`)
+        .join('')
+    : ''
+  const { data, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: ADMIN_ALERT_EMAIL,
+    subject: `🚨 FitAI Pro alert: ${source}`,
+    html: `
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  body { font-family: Inter, -apple-system, sans-serif; background:#000; color:#fff; margin:0; padding:0; }
+  .container { max-width:600px; margin:0 auto; padding:40px 20px; }
+  .logo { font-size:22px; font-weight:800; background:linear-gradient(135deg,#C9A84C,#E8C97A); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .badge { display:inline-block; background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3); font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:1px; margin:16px 0; }
+  .card { background:#111; border:1px solid #1a1a1a; border-radius:12px; padding:24px; margin:16px 0; }
+  .msg { font-family:monospace; color:#f87171; font-size:14px; background:#0a0a0a; padding:12px 16px; border-radius:8px; border:1px solid #1a1a1a; word-break:break-word; }
+  .footer { color:#333; font-size:12px; margin-top:32px; }
+</style></head>
+<body><div class="container">
+  <div class="logo">FitAI Pro</div>
+  <div class="badge">Critical Error</div>
+  <div class="card">
+    <p style="color:#888;margin:0 0 8px">Source: <strong style="color:#fff">${source}</strong></p>
+    <p style="color:#888;margin:0 0 12px">Time: ${when}</p>
+    <div class="msg">${message}</div>
+    ${contextRows ? `<table style="margin-top:16px;font-size:13px">${contextRows}</table>` : ''}
+  </div>
+  <div class="footer">© 2026 Nexus Intelligence · Automated alert from FitAI Pro</div>
+</div></body></html>
+    `,
+  })
+  if (error) throw new Error(`Failed to send alert email: ${error.message}`)
+  return data
+}
 
 export async function sendWelcomeEmail(
   to: string,

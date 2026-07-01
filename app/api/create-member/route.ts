@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend'
+import { logError } from '@/lib/error-logger'
 
 function generateTempPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
@@ -76,12 +77,12 @@ export async function POST(req: NextRequest) {
     try {
       await sendWelcomeEmail(email, name, tempPassword, gymData?.name || 'Your Gym')
     } catch (emailErr) {
-      console.error('Welcome email failed (non-fatal):', emailErr)
+      await logError('create-member:welcome-email', emailErr, { severity: 'warning', context: { email } })
     }
 
     return NextResponse.json({ success: true, userId: newUser.user.id, tempPassword })
   } catch (err) {
-    console.error('[create-member]', err)
+    await logError('create-member', err, { severity: 'error' })
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Internal server error' },
       { status: 500 }

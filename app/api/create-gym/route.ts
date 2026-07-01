@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend'
+import { logError } from '@/lib/error-logger'
 
 function generateTempPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
@@ -55,14 +56,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to create gym: ' + gymError.message }, { status: 500 })
     }
 
-    const { error: profileError } = await supabase.from('profiles').insert({
+    const { error: profileError } = await supabase.from('profiles').upsert({
       user_id: newUser.user.id,
       gym_id: gym.id,
       role: 'gym_owner',
       name: ownerName,
       email: ownerEmail,
       onboarding_complete: true,
-    })
+    }, { onConflict: 'user_id' })
 
     if (profileError) {
       await supabase.auth.admin.deleteUser(newUser.user.id)
@@ -73,12 +74,12 @@ export async function POST(req: NextRequest) {
     try {
       await sendWelcomeEmail(ownerEmail, ownerName, tempPassword, gymName)
     } catch (e) {
-      console.error('Welcome email failed:', e)
+      await logError('create-gym:welcome-email', e, { severity: 'warning', context: { ownerEmail } })
     }
 
     return NextResponse.json({ success: true, gymId: gym.id })
   } catch (err) {
-    console.error('[create-gym]', err)
+    await logError('create-gym', err, { severity: 'error' })
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
   }
 }

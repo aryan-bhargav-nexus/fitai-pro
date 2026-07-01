@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { generateTrainerAssessment, generateWorkoutPlan, generateNutritionPlan } from '@/lib/gemini'
 import { sendPlanReadyEmail } from '@/lib/resend'
+import { logError } from '@/lib/error-logger'
 
 // Allow up to 5 minutes on Vercel (3 sequential AI calls). Needs Fluid Compute enabled.
 export const maxDuration = 300
@@ -122,15 +123,15 @@ export async function POST(req: NextRequest) {
 
     try {
       assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
-    } catch (e) { console.error('[generate-plans] assessment failed:', e) }
+    } catch (e) { await logError('generate-plans:assessment', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
 
     try {
       workout = await generateWorkoutPlan(profileForAI, inbodyForAI, assessment, getPrompt('workout_plan'))
-    } catch (e) { console.error('[generate-plans] workout failed:', e) }
+    } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
 
     try {
       nutrition = await generateNutritionPlan(profileForAI, inbodyForAI, getPrompt('nutrition_plan'))
-    } catch (e) { console.error('[generate-plans] nutrition failed:', e) }
+    } catch (e) { await logError('generate-plans:nutrition', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
 
     const { data: savedPlan, error: saveError } = await supabase
       .from('plans')
@@ -145,6 +146,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (saveError) {
+      await logError('generate-plans:save', saveError.message, { severity: 'critical', context: { member: profile.name, profileId } })
       return NextResponse.json({ error: 'Failed to save plans: ' + saveError.message }, { status: 500 })
     }
 
@@ -164,7 +166,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, plans: savedPlan })
   } catch (err) {
-    console.error('[generate-plans]', err)
+    await logError('generate-plans', err, { severity: 'critical' })
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Internal server error' },
       { status: 500 }

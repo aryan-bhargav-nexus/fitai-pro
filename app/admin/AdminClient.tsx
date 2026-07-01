@@ -35,20 +35,70 @@ interface Prompt {
   created_at: string
 }
 
+interface PlanRow {
+  id: string
+  member_id: string
+  generated_at: string
+  trainer_assessment: string
+  workout_plan: string
+  nutrition_plan: string
+  profiles?: { name: string; email: string; gyms?: { name: string } }
+}
+
+interface ActivityRow {
+  member_id: string
+  name: string
+  email: string
+  gymName: string
+  planCount: number
+  inbodyCount: number
+  lastGeneratedAt: string | null
+  flagged: boolean
+}
+
+interface ErrorLog {
+  id: string
+  source: string
+  message: string
+  severity: 'warning' | 'error' | 'critical'
+  context: Record<string, unknown> | null
+  resolved: boolean
+  created_at: string
+}
+
 interface Props {
   gyms: Gym[]
   members: Member[]
   prompts: Prompt[]
+  plans: PlanRow[]
+  activity: ActivityRow[]
+  errors: ErrorLog[]
+  totalGenerations: number
+  flagThreshold: number
 }
 
-type Tab = 'gyms' | 'members' | 'prompts'
+type Tab = 'gyms' | 'members' | 'plans' | 'abuse' | 'alerts' | 'prompts'
 
-export default function AdminClient({ gyms: initGyms, members, prompts: initPrompts }: Props) {
+const prettyJson = (s: string) => {
+  try { return JSON.stringify(JSON.parse(s), null, 2) } catch { return s }
+}
+
+const severityStyle: Record<string, { bg: string; color: string; border: string }> = {
+  warning: { bg: 'rgba(234,179,8,0.1)', color: '#eab308', border: 'rgba(234,179,8,0.25)' },
+  error: { bg: 'rgba(249,115,22,0.1)', color: '#fb923c', border: 'rgba(249,115,22,0.25)' },
+  critical: { bg: 'rgba(239,68,68,0.12)', color: '#f87171', border: 'rgba(239,68,68,0.3)' },
+}
+
+export default function AdminClient({
+  gyms: initGyms, members, prompts: initPrompts,
+  plans, activity, errors: initErrors, totalGenerations, flagThreshold,
+}: Props) {
   const router = useRouter()
   const supabase = createClient()
   const [activeTab, setActiveTab] = useState<Tab>('gyms')
   const [gyms, setGyms] = useState(initGyms)
   const [prompts, setPrompts] = useState(initPrompts)
+  const [errors, setErrors] = useState(initErrors)
   const [showCreateGym, setShowCreateGym] = useState(false)
   const [gymName, setGymName] = useState('')
   const [ownerName, setOwnerName] = useState('')
@@ -57,6 +107,13 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
   const [editingPrompt, setEditingPrompt] = useState<Prompt | null>(null)
   const [savingPrompt, setSavingPrompt] = useState(false)
   const [search, setSearch] = useState('')
+  const [viewPlan, setViewPlan] = useState<PlanRow | null>(null)
+  const [showFlaggedOnly, setShowFlaggedOnly] = useState(false)
+  const [hideResolved, setHideResolved] = useState(true)
+
+  const flaggedCount = activity.filter(a => a.flagged).length
+  const errors24h = errors.filter(e => Date.now() - new Date(e.created_at).getTime() < 86_400_000).length
+  const unresolvedCount = errors.filter(e => !e.resolved).length
 
   const signOut = async () => {
     await supabase.auth.signOut()
@@ -110,15 +167,28 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
     setSavingPrompt(false)
   }
 
+  const resolveError = async (id: string) => {
+    const { error } = await supabase.from('error_logs').update({ resolved: true }).eq('id', id)
+    if (error) { toast.error('Failed to update'); return }
+    setErrors(prev => prev.map(e => e.id === id ? { ...e, resolved: true } : e))
+    toast.success('Marked resolved')
+  }
+
   const filteredMembers = members.filter(m =>
     m.name?.toLowerCase().includes(search.toLowerCase()) ||
     m.email?.toLowerCase().includes(search.toLowerCase()) ||
     m.gyms?.name?.toLowerCase().includes(search.toLowerCase())
   )
 
-  const tabs: { id: Tab; label: string; icon: string; count: number }[] = [
+  const visibleActivity = showFlaggedOnly ? activity.filter(a => a.flagged) : activity
+  const visibleErrors = hideResolved ? errors.filter(e => !e.resolved) : errors
+
+  const tabs: { id: Tab; label: string; icon: string; count: number; alert?: boolean }[] = [
     { id: 'gyms', label: 'Gyms', icon: '🏢', count: gyms.length },
-    { id: 'members', label: 'All Members', icon: '👥', count: members.length },
+    { id: 'members', label: 'Members', icon: '👥', count: members.length },
+    { id: 'plans', label: 'Plans', icon: '📋', count: plans.length },
+    { id: 'abuse', label: 'Abuse Watch', icon: '🛡️', count: flaggedCount, alert: flaggedCount > 0 },
+    { id: 'alerts', label: 'Alerts', icon: '🚨', count: unresolvedCount, alert: unresolvedCount > 0 },
     { id: 'prompts', label: 'AI Prompts', icon: '🤖', count: prompts.length },
   ]
 
@@ -163,38 +233,38 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="mb-8">
           <h1 className="font-syne font-black text-3xl text-white mb-1">Admin Panel</h1>
-          <p className="text-white/40">Manage all gyms, members, and AI settings</p>
+          <p className="text-white/40">Manage gyms, members, plans, abuse and system alerts</p>
         </div>
 
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-3 mb-8">
+        <div className="grid grid-cols-3 lg:grid-cols-9 gap-3 mb-8">
           {[
             { label: 'Gyms', value: gyms.length },
             { label: 'Active', value: gyms.filter(g => g.status === 'active').length },
-            { label: 'Total Members', value: members.filter(m => m.role === 'member').length },
+            { label: 'Members', value: members.filter(m => m.role === 'member').length },
             { label: 'Onboarded', value: members.filter(m => m.onboarding_complete).length },
             { label: 'Gym Owners', value: members.filter(m => m.role === 'gym_owner').length },
-            { label: 'AI Prompts', value: prompts.length },
+            { label: 'Generations', value: totalGenerations },
+            { label: 'Flagged', value: flaggedCount, danger: flaggedCount > 0 },
+            { label: 'Errors 24h', value: errors24h, danger: errors24h > 0 },
+            { label: 'Prompts', value: prompts.length },
           ].map((s, i) => (
             <div
               key={i}
               className="rounded-xl p-4 text-center"
-              style={{ background: '#111', border: '1px solid #1a1a1a' }}
+              style={{ background: '#111', border: `1px solid ${(s as any).danger ? 'rgba(239,68,68,0.3)' : '#1a1a1a'}` }}
             >
-              <div className="font-mono font-black text-xl" style={{ color: '#C9A84C' }}>{s.value}</div>
+              <div className="font-mono font-black text-xl" style={{ color: (s as any).danger ? '#f87171' : '#C9A84C' }}>{s.value}</div>
               <div className="text-white/30 text-xs mt-1">{s.label}</div>
             </div>
           ))}
         </div>
 
-        <div
-          className="flex gap-1 mb-6 p-1 rounded-2xl inline-flex"
-          style={{ background: '#111', border: '1px solid #1a1a1a' }}
-        >
+        <div className="flex gap-1 mb-6 p-1 rounded-2xl overflow-x-auto" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 whitespace-nowrap"
               style={{
                 background: activeTab === tab.id ? 'linear-gradient(135deg, #C9A84C, #E8C97A)' : 'transparent',
                 color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.5)',
@@ -204,8 +274,8 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
               <span
                 className="text-xs font-mono px-1.5 py-0.5 rounded-full"
                 style={{
-                  background: activeTab === tab.id ? 'rgba(0,0,0,0.2)' : '#1a1a1a',
-                  color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.3)',
+                  background: activeTab === tab.id ? 'rgba(0,0,0,0.2)' : (tab.alert ? 'rgba(239,68,68,0.15)' : '#1a1a1a'),
+                  color: activeTab === tab.id ? '#000' : (tab.alert ? '#f87171' : 'rgba(255,255,255,0.3)'),
                 }}
               >
                 {tab.count}
@@ -226,48 +296,50 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
                 + Add Gym
               </button>
             </div>
-            <table className="w-full">
-              <thead>
-                <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
-                  {['Gym Name', 'Owner', 'Status', 'Created', ''].map((h, i) => (
-                    <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {gyms.map((gym, i) => (
-                  <tr key={gym.id} style={{ borderBottom: i < gyms.length - 1 ? '1px solid #1a1a1a' : 'none' }}>
-                    <td className="px-6 py-4 font-medium text-white">{gym.name}</td>
-                    <td className="px-6 py-4 text-white/60 text-sm">
-                      <div>{(gym.profiles as any)?.name || '—'}</div>
-                      <div className="text-white/30 text-xs">{(gym.profiles as any)?.email}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className="px-2 py-0.5 rounded-full text-xs font-semibold"
-                        style={{
-                          background: gym.status === 'active' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
-                          color: gym.status === 'active' ? '#4ade80' : '#f87171',
-                          border: `1px solid ${gym.status === 'active' ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}`,
-                        }}
-                      >
-                        {gym.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-white/40 text-sm">{new Date(gym.created_at).toLocaleDateString()}</td>
-                    <td className="px-6 py-4">
-                      <button
-                        onClick={() => toggleGymStatus(gym)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-semibold"
-                        style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
-                      >
-                        {gym.status === 'active' ? 'Deactivate' : 'Activate'}
-                      </button>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                    {['Gym Name', 'Owner', 'Status', 'Created', ''].map((h, i) => (
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {gyms.map((gym, i) => (
+                    <tr key={gym.id} style={{ borderBottom: i < gyms.length - 1 ? '1px solid #1a1a1a' : 'none' }}>
+                      <td className="px-6 py-4 font-medium text-white">{gym.name}</td>
+                      <td className="px-6 py-4 text-white/60 text-sm">
+                        <div>{(gym.profiles as any)?.name || '—'}</div>
+                        <div className="text-white/30 text-xs">{(gym.profiles as any)?.email}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span
+                          className="px-2 py-0.5 rounded-full text-xs font-semibold"
+                          style={{
+                            background: gym.status === 'active' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+                            color: gym.status === 'active' ? '#4ade80' : '#f87171',
+                            border: `1px solid ${gym.status === 'active' ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}`,
+                          }}
+                        >
+                          {gym.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-white/40 text-sm">{new Date(gym.created_at).toLocaleDateString()}</td>
+                      <td className="px-6 py-4">
+                        <button
+                          onClick={() => toggleGymStatus(gym)}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold"
+                          style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
+                        >
+                          {gym.status === 'active' ? 'Deactivate' : 'Activate'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
@@ -275,10 +347,7 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
           <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
             <div className="p-6 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
               <h2 className="font-syne font-bold text-white">All Members</h2>
-              <div
-                className="flex items-center gap-2 px-3 py-2 rounded-xl"
-                style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}
-              >
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                   <circle cx="6" cy="6" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
                   <path d="M10 10L13 13" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" />
@@ -333,14 +402,151 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
           </div>
         )}
 
+        {activeTab === 'plans' && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+            <div className="p-6" style={{ borderBottom: '1px solid #1a1a1a' }}>
+              <h2 className="font-syne font-bold text-white">Generated Plans</h2>
+              <p className="text-white/30 text-xs mt-1">Most recent {plans.length} generations. Click any row to read the full assessment, workout and nutrition plan.</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                    {['Member', 'Gym', 'Generated', ''].map((h, i) => (
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {plans.map((p, i) => (
+                    <tr key={p.id} className="hover:bg-white/[0.02] cursor-pointer" style={{ borderBottom: i < plans.length - 1 ? '1px solid #1a1a1a' : 'none' }} onClick={() => setViewPlan(p)}>
+                      <td className="px-6 py-4 font-medium text-white">
+                        {p.profiles?.name || '—'}
+                        <div className="text-white/30 text-xs">{p.profiles?.email}</div>
+                      </td>
+                      <td className="px-6 py-4 text-white/40 text-sm">{p.profiles?.gyms?.name || '—'}</td>
+                      <td className="px-6 py-4 text-white/40 text-sm">{new Date(p.generated_at).toLocaleString()}</td>
+                      <td className="px-6 py-4 text-right">
+                        <span className="text-xs font-semibold" style={{ color: '#C9A84C' }}>View →</span>
+                      </td>
+                    </tr>
+                  ))}
+                  {plans.length === 0 && (
+                    <tr><td colSpan={4} className="px-6 py-10 text-center text-white/30">No plans generated yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'abuse' && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+            <div className="p-6 flex items-center justify-between flex-wrap gap-3" style={{ borderBottom: '1px solid #1a1a1a' }}>
+              <div>
+                <h2 className="font-syne font-bold text-white">Abuse Watch</h2>
+                <p className="text-white/30 text-xs mt-1">
+                  Flags any member account with <strong style={{ color: '#f87171' }}>{flagThreshold}+</strong> plan generations or InBody scans — a sign one login is being reused for many people. {flaggedCount} flagged.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowFlaggedOnly(v => !v)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold"
+                style={{ border: '1px solid #1a1a1a', color: showFlaggedOnly ? '#f87171' : 'rgba(255,255,255,0.4)' }}
+              >
+                {showFlaggedOnly ? 'Showing flagged only' : 'Show flagged only'}
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                    {['Member', 'Gym', 'Plan gens', 'InBody scans', 'Last generated', 'Status'].map((h, i) => (
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleActivity.map((a, i) => (
+                    <tr key={a.member_id} style={{ borderBottom: i < visibleActivity.length - 1 ? '1px solid #1a1a1a' : 'none', background: a.flagged ? 'rgba(239,68,68,0.05)' : 'transparent' }}>
+                      <td className="px-6 py-4 font-medium text-white">
+                        {a.name}
+                        <div className="text-white/30 text-xs">{a.email}</div>
+                      </td>
+                      <td className="px-6 py-4 text-white/40 text-sm">{a.gymName}</td>
+                      <td className="px-6 py-4 font-mono text-sm" style={{ color: a.planCount >= flagThreshold ? '#f87171' : 'rgba(255,255,255,0.6)' }}>{a.planCount}</td>
+                      <td className="px-6 py-4 font-mono text-sm" style={{ color: a.inbodyCount >= flagThreshold ? '#f87171' : 'rgba(255,255,255,0.6)' }}>{a.inbodyCount}</td>
+                      <td className="px-6 py-4 text-white/40 text-sm">{a.lastGeneratedAt ? new Date(a.lastGeneratedAt).toLocaleDateString() : '—'}</td>
+                      <td className="px-6 py-4">
+                        {a.flagged ? (
+                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>⚠ Flagged</span>
+                        ) : (
+                          <span className="text-xs text-white/25">OK</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {visibleActivity.length === 0 && (
+                    <tr><td colSpan={6} className="px-6 py-10 text-center text-white/30">No accounts to show.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'alerts' && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+            <div className="p-6 flex items-center justify-between flex-wrap gap-3" style={{ borderBottom: '1px solid #1a1a1a' }}>
+              <div>
+                <h2 className="font-syne font-bold text-white">System Alerts</h2>
+                <p className="text-white/30 text-xs mt-1">Errors captured across the app. Critical errors also email you at cpt.aryanbhargav@gmail.com. {unresolvedCount} unresolved.</p>
+              </div>
+              <button
+                onClick={() => setHideResolved(v => !v)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold"
+                style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
+              >
+                {hideResolved ? 'Hiding resolved' : 'Showing all'}
+              </button>
+            </div>
+            <div className="divide-y" style={{ borderColor: '#1a1a1a' }}>
+              {visibleErrors.map(e => {
+                const sv = severityStyle[e.severity] || severityStyle.error
+                return (
+                  <div key={e.id} className="p-5 flex items-start gap-4" style={{ borderBottom: '1px solid #1a1a1a', opacity: e.resolved ? 0.5 : 1 }}>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 mt-0.5" style={{ background: sv.bg, color: sv.color, border: `1px solid ${sv.border}` }}>
+                      {e.severity}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-sm text-white">{e.source}</span>
+                        <span className="text-white/25 text-xs">{new Date(e.created_at).toLocaleString()}</span>
+                      </div>
+                      <div className="text-white/50 text-sm mt-1 break-words">{e.message}</div>
+                      {e.context && (
+                        <div className="text-white/25 text-xs font-mono mt-1">{JSON.stringify(e.context)}</div>
+                      )}
+                    </div>
+                    {!e.resolved && (
+                      <button onClick={() => resolveError(e.id)} className="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0" style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>
+                        Resolve
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+              {visibleErrors.length === 0 && (
+                <div className="p-10 text-center text-white/30">🎉 No {hideResolved ? 'unresolved ' : ''}errors. All clear.</div>
+              )}
+            </div>
+          </div>
+        )}
+
         {activeTab === 'prompts' && (
           <div className="space-y-4">
             {prompts.map(prompt => (
-              <div
-                key={prompt.id}
-                className="rounded-2xl p-6"
-                style={{ background: '#111', border: '1px solid #1a1a1a' }}
-              >
+              <div key={prompt.id} className="rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h3 className="font-syne font-bold text-white">{prompt.name}</h3>
@@ -382,10 +588,7 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
                     style={{ background: '#0a0a0a', padding: '12px', borderRadius: '10px', border: '1px solid #1a1a1a' }}
                   >
                     {prompt.system_prompt.substring(0, 300)}...
-                    <div
-                      className="absolute bottom-0 left-0 right-0 h-8"
-                      style={{ background: 'linear-gradient(to bottom, transparent, #0a0a0a)' }}
-                    />
+                    <div className="absolute bottom-0 left-0 right-0 h-8" style={{ background: 'linear-gradient(to bottom, transparent, #0a0a0a)' }} />
                   </pre>
                 )}
               </div>
@@ -398,6 +601,48 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
           </div>
         )}
       </div>
+
+      {/* Plan viewer modal */}
+      <AnimatePresence>
+        {viewPlan && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)' }}
+            onClick={() => setViewPlan(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.96 }}
+              className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl p-6"
+              style={{ background: '#111', border: '1px solid #1a1a1a' }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h2 className="font-syne font-bold text-xl text-white">{viewPlan.profiles?.name || 'Member'}</h2>
+                  <p className="text-white/40 text-sm">{viewPlan.profiles?.gyms?.name || '—'} · {new Date(viewPlan.generated_at).toLocaleString()}</p>
+                </div>
+                <button onClick={() => setViewPlan(null)} className="text-white/40 hover:text-white text-sm px-3 py-1.5 rounded-xl" style={{ border: '1px solid #1a1a1a' }}>Close</button>
+              </div>
+
+              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#C9A84C' }}>Trainer Assessment</h3>
+              <pre className="whitespace-pre-wrap text-white/70 text-xs leading-relaxed mb-6 p-4 rounded-xl" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', fontFamily: 'inherit' }}>
+                {viewPlan.trainer_assessment}
+              </pre>
+
+              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#C9A84C' }}>Workout Plan</h3>
+              <pre className="whitespace-pre-wrap text-white/60 text-xs font-mono leading-relaxed mb-6 p-4 rounded-xl overflow-x-auto" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                {prettyJson(viewPlan.workout_plan)}
+              </pre>
+
+              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#C9A84C' }}>Nutrition Plan</h3>
+              <pre className="whitespace-pre-wrap text-white/60 text-xs font-mono leading-relaxed p-4 rounded-xl overflow-x-auto" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                {prettyJson(viewPlan.nutrition_plan)}
+              </pre>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {showCreateGym && (

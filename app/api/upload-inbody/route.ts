@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { logError } from '@/lib/error-logger'
 
 export async function POST(req: NextRequest) {
   try {
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ publicUrl })
   } catch (err) {
-    console.error('[upload-inbody]', err)
+    await logError('upload-inbody', err, { severity: 'error' })
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Internal server error' },
       { status: 500 }
