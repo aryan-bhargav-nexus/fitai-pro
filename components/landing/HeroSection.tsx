@@ -62,7 +62,7 @@ export default function HeroSection() {
           </div>
         </motion.div>
 
-        <h1 className="font-syne font-black text-5xl md:text-7xl lg:text-8xl leading-none mb-8 flex flex-wrap justify-center gap-x-4 gap-y-2">
+        <h1 className="font-syne font-black text-[2rem] sm:text-5xl md:text-7xl lg:text-8xl leading-[1.05] mb-8 flex flex-wrap justify-center gap-x-2 sm:gap-x-4 gap-y-1 break-words">
           {words.map((word, i) => (
             <motion.span
               key={i}
@@ -87,7 +87,7 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 1.0 }}
-          className="text-white/60 text-lg md:text-xl max-w-2xl leading-relaxed mb-10"
+          className="text-white/60 text-base sm:text-lg md:text-xl max-w-2xl leading-relaxed mb-10"
         >
           Generate personalised workout plans, nutrition guides and trainer assessments in under{' '}
           <span style={{ color: '#C9A84C' }}>30 seconds</span> — automatically, every time a new member joins

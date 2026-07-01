@@ -31,7 +31,7 @@ export default function Navbar() {
           className="fixed top-4 left-0 right-0 z-50 flex justify-center px-4"
         >
           <div
-            className="flex items-center gap-6 px-6 py-3 rounded-full border border-white/10"
+            className="flex items-center gap-3 sm:gap-6 px-4 sm:px-6 py-3 rounded-full border border-white/10"
             style={{
               background: 'rgba(0,0,0,0.7)',
               backdropFilter: 'blur(20px)',
@@ -60,13 +60,14 @@ export default function Navbar() {
                   {label}
                 </button>
               ))}
-              <Link
-                href="/login"
-                className="text-sm text-white/60 hover:text-white transition-colors duration-200"
-              >
-                Login
-              </Link>
             </div>
+
+            <Link
+              href="/login"
+              className="text-sm text-white/70 hover:text-white transition-colors duration-200"
+            >
+              Login
+            </Link>
 
             <a
               href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '447700900000'}`}
