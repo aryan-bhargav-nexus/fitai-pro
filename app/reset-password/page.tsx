@@ -77,11 +77,12 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center px-6" style={{ background: '#000' }}>
       <div className="w-full max-w-sm">
         <div
-          className="font-syne font-black text-3xl mb-8 text-center"
+          className="font-syne font-black text-3xl mb-1 text-center"
           style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
         >
           FitAI Pro
         </div>
+        <div className="text-white/30 text-xs tracking-wide text-center mb-8">by Nexus Intelligence</div>
 
         {status === 'checking' && (
           <div className="flex items-center justify-center gap-3 text-white/50 text-sm">

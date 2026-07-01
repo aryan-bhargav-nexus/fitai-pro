@@ -72,15 +72,18 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
         style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}
       >
         <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div
-            className="font-syne font-black text-lg"
-            style={{
-              background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
-            FitAI Pro
+          <div className="flex flex-col leading-tight">
+            <div
+              className="font-syne font-black text-lg"
+              style={{
+                background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              FitAI Pro
+            </div>
+            <span className="text-white/25 text-[10px] tracking-wide">by Nexus Intelligence</span>
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden md:flex flex-col items-end">

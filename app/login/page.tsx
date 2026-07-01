@@ -95,7 +95,7 @@ export default function LoginPage() {
         <LoginOrb />
         <div className="relative z-10 text-center px-12">
           <div
-            className="font-syne font-black text-4xl mb-4"
+            className="font-syne font-black text-4xl mb-1"
             style={{
               background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
               WebkitBackgroundClip: 'text',
@@ -104,6 +104,7 @@ export default function LoginPage() {
           >
             FitAI Pro
           </div>
+          <div className="text-white/30 text-xs tracking-wide mb-4">by Nexus Intelligence</div>
           <p className="text-white/40 text-lg max-w-xs mx-auto leading-relaxed">
             AI-powered gym member onboarding in under 30 seconds
           </p>
@@ -122,7 +123,7 @@ export default function LoginPage() {
         >
           <div className="lg:hidden mb-8">
             <div
-              className="font-syne font-black text-3xl mb-2"
+              className="font-syne font-black text-3xl"
               style={{
                 background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
                 WebkitBackgroundClip: 'text',
@@ -131,6 +132,7 @@ export default function LoginPage() {
             >
               FitAI Pro
             </div>
+            <div className="text-white/30 text-xs tracking-wide mt-1">by Nexus Intelligence</div>
           </div>
 
           <h1 className="font-syne font-black text-3xl text-white mb-2">Welcome back</h1>

@@ -18,13 +18,16 @@ export default function Footer() {
           >
             FitAI Pro
           </div>
+          <div className="text-white/40 text-xs">
+            by Nexus Intelligence
+          </div>
           <div className="text-white/30 text-xs">
             AI-powered gym member onboarding
           </div>
         </div>
 
         <div className="text-white/20 text-sm text-center">
-          © 2026 FitAI Pro. Built with AI.
+          © 2026 Nexus Intelligence. All rights reserved.
         </div>
       </div>
     </footer>

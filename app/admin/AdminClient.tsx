@@ -130,15 +130,18 @@ export default function AdminClient({ gyms: initGyms, members, prompts: initProm
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div
-              className="font-syne font-black text-lg"
-              style={{
-                background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
-            >
-              FitAI Pro
+            <div className="flex flex-col leading-tight">
+              <div
+                className="font-syne font-black text-lg"
+                style={{
+                  background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}
+              >
+                FitAI Pro
+              </div>
+              <span className="text-white/25 text-[10px] tracking-wide">by Nexus Intelligence</span>
             </div>
             <span
               className="px-2 py-0.5 rounded-full text-xs font-semibold"
