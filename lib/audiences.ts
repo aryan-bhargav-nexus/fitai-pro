@@ -172,4 +172,7 @@ export const audienceList: Audience[] = [
   audiences.gyms,
   audiences.trainers,
   audiences.academies,
-  audiences.individ
+  audiences.individuals,
+]
+
+// Vytal — Electric Blue theme active.
