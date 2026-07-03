@@ -51,8 +51,8 @@ export const audiences: Record<AudienceKey, Audience> = {
       { title: 'Member trains', desc: 'They open their portal with a plan and a 24/7 AI trainer.' },
     ],
     pricing: {
-      headline: 'From ₹7,999/month per gym',
-      detail: 'Founding-partner pricing for your first flagship gym. Unlimited members, all features, full support.',
+      headline: 'See it work on your gym floor',
+      detail: 'Book a live demo and watch FitAI Pro turn a single InBody scan into a full member plan in under a minute.',
     },
   },
 
@@ -89,7 +89,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     ],
     pricing: {
       headline: 'Early-access waitlist open',
-      detail: 'Founding trainers get lifetime pricing and a direct line to shape the product. Join the waitlist for first access.',
+      detail: 'Founding trainers get first access and a direct line to shape the product. Join the waitlist for priority access.',
     },
   },
 
@@ -163,7 +163,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     ],
     pricing: {
       headline: 'Waitlist now open',
-      detail: 'Early members get founding pricing when we launch self-serve. Join the waitlist to get in first.',
+      detail: 'Early members get first access the moment we launch self-serve. Join the waitlist to be first in line.',
     },
   },
 }
