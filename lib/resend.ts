@@ -207,4 +207,3 @@ export async function sendPlanReadyEmail(
   const results = await Promise.all(promises)
   return results
 }
-                                                                 

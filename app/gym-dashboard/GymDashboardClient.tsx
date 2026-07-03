@@ -565,4 +565,3 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
     </div>
   )
 }
-                                                                                                         

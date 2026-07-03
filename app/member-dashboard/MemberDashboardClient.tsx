@@ -221,4 +221,3 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
     </div>
   )
 }
-                                                                                                       
