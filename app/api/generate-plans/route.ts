@@ -94,6 +94,10 @@ export async function POST(req: NextRequest) {
 
     const getPrompt = (name: string) => prompts.find((p: any) => p.name === name)?.system_prompt
 
+    const allergensCombined = [
+      ...(Array.isArray(profile.allergens) ? profile.allergens : []),
+      ...(profile.other_allergens ? [profile.other_allergens] : []),
+    ]
     const profileForAI = {
       name: profile.name,
       age: profile.age,
@@ -102,6 +106,14 @@ export async function POST(req: NextRequest) {
       training_experience: profile.training_experience,
       days_available: profile.days_available,
       dietary_preference: profile.dietary_preference || 'not specified',
+      sport: profile.sport || 'none specified',
+      target_goal: profile.target_goal || 'none specified',
+      goal_timeframe: profile.goal_timeframe || 'none specified',
+      available_equipment:
+        Array.isArray(profile.available_equipment) && profile.available_equipment.length
+          ? profile.available_equipment
+          : 'standard gym assumed',
+      allergens: allergensCombined.length ? allergensCombined : 'none reported',
       injury_history: profile.injury_history || 'None reported',
       medical_considerations: profile.medical_considerations || 'None reported',
     }

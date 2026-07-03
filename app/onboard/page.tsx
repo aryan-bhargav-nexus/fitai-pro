@@ -31,6 +31,23 @@ const experiences = [
   { id: 'advanced' as Experience, label: 'Advanced', desc: '3+ years', icon: '🔥' },
 ]
 
+const sportsList = [
+  'General fitness', 'Basketball', 'Football (Soccer)', 'Cricket', 'Tennis', 'Badminton',
+  'Running / Marathon', 'Swimming', 'MMA / Boxing', 'Cycling', 'Weightlifting', 'CrossFit',
+  'Volleyball', 'Hockey', 'Athletics / Sprinting', 'Other',
+]
+
+const equipmentList = [
+  'Bodyweight only', 'Dumbbells', 'Barbell & plates', 'Kettlebells', 'Resistance bands',
+  'Pull-up bar', 'Bench', 'Cable machine', 'Treadmill', 'Stationary bike', 'Rowing machine',
+  'Full commercial gym',
+]
+
+const allergenList = [
+  'Milk', 'Eggs', 'Peanuts', 'Tree nuts', 'Soy', 'Wheat / Gluten', 'Fish', 'Shellfish',
+  'Sesame', 'Mustard', 'Celery', 'Lupin', 'Molluscs', 'Sulphites',
+]
+
 const STATUS_MESSAGES = [
   'Reading your InBody report...',
   'Analysing your body composition...',
@@ -60,6 +77,16 @@ export default function OnboardPage() {
   const [dragging, setDragging] = useState(false)
   const [_isRescan, setIsRescan] = useState(false)
 
+  const [sport, setSport] = useState('')
+  const [targetGoal, setTargetGoal] = useState('')
+  const [goalTimeframe, setGoalTimeframe] = useState('')
+  const [equipment, setEquipment] = useState<string[]>([])
+  const [allergens, setAllergens] = useState<string[]>([])
+  const [otherAllergens, setOtherAllergens] = useState('')
+
+  const toggleIn = (arr: string[], set: (v: string[]) => void, val: string) =>
+    set(arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val])
+
   // Returning members ("re-assess"): prefill goals/health from their saved
   // profile and jump straight to the upload step.
   useEffect(() => {
@@ -80,6 +107,12 @@ export default function OnboardPage() {
         if (p.dietary_preference) setDiet(p.dietary_preference as Diet)
         if (p.injury_history) setInjuries(p.injury_history)
         if (p.medical_considerations) setMedical(p.medical_considerations)
+        if (p.sport) setSport(p.sport)
+        if (p.target_goal) setTargetGoal(p.target_goal)
+        if (p.goal_timeframe) setGoalTimeframe(p.goal_timeframe)
+        if (Array.isArray(p.available_equipment)) setEquipment(p.available_equipment)
+        if (Array.isArray(p.allergens)) setAllergens(p.allergens)
+        if (p.other_allergens) setOtherAllergens(p.other_allergens)
       }
       setStep(3)
     })()
@@ -142,6 +175,12 @@ export default function OnboardPage() {
         age: age ? parseInt(age) : null,
         gender: gender,
         dietary_preference: diet,
+        sport: sport || null,
+        target_goal: targetGoal || null,
+        goal_timeframe: goalTimeframe || null,
+        available_equipment: equipment.length ? equipment : null,
+        allergens: allergens.length ? allergens : null,
+        other_allergens: otherAllergens || null,
       }).eq('user_id', user.id)
 
       const extractRes = await fetch('/api/extract-inbody', {
@@ -350,6 +389,78 @@ export default function OnboardPage() {
                   </div>
                 </div>
 
+                <div className="mb-10">
+                  <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-4">
+                    Specific Sport <span className="normal-case text-white/20">(optional)</span>
+                  </h2>
+                  <select
+                    value={sport}
+                    onChange={e => setSport(e.target.value)}
+                    className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                    style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                  >
+                    <option value="">No specific sport</option>
+                    {sportsList.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <p className="text-white/30 text-xs mt-2">We’ll tailor training to your sport — e.g. explosive plyometrics for basketball.</p>
+                </div>
+
+                <div className="mb-10">
+                  <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-4">
+                    Specific Goal &amp; Timeline <span className="normal-case text-white/20">(optional)</span>
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      value={targetGoal}
+                      onChange={e => setTargetGoal(e.target.value)}
+                      placeholder="e.g. Run a 10K"
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgba(201,168,76,0.5)')}
+                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                    />
+                    <input
+                      type="text"
+                      value={goalTimeframe}
+                      onChange={e => setGoalTimeframe(e.target.value)}
+                      placeholder="e.g. in 8 weeks"
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgba(201,168,76,0.5)')}
+                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                    />
+                  </div>
+                  <p className="text-white/30 text-xs mt-2">Your AI coach will tell you if this is realistic given your InBody data.</p>
+                </div>
+
+                <div className="mb-10">
+                  <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-4">
+                    Equipment You Have <span className="normal-case text-white/20">(optional)</span>
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {equipmentList.map(item => {
+                      const on = equipment.includes(item)
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => toggleIn(equipment, setEquipment, item)}
+                          className="px-3 py-2 rounded-full text-xs font-medium transition-all"
+                          style={{
+                            background: on ? 'rgba(201,168,76,0.15)' : '#111',
+                            border: on ? '1px solid rgba(201,168,76,0.6)' : '1px solid #1a1a1a',
+                            color: on ? '#E8C97A' : 'rgba(255,255,255,0.5)',
+                          }}
+                        >
+                          {item}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-white/30 text-xs mt-2">Your workouts will only use the equipment you select.</p>
+                </div>
+
                 <button
                   onClick={() => {
                     if (!goal) { toast.error('Please select a goal'); return }
@@ -422,6 +533,43 @@ export default function OnboardPage() {
                         <option key={d.id} value={d.id}>{d.label}</option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-3">
+                      Allergies <span className="normal-case text-white/20">(select any that apply)</span>
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {allergenList.map(a => {
+                        const on = allergens.includes(a)
+                        return (
+                          <button
+                            key={a}
+                            type="button"
+                            onClick={() => toggleIn(allergens, setAllergens, a)}
+                            className="px-3 py-2 rounded-full text-xs font-medium transition-all"
+                            style={{
+                              background: on ? 'rgba(239,68,68,0.12)' : '#111',
+                              border: on ? '1px solid rgba(239,68,68,0.5)' : '1px solid #1a1a1a',
+                              color: on ? '#f87171' : 'rgba(255,255,255,0.5)',
+                            }}
+                          >
+                            {a}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <input
+                      type="text"
+                      value={otherAllergens}
+                      onChange={e => setOtherAllergens(e.target.value)}
+                      placeholder="Other / rare allergies (comma separated)"
+                      className="w-full mt-3 px-4 py-3.5 rounded-xl text-white text-sm"
+                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgba(201,168,76,0.5)')}
+                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                    />
+                    <p className="text-white/30 text-xs mt-2">Your nutrition plan will strictly avoid everything you flag here.</p>
                   </div>
 
                   <div>

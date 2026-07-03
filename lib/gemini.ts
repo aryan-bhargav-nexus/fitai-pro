@@ -94,11 +94,15 @@ Structure it with these sections (use markdown headers):
 
 Be specific to their InBody data and goals. Be encouraging but realistic. Write at least 400 words.`
 
+  const feasibilityRule = `If target_goal and goal_timeframe are specified (not "none specified"), include a "## Goal Feasibility" section that honestly and specifically judges whether that goal is realistic and safe within that timeframe, given the InBody data (body fat %, skeletal muscle mass, BMI, BMR) and training experience. If it is unrealistic or risks injury, say so clearly, explain why using their actual numbers, and propose a realistic timeline or interim milestone instead. If it is realistic, confirm it and outline the weekly pace required.`
+
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
 InBody Report:
-${JSON.stringify(inbody, null, 2)}`
+${JSON.stringify(inbody, null, 2)}
+
+${feasibilityRule}`
 
   const result = await withRetry(() => model.generateContent([basePrompt, userPrompt]))
   return result.response.text()
@@ -142,6 +146,9 @@ Format as JSON with this structure:
 }
 Include only the days they are available. Make exercises appropriate for their experience level and any injuries.`
 
+  const equipmentSportRule = `EQUIPMENT — CRITICAL: Only prescribe exercises that can be performed with the member's available_equipment. If it says "standard gym assumed", you may use common gym machines and free weights; otherwise use ONLY the listed equipment (e.g. bands / dumbbells for a home setup) and never assume access to anything else.
+SPORT: If a sport is specified (not "none specified"), bias the plan toward that sport's demands — e.g. basketball → explosive plyometrics, vertical-jump and agility work; running / marathon → progressive endurance, tempo and interval runs; MMA / boxing → power, conditioning and core; tennis / badminton → lateral speed and rotational power; weightlifting / strength → heavy compound progression. Respect target_goal and goal_timeframe when planning progression.`
+
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
@@ -150,6 +157,8 @@ ${JSON.stringify(inbody, null, 2)}
 
 Trainer Assessment Summary:
 ${assessment.substring(0, 500)}
+
+${equipmentSportRule}
 
 Generate the workout plan JSON now:`
 
@@ -204,6 +213,8 @@ Base calories on their BMR and goal. Be specific and practical.`
 
   const dietRule = `IMPORTANT — The member's dietary preference is "${(profile as { dietary_preference?: string }).dietary_preference || 'not specified'}". Strictly follow it: vegetarian = no meat/fish/eggs (dairy ok); eggetarian = vegetarian plus eggs; vegan = no animal products at all (no dairy/eggs/honey); non_vegetarian = anything. Every food and supplement in the plan must comply.`
 
+  const allergenRule = `ALLERGENS — CRITICAL SAFETY: The member's "allergens" field lists foods they must strictly avoid. Never include any food, ingredient, meal, or supplement that contains or may contain these allergens (watch hidden sources too). Explicitly list each flagged allergen inside "foods_to_avoid". If allergens is "none reported", disregard this rule.`
+
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
@@ -211,6 +222,8 @@ InBody Data:
 ${JSON.stringify(inbody, null, 2)}
 
 ${dietRule}
+
+${allergenRule}
 
 Generate the nutrition plan JSON now:`
 

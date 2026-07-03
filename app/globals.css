@@ -49,6 +49,8 @@ body {
 
 @layer utilities {
   .text-balance { text-wrap: balance; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   .gold-text {
     background: linear-gradient(135deg, #C9A84C, #E8C97A);
     -webkit-background-clip: text;

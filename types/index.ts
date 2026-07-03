@@ -23,6 +23,12 @@ export interface Profile {
   days_available: number | null
   injury_history: string | null
   medical_considerations: string | null
+  sport: string | null
+  target_goal: string | null
+  goal_timeframe: string | null
+  available_equipment: string[] | null
+  allergens: string[] | null
+  other_allergens: string | null
   onboarding_complete: boolean
   created_at: string
 }
