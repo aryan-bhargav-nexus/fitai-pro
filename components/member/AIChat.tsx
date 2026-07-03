@@ -92,16 +92,16 @@ export default function AIChat({ memberId }: AIChatProps) {
         onClick={() => setOpen(!open)}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl"
         style={{
-          background: open ? '#111' : 'linear-gradient(135deg, #C9A84C, #E8C97A)',
-          border: open ? '1px solid rgba(201,168,76,0.3)' : 'none',
-          boxShadow: '0 0 30px rgba(201,168,76,0.4)',
+          background: open ? '#111' : 'linear-gradient(135deg, #B4FF3A, #34D399)',
+          border: open ? '1px solid rgba(180,255,58,0.3)' : 'none',
+          boxShadow: '0 0 30px rgba(180,255,58,0.4)',
         }}
-        onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 0 50px rgba(201,168,76,0.7)')}
-        onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 0 30px rgba(201,168,76,0.4)')}
+        onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 0 50px rgba(180,255,58,0.7)')}
+        onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 0 30px rgba(180,255,58,0.4)')}
       >
         {open ? (
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <path d="M15 5L5 15M5 5l10 10" stroke="#C9A84C" strokeWidth="2" strokeLinecap="round" />
+            <path d="M15 5L5 15M5 5l10 10" stroke="#B4FF3A" strokeWidth="2" strokeLinecap="round" />
           </svg>
         ) : (
           <span className="text-xl text-black">💬</span>
@@ -119,7 +119,7 @@ export default function AIChat({ memberId }: AIChatProps) {
             style={{
               background: '#0a0a0a',
               border: '1px solid #1a1a1a',
-              boxShadow: '0 20px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(201,168,76,0.1)',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(180,255,58,0.1)',
               height: 520,
             }}
           >
@@ -129,7 +129,7 @@ export default function AIChat({ memberId }: AIChatProps) {
             >
               <div
                 className="w-8 h-8 rounded-full flex items-center justify-center text-sm"
-                style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+                style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
               >
                 🤖
               </div>
@@ -152,7 +152,7 @@ export default function AIChat({ memberId }: AIChatProps) {
                     className="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed"
                     style={{
                       background: msg.role === 'user'
-                        ? 'linear-gradient(135deg, #C9A84C, #E8C97A)'
+                        ? 'linear-gradient(135deg, #B4FF3A, #34D399)'
                         : '#111',
                       color: msg.role === 'user' ? '#000' : 'rgba(255,255,255,0.85)',
                       border: msg.role === 'assistant' ? '1px solid #1a1a1a' : 'none',
@@ -166,7 +166,7 @@ export default function AIChat({ memberId }: AIChatProps) {
                             key={i}
                             className="w-1.5 h-1.5 rounded-full inline-block"
                             style={{
-                              background: '#C9A84C',
+                              background: '#B4FF3A',
                               animation: `bounce 1.4s ease-in-out ${i * 0.2}s infinite`,
                             }}
                           />
@@ -210,7 +210,7 @@ export default function AIChat({ memberId }: AIChatProps) {
                   className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-200"
                   style={{
                     background: input.trim() && !streaming
-                      ? 'linear-gradient(135deg, #C9A84C, #E8C97A)'
+                      ? 'linear-gradient(135deg, #B4FF3A, #34D399)'
                       : '#1a1a1a',
                   }}
                 >

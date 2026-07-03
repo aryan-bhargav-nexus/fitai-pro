@@ -51,8 +51,8 @@ function CalorieRing({ calories, goal = 2200 }: { calories: number; goal?: numbe
     const start = -Math.PI / 2
     const end = start + Math.PI * 2 * pct
     const grad = ctx.createLinearGradient(0, 0, 160, 160)
-    grad.addColorStop(0, '#C9A84C')
-    grad.addColorStop(1, '#E8C97A')
+    grad.addColorStop(0, '#B4FF3A')
+    grad.addColorStop(1, '#34D399')
     ctx.strokeStyle = grad
     ctx.lineWidth = lineWidth
     ctx.lineCap = 'round'
@@ -65,7 +65,7 @@ function CalorieRing({ calories, goal = 2200 }: { calories: number; goal?: numbe
     <div className="relative inline-block">
       <canvas ref={canvasRef} width={160} height={160} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono font-black text-2xl" style={{ color: '#C9A84C' }}>{calories.toLocaleString()}</span>
+        <span className="font-mono font-black text-2xl" style={{ color: '#B4FF3A' }}>{calories.toLocaleString()}</span>
         <span className="text-white/40 text-xs">kcal / day</span>
       </div>
     </div>
@@ -147,7 +147,7 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
                   <div className="flex items-center gap-3">
                     <div
                       className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold text-black"
-                      style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+                      style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
                     >
                       {i + 1}
                     </div>
@@ -157,7 +157,7 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
                     </div>
                   </div>
                   {meal.calories && (
-                    <span className="font-mono font-bold text-sm" style={{ color: '#C9A84C' }}>
+                    <span className="font-mono font-bold text-sm" style={{ color: '#B4FF3A' }}>
                       {meal.calories} kcal
                     </span>
                   )}
@@ -227,22 +227,22 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
       </div>
 
       {(plan.hydration || plan.supplements || plan.notes) && (
-        <div className="rounded-2xl p-5" style={{ background: 'rgba(201,168,76,0.05)', border: '1px solid rgba(201,168,76,0.15)' }}>
+        <div className="rounded-2xl p-5" style={{ background: 'rgba(180,255,58,0.05)', border: '1px solid rgba(180,255,58,0.15)' }}>
           {plan.hydration && (
             <div className="mb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#C9A84C' }}>💧 Hydration</div>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#B4FF3A' }}>💧 Hydration</div>
               <p className="text-white/60 text-sm">{plan.hydration}</p>
             </div>
           )}
           {plan.supplements && plan.supplements.length > 0 && (
             <div className="mb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#C9A84C' }}>💊 Supplements</div>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#B4FF3A' }}>💊 Supplements</div>
               <div className="flex flex-wrap gap-2">
                 {plan.supplements.map((s, i) => (
                   <span
                     key={i}
                     className="px-3 py-1 rounded-full text-xs"
-                    style={{ background: 'rgba(201,168,76,0.1)', border: '1px solid rgba(201,168,76,0.2)', color: '#C9A84C' }}
+                    style={{ background: 'rgba(180,255,58,0.1)', border: '1px solid rgba(180,255,58,0.2)', color: '#B4FF3A' }}
                   >
                     {s}
                   </span>

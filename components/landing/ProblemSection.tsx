@@ -80,11 +80,11 @@ export default function ProblemSection() {
         <div className="text-white/40 text-sm">There is a better way</div>
         <div
           className="w-px h-16"
-          style={{ background: 'linear-gradient(to bottom, rgba(201,168,76,0.6), transparent)' }}
+          style={{ background: 'linear-gradient(to bottom, rgba(180,255,58,0.6), transparent)' }}
         />
         <div
           className="w-3 h-3 rounded-full"
-          style={{ background: '#C9A84C', boxShadow: '0 0 12px rgba(201,168,76,0.8)' }}
+          style={{ background: '#B4FF3A', boxShadow: '0 0 12px rgba(180,255,58,0.8)' }}
         />
       </motion.div>
     </section>

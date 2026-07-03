@@ -58,7 +58,7 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold text-black text-base"
-              style={{ background: `linear-gradient(135deg, ${audience.accent}, #E8C97A)`, boxShadow: `0 0 40px ${audience.accent}55` }}
+              style={{ background: `linear-gradient(135deg, ${audience.accent}, #34D399)`, boxShadow: `0 0 40px ${audience.accent}55` }}
             >
               {audience.ctaLabel} →
             </a>
@@ -97,7 +97,7 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
                 type="submit"
                 disabled={status === 'loading'}
                 className="px-8 py-4 rounded-xl font-bold text-black text-base"
-                style={{ background: `linear-gradient(135deg, ${audience.accent}, #E8C97A)`, opacity: status === 'loading' ? 0.6 : 1 }}
+                style={{ background: `linear-gradient(135deg, ${audience.accent}, #34D399)`, opacity: status === 'loading' ? 0.6 : 1 }}
               >
                 {status === 'loading' ? 'Joining…' : audience.ctaLabel}
               </button>

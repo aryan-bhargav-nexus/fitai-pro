@@ -22,7 +22,7 @@ export default function HeroSection() {
       <div
         className="absolute inset-0"
         style={{
-          background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(201,168,76,0.06) 0%, transparent 70%)',
+          background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(180,255,58,0.06) 0%, transparent 70%)',
         }}
       />
       <div
@@ -43,7 +43,7 @@ export default function HeroSection() {
             <div
               className="absolute inset-0 rounded-full"
               style={{
-                background: 'rgba(201,168,76,0.2)',
+                background: 'rgba(180,255,58,0.2)',
                 animation: 'ping 2s cubic-bezier(0,0,0.2,1) infinite',
                 transform: 'scale(1.8)',
               }}
@@ -51,9 +51,9 @@ export default function HeroSection() {
             <div
               className="relative flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium"
               style={{
-                background: 'rgba(201,168,76,0.12)',
-                border: '1px solid rgba(201,168,76,0.4)',
-                color: '#E8C97A',
+                background: 'rgba(180,255,58,0.12)',
+                border: '1px solid rgba(180,255,58,0.4)',
+                color: '#34D399',
               }}
             >
               <span>✦</span>
@@ -71,8 +71,8 @@ export default function HeroSection() {
               transition={{ duration: 0.6, delay: 0.4 + i * 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
               style={{
                 background: i < 3
-                  ? 'linear-gradient(135deg, #C9A84C 0%, #E8C97A 50%, #ffffff 100%)'
-                  : 'linear-gradient(135deg, #ffffff 0%, #C9A84C 100%)',
+                  ? 'linear-gradient(135deg, #B4FF3A 0%, #34D399 50%, #ffffff 100%)'
+                  : 'linear-gradient(135deg, #ffffff 0%, #B4FF3A 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 backgroundClip: 'text',
@@ -90,7 +90,7 @@ export default function HeroSection() {
           className="text-white/60 text-base sm:text-lg md:text-xl max-w-2xl leading-relaxed mb-10"
         >
           Generate personalised workout plans, nutrition guides and trainer assessments in under{' '}
-          <span style={{ color: '#C9A84C' }}>30 seconds</span> — automatically, every time a new member joins
+          <span style={{ color: '#B4FF3A' }}>30 seconds</span> — automatically, every time a new member joins
         </motion.p>
 
         <motion.div
@@ -103,11 +103,11 @@ export default function HeroSection() {
             onClick={scrollDown}
             className="flex items-center gap-2 px-8 py-4 rounded-full font-semibold text-black text-base transition-all duration-300"
             style={{
-              background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
-              boxShadow: '0 0 30px rgba(201,168,76,0.4)',
+              background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+              boxShadow: '0 0 30px rgba(180,255,58,0.4)',
             }}
-            onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 0 50px rgba(201,168,76,0.7)')}
-            onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 0 30px rgba(201,168,76,0.4)')}
+            onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 0 50px rgba(180,255,58,0.7)')}
+            onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 0 30px rgba(180,255,58,0.4)')}
           >
             See How It Works
           </button>
@@ -127,7 +127,7 @@ export default function HeroSection() {
           <div
             className="absolute inset-0 w-full"
             style={{
-              background: 'linear-gradient(to bottom, #C9A84C, transparent)',
+              background: 'linear-gradient(to bottom, #B4FF3A, transparent)',
               animation: 'scrollPulse 2s ease-in-out infinite',
             }}
           />

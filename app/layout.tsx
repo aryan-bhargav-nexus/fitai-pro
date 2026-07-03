@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { Syne, Inter, DM_Mono } from "next/font/google";
+import { Space_Grotesk, Inter, DM_Mono } from "next/font/google";
 import "./globals.css";
 import GoldCursor from "@/components/ui/GoldCursor";
 import ToastProvider from "@/components/ui/Toast";
 
-const syne = Syne({
+// Space Grotesk is loaded into the existing --font-syne variable so every
+// `font-syne` class across the app picks it up with no other changes.
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-syne",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const inter = Inter({
@@ -39,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${syne.variable} ${inter.variable} ${dmMono.variable}`}>
+    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable} ${dmMono.variable}`}>
       <body className="font-inter antialiased bg-background text-white">
         <GoldCursor />
         <ToastProvider />

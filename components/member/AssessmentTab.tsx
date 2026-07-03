@@ -25,11 +25,11 @@ export default function AssessmentTab({ assessment }: AssessmentTabProps) {
               <h2
                 key={i}
                 className="text-base font-bold uppercase tracking-wider mt-8 mb-4 pb-3 flex items-center gap-2"
-                style={{ color: '#C9A84C', borderBottom: '1px solid #1a1a1a' }}
+                style={{ color: '#B4FF3A', borderBottom: '1px solid #1a1a1a' }}
               >
                 <span
                   className="w-1.5 h-1.5 rounded-full"
-                  style={{ background: '#C9A84C', display: 'inline-block' }}
+                  style={{ background: '#B4FF3A', display: 'inline-block' }}
                 />
                 {line.replace('## ', '')}
               </h2>
@@ -41,7 +41,7 @@ export default function AssessmentTab({ assessment }: AssessmentTabProps) {
           if (line.startsWith('- ') || line.startsWith('* ')) {
             return (
               <div key={i} className="flex gap-3 mb-1.5">
-                <span style={{ color: '#C9A84C', flexShrink: 0, marginTop: 2 }}>•</span>
+                <span style={{ color: '#B4FF3A', flexShrink: 0, marginTop: 2 }}>•</span>
                 <span className="text-white/70 text-sm leading-relaxed">{line.replace(/^[-*] /, '')}</span>
               </div>
             )

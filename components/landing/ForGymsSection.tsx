@@ -32,7 +32,7 @@ function GymDashboardMockup() {
         </div>
         <button
           className="px-4 py-2 rounded-xl text-xs font-semibold text-black"
-          style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+          style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
         >
           + Add Member
         </button>
@@ -46,7 +46,7 @@ function GymDashboardMockup() {
           { label: 'Avg Score', value: '75' },
         ].map((s, i) => (
           <div key={i} className="rounded-xl p-3 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-            <div className="font-mono font-bold text-lg" style={{ color: '#C9A84C' }}>{s.value}</div>
+            <div className="font-mono font-bold text-lg" style={{ color: '#B4FF3A' }}>{s.value}</div>
             <div className="text-white/30 text-[10px] mt-1">{s.label}</div>
           </div>
         ))}
@@ -64,13 +64,13 @@ function GymDashboardMockup() {
             <div key={i} className="grid grid-cols-4 px-4 py-3 border-t text-xs items-center" style={{ borderColor: '#1a1a1a' }}>
               <span className="text-white font-medium">{m.name}</span>
               <span style={{ color: 'rgba(255,255,255,0.4)' }}>{m.goal}</span>
-              <span className="font-mono font-bold" style={{ color: '#C9A84C' }}>{m.score}</span>
+              <span className="font-mono font-bold" style={{ color: '#B4FF3A' }}>{m.score}</span>
               <span
                 className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold w-fit"
                 style={{
-                  background: m.status === 'New' ? 'rgba(201,168,76,0.15)' : 'rgba(34,197,94,0.1)',
-                  color: m.status === 'New' ? '#C9A84C' : '#4ade80',
-                  border: m.status === 'New' ? '1px solid rgba(201,168,76,0.3)' : '1px solid rgba(34,197,94,0.2)',
+                  background: m.status === 'New' ? 'rgba(180,255,58,0.15)' : 'rgba(34,197,94,0.1)',
+                  color: m.status === 'New' ? '#B4FF3A' : '#4ade80',
+                  border: m.status === 'New' ? '1px solid rgba(180,255,58,0.3)' : '1px solid rgba(34,197,94,0.2)',
                 }}
               >
                 {m.status}
@@ -118,7 +118,7 @@ export default function ForGymsSection() {
                 >
                   <div
                     className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold text-black"
-                    style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)' }}
+                    style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
                   >
                     {b.icon}
                   </div>

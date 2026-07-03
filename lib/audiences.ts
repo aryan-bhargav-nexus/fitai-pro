@@ -24,7 +24,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     label: 'Gyms',
     navLabel: 'For Gyms',
     path: '/gyms',
-    accent: '#C9A84C',
+    accent: '#B4FF3A',
     badge: '✦ For Gyms & Studios',
     heroTitle: 'Onboard every member in 30 seconds',
     heroSubtitle:
@@ -172,5 +172,4 @@ export const audienceList: Audience[] = [
   audiences.gyms,
   audiences.trainers,
   audiences.academies,
-  audiences.individuals,
-]
+  audiences.individ

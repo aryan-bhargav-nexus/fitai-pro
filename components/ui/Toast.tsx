@@ -19,10 +19,10 @@ export default function ToastProvider() {
           boxShadow: '0 0 30px rgba(0,0,0,0.5)',
         },
         success: {
-          iconTheme: { primary: '#C9A84C', secondary: '#000' },
+          iconTheme: { primary: '#B4FF3A', secondary: '#000' },
           style: {
             background: '#111111',
-            border: '1px solid rgba(201,168,76,0.3)',
+            border: '1px solid rgba(180,255,58,0.3)',
           },
         },
         error: {

@@ -10,7 +10,7 @@ function DashboardMockup() {
       style={{
         background: '#0a0a0a',
         border: '1px solid #1a1a1a',
-        boxShadow: '0 40px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(201,168,76,0.1)',
+        boxShadow: '0 40px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(180,255,58,0.1)',
       }}
     >
       <div className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: '1px solid #1a1a1a', background: '#111' }}>
@@ -33,7 +33,7 @@ function DashboardMockup() {
           </div>
           <div
             className="px-3 py-1 rounded-full text-xs font-semibold"
-            style={{ background: 'rgba(201,168,76,0.15)', color: '#C9A84C', border: '1px solid rgba(201,168,76,0.3)' }}
+            style={{ background: 'rgba(180,255,58,0.15)', color: '#B4FF3A', border: '1px solid rgba(180,255,58,0.3)' }}
           >
             ✦ Plan Active
           </div>
@@ -52,7 +52,7 @@ function DashboardMockup() {
               style={{ background: '#111', border: '1px solid #1a1a1a' }}
             >
               <div className="text-white/40 text-[10px] uppercase tracking-wider mb-1">{m.label}</div>
-              <div className="font-mono font-bold text-sm" style={{ color: '#C9A84C' }}>{m.value}</div>
+              <div className="font-mono font-bold text-sm" style={{ color: '#B4FF3A' }}>{m.value}</div>
               <div className="text-white/30 text-[10px] mt-1">{m.change}</div>
             </div>
           ))}
@@ -64,14 +64,14 @@ function DashboardMockup() {
               key={i}
               className="rounded-xl p-4 text-center"
               style={{
-                background: i === 1 ? 'rgba(201,168,76,0.1)' : '#111',
-                border: i === 1 ? '1px solid rgba(201,168,76,0.3)' : '1px solid #1a1a1a',
+                background: i === 1 ? 'rgba(180,255,58,0.1)' : '#111',
+                border: i === 1 ? '1px solid rgba(180,255,58,0.3)' : '1px solid #1a1a1a',
               }}
             >
               <div className="text-lg mb-1">{['📋', '🏋️', '🥗'][i]}</div>
               <div
                 className="text-xs font-semibold"
-                style={{ color: i === 1 ? '#C9A84C' : 'rgba(255,255,255,0.5)' }}
+                style={{ color: i === 1 ? '#B4FF3A' : 'rgba(255,255,255,0.5)' }}
               >
                 {tab}
               </div>
@@ -106,14 +106,14 @@ export default function SolutionSection() {
         >
           <span
             className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold tracking-widest uppercase mb-6"
-            style={{ background: 'rgba(201,168,76,0.1)', border: '1px solid rgba(201,168,76,0.3)', color: '#C9A84C' }}
+            style={{ background: 'rgba(180,255,58,0.1)', border: '1px solid rgba(180,255,58,0.3)', color: '#B4FF3A' }}
           >
             The Solution
           </span>
           <h2 className="font-syne font-black text-4xl md:text-5xl text-white">
             FitAI Pro does it all.{' '}
             <span style={{
-              background: 'linear-gradient(135deg, #C9A84C, #E8C97A)',
+              background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
@@ -135,10 +135,10 @@ export default function SolutionSection() {
               className={`absolute ${b.pos} z-10 hidden lg:flex items-center gap-2 px-3 py-2 rounded-xl whitespace-nowrap text-xs font-semibold`}
               style={{
                 background: 'rgba(17,17,17,0.95)',
-                border: '1px solid rgba(201,168,76,0.4)',
-                color: '#C9A84C',
+                border: '1px solid rgba(180,255,58,0.4)',
+                color: '#B4FF3A',
                 backdropFilter: 'blur(10px)',
-                boxShadow: '0 0 20px rgba(201,168,76,0.2)',
+                boxShadow: '0 0 20px rgba(180,255,58,0.2)',
               }}
             >
               <span>{b.icon}</span>

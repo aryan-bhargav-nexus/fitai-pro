@@ -39,11 +39,11 @@ body {
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(201,168,76,0.4);
+  background: rgba(180,255,58,0.4);
 }
 
 ::selection {
-  background: rgba(201,168,76,0.3);
+  background: rgba(180,255,58,0.3);
   color: #fff;
 }
 
@@ -52,7 +52,7 @@ body {
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   .gold-text {
-    background: linear-gradient(135deg, #C9A84C, #E8C97A);
+    background: linear-gradient(135deg, #B4FF3A, #34D399);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -64,10 +64,10 @@ body {
     border: 1px solid rgba(255,255,255,0.08);
   }
   .gold-glow {
-    box-shadow: 0 0 30px rgba(201,168,76,0.3);
+    box-shadow: 0 0 30px rgba(180,255,58,0.3);
   }
   .gold-border {
-    border: 1px solid rgba(201,168,76,0.3);
+    border: 1px solid rgba(180,255,58,0.3);
   }
 }
 
@@ -75,11 +75,11 @@ input, textarea, select {
   outline: none;
 }
 input:focus, textarea:focus, select:focus {
-  box-shadow: 0 0 0 1px rgba(201,168,76,0.5);
+  box-shadow: 0 0 0 1px rgba(180,255,58,0.5);
 }
 
 .markdown-content h2 {
-  color: #C9A84C;
+  color: #B4FF3A;
   font-size: 1.1rem;
   font-weight: 700;
   margin: 1.5rem 0 0.75rem;
@@ -110,7 +110,7 @@ input:focus, textarea:focus, select:focus {
 }
 .markdown-content ul li::before {
   content: '•';
-  color: #C9A84C;
+  color: #B4FF3A;
   position: absolute;
   left: 0;
 }
