@@ -52,7 +52,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     ],
     pricing: {
       headline: 'See it work on your gym floor',
-      detail: 'Book a live demo and watch FitAI Pro turn a single InBody scan into a full member plan in under a minute.',
+      detail: 'Book a live demo and watch Vytal turn a single InBody scan into a full member plan in under a minute.',
     },
   },
 

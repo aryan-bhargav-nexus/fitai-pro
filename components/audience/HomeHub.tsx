@@ -23,9 +23,8 @@ export default function HomeHub() {
     <main className="bg-black">
       {/* minimal nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 px-5 py-4 flex items-center justify-between" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(16px)' }}>
-        <Link href="/" className="flex flex-col leading-none">
-          <span className="font-syne font-black text-lg" style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>FitAI Pro</span>
-          <span className="text-white/25 text-[9px] tracking-wide">by Nexus Intelligence</span>
+        <Link href="/" className="font-syne font-black text-xl" style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          Vytal
         </Link>
         <Link href="/login" className="text-sm text-white/60 hover:text-white transition-colors">Login</Link>
       </nav>

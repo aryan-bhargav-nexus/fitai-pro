@@ -3,7 +3,7 @@ import AudienceLanding from '@/components/audience/AudienceLanding'
 import { audiences } from '@/lib/audiences'
 
 export const metadata: Metadata = {
-  title: 'FitAI Pro for Private Trainers — AI programming by Nexus Intelligence',
+  title: 'Vytal for Private Trainers — AI programming',
   description: 'Give every client an equipment-aware, goal-specific plan with allergen-safe nutrition in seconds. Scale your coaching without scaling your hours.',
 }
 

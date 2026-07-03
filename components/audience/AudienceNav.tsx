@@ -21,14 +21,12 @@ export default function AudienceNav({ active }: { active?: AudienceKey }) {
       style={{ background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(18px)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        <Link href="/" className="flex flex-col leading-none shrink-0">
-          <span
-            className="font-syne font-black text-base sm:text-lg"
-            style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
-          >
-            FitAI Pro
-          </span>
-          <span className="text-white/25 text-[9px] tracking-wide hidden sm:block">by Nexus Intelligence</span>
+        <Link
+          href="/"
+          className="font-syne font-black text-lg sm:text-xl shrink-0"
+          style={{ background: 'linear-gradient(135deg, #C9A84C, #E8C97A)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+        >
+          Vytal
         </Link>
 
         {/* Audience toggle */}

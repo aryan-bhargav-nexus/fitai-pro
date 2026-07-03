@@ -5,7 +5,7 @@ function getResend() {
   return new Resend(process.env.RESEND_API_KEY)
 }
 
-const FROM_EMAIL = 'FitAI Pro <onboarding@resend.dev>'
+const FROM_EMAIL = 'Vytal <onboarding@resend.dev>'
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 const ADMIN_ALERT_EMAIL = process.env.ADMIN_ALERT_EMAIL || 'cpt.aryanbhargav@gmail.com'
 
@@ -25,7 +25,7 @@ export async function sendErrorAlertEmail(
   const { data, error } = await resend.emails.send({
     from: FROM_EMAIL,
     to: ADMIN_ALERT_EMAIL,
-    subject: `🚨 FitAI Pro alert: ${source}`,
+    subject: `🚨 Vytal alert: ${source}`,
     html: `
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
@@ -38,7 +38,7 @@ export async function sendErrorAlertEmail(
   .footer { color:#333; font-size:12px; margin-top:32px; }
 </style></head>
 <body><div class="container">
-  <div class="logo">FitAI Pro</div>
+  <div class="logo">Vytal</div>
   <div class="badge">Critical Error</div>
   <div class="card">
     <p style="color:#888;margin:0 0 8px">Source: <strong style="color:#fff">${source}</strong></p>
@@ -46,7 +46,7 @@ export async function sendErrorAlertEmail(
     <div class="msg">${message}</div>
     ${contextRows ? `<table style="margin-top:16px;font-size:13px">${contextRows}</table>` : ''}
   </div>
-  <div class="footer">© 2026 Nexus Intelligence · Automated alert from FitAI Pro</div>
+  <div class="footer">© 2026 Vytal · Automated system alert</div>
 </div></body></html>
     `,
   })
@@ -64,7 +64,7 @@ export async function sendWelcomeEmail(
   const { data, error } = await resend.emails.send({
     from: FROM_EMAIL,
     to,
-    subject: `Welcome to ${gymName} — Your FitAI Pro Account`,
+    subject: `Welcome to ${gymName} — Your Vytal Account`,
     html: `
 <!DOCTYPE html>
 <html>
@@ -90,10 +90,10 @@ export async function sendWelcomeEmail(
 </head>
 <body>
   <div class="container">
-    <div class="logo">FitAI Pro</div>
+    <div class="logo">Vytal</div>
     <div class="card">
       <h1>Welcome, ${name}! 👋</h1>
-      <p>Your ${gymName} trainer has set up your FitAI Pro account. You now have access to AI-powered personalised workout plans, nutrition guides, and your own 24/7 AI trainer.</p>
+      <p>Your ${gymName} trainer has set up your Vytal account. You now have access to AI-powered personalised workout plans, nutrition guides, and your own 24/7 AI trainer.</p>
 
       <p>Here are your login credentials:</p>
 
@@ -131,7 +131,7 @@ export async function sendWelcomeEmail(
     </div>
 
     <div class="footer">
-      <p>© 2026 FitAI Pro. This email was sent to ${to} because your gym created an account for you.</p>
+      <p>© 2026 Vytal. This email was sent to ${to} because your gym created an account for you.</p>
     </div>
   </div>
 </body>
@@ -172,10 +172,10 @@ export async function sendPlanReadyEmail(
 </head>
 <body>
   <div class="container">
-    <div class="logo">FitAI Pro</div>
+    <div class="logo">Vytal</div>
     <div class="badge">New Member Plans Ready</div>
     <h1>Plans generated for ${memberName}</h1>
-    <p>FitAI Pro has successfully generated personalised plans for your new member. Review them below.</p>
+    <p>Vytal has successfully generated personalised plans for your new member. Review them below.</p>
 
     <h2>Trainer Assessment</h2>
     <div class="section"><pre>${assessment}</pre></div>
@@ -187,7 +187,7 @@ export async function sendPlanReadyEmail(
     <div class="section"><pre>${nutritionPlan.substring(0, 1000)}...</pre></div>
 
     <div class="footer">
-      <p>© 2026 FitAI Pro — ${gymName}</p>
+      <p>© 2026 Vytal — ${gymName}</p>
     </div>
   </div>
 </body>
@@ -199,7 +199,7 @@ export async function sendPlanReadyEmail(
     resend.emails.send({
       from: FROM_EMAIL,
       to: trainerEmail,
-      subject: `[FitAI Pro] Plans ready for ${memberName} — ${gymName}`,
+      subject: `[Vytal] Plans ready for ${memberName} — ${gymName}`,
       html: trainerHtml,
     }),
   ]

@@ -16,18 +16,15 @@ export default function Footer() {
               WebkitTextFillColor: 'transparent',
             }}
           >
-            FitAI Pro
-          </div>
-          <div className="text-white/40 text-xs">
-            by Nexus Intelligence
+            Vytal
           </div>
           <div className="text-white/30 text-xs">
-            AI-powered gym member onboarding
+            AI fitness &amp; health, personalised
           </div>
         </div>
 
         <div className="text-white/20 text-sm text-center">
-          © 2026 Nexus Intelligence. All rights reserved.
+          © 2026 Vytal. All rights reserved.
         </div>
       </div>
     </footer>

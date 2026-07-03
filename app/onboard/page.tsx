@@ -287,9 +287,8 @@ export default function OnboardPage() {
                 WebkitTextFillColor: 'transparent',
               }}
             >
-              FitAI Pro
+              Vytal
             </div>
-            <span className="text-white/25 text-[10px] tracking-wide">by Nexus Intelligence</span>
           </div>
           <div className="flex items-center gap-3">
             {[1, 2, 3].map(s => (

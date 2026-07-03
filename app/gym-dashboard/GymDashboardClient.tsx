@@ -170,9 +170,8 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                   WebkitTextFillColor: 'transparent',
                 }}
               >
-                FitAI Pro
+                Vytal
               </div>
-              <span className="text-white/25 text-[10px] tracking-wide">by Nexus Intelligence</span>
             </div>
             <span
               className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold"

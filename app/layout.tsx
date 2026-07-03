@@ -22,13 +22,13 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FitAI Pro by Nexus Intelligence — AI Gym Member Onboarding",
+  title: "Vytal — AI Fitness & Health, Personalised in 30 Seconds",
   description:
-    "FitAI Pro by Nexus Intelligence — generate personalised workout plans, nutrition guides and trainer assessments in under 30 seconds. Powered by Gemini AI.",
-  keywords: ["gym", "fitness", "AI", "workout plan", "nutrition", "InBody", "personal trainer", "Nexus Intelligence"],
+    "Vytal turns a single InBody scan into a personalised workout plan, nutrition guide and trainer assessment in under 30 seconds. Powered by AI.",
+  keywords: ["gym", "fitness", "health", "AI", "workout plan", "nutrition", "InBody", "personal trainer", "Vytal"],
   openGraph: {
-    title: "FitAI Pro by Nexus Intelligence",
-    description: "AI-powered gym member onboarding in 30 seconds. A Nexus Intelligence product.",
+    title: "Vytal — AI Fitness & Health",
+    description: "AI-personalised fitness and health from a single InBody scan, in 30 seconds.",
     type: "website",
   },
 };

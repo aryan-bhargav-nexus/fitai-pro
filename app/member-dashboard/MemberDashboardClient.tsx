@@ -81,9 +81,8 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
                 WebkitTextFillColor: 'transparent',
               }}
             >
-              FitAI Pro
+              Vytal
             </div>
-            <span className="text-white/25 text-[10px] tracking-wide">by Nexus Intelligence</span>
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden md:flex flex-col items-end">

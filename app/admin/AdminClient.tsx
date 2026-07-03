@@ -209,9 +209,8 @@ export default function AdminClient({
                   WebkitTextFillColor: 'transparent',
                 }}
               >
-                FitAI Pro
+                Vytal
               </div>
-              <span className="text-white/25 text-[10px] tracking-wide">by Nexus Intelligence</span>
             </div>
             <span
               className="px-2 py-0.5 rounded-full text-xs font-semibold"

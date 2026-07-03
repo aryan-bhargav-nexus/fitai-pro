@@ -43,7 +43,7 @@ export default function Navbar() {
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
-              FitAI Pro
+              Vytal
             </Link>
 
             <div className="hidden md:flex items-center gap-5">
