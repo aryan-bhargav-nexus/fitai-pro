@@ -34,11 +34,11 @@ function MetricCard({ label, value, sub, icon }: { label: string; value: string;
     <div
       className="rounded-2xl p-5 flex flex-col gap-1 transition-all duration-300"
       style={{ background: '#111', border: '1px solid #1a1a1a' }}
-      onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(180,255,58,0.3)')}
+      onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(59,130,246,0.3)')}
       onMouseLeave={e => (e.currentTarget.style.borderColor = '#1a1a1a')}
     >
       <div className="text-xl mb-1">{icon}</div>
-      <div className="font-mono font-black text-2xl" style={{ color: '#B4FF3A' }}>{value}</div>
+      <div className="font-mono font-black text-2xl" style={{ color: '#3B82F6' }}>{value}</div>
       <div className="text-white/60 text-sm font-medium">{label}</div>
       {sub && <div className="text-white/30 text-xs">{sub}</div>}
     </div>
@@ -74,9 +74,9 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div className="flex flex-col leading-tight">
             <div
-              className="font-syne font-black text-lg"
+              className="font-syne font-black text-2xl"
               style={{
-                background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+                background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -89,7 +89,7 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
               <span className="text-white text-sm font-medium">{profile?.name}</span>
               <span
                 className="text-xs px-2 py-0.5 rounded-full"
-                style={{ background: 'rgba(180,255,58,0.1)', color: '#B4FF3A', border: '1px solid rgba(180,255,58,0.2)' }}
+                style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}
               >
                 Member
               </span>
@@ -124,7 +124,7 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
             <a
               href="/onboard?rescan=1"
               className="shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold text-black whitespace-nowrap"
-              style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
             >
               + New InBody report
             </a>
@@ -181,7 +181,7 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
                   onClick={() => setActiveTab(tab.id)}
                   className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200"
                   style={{
-                    background: activeTab === tab.id ? 'linear-gradient(135deg, #B4FF3A, #34D399)' : 'transparent',
+                    background: activeTab === tab.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
                     color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.5)',
                   }}
                 >
@@ -209,7 +209,7 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
             <a
               href="/onboard"
               className="inline-block px-6 py-3 rounded-xl font-semibold text-black"
-              style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
             >
               Start Onboarding →
             </a>

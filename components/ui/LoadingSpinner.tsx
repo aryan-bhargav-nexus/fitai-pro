@@ -42,8 +42,8 @@ export default function LoadingSpinner({ size = 40, className = '' }: LoadingSpi
       />
       <defs>
         <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#B4FF3A" />
-          <stop offset="100%" stopColor="#34D399" />
+          <stop offset="0%" stopColor="#3B82F6" />
+          <stop offset="100%" stopColor="#22D3EE" />
         </linearGradient>
       </defs>
     </svg>

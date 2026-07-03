@@ -39,7 +39,7 @@ export default function Navbar() {
             }}
           >
             <Link href="/" className="font-syne font-black text-lg" style={{
-              background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+              background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
@@ -75,11 +75,11 @@ export default function Navbar() {
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold text-black transition-all duration-200"
               style={{
-                background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
-                boxShadow: '0 0 16px rgba(180,255,58,0.3)',
+                background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                boxShadow: '0 0 16px rgba(59,130,246,0.3)',
               }}
-              onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 0 30px rgba(180,255,58,0.6)')}
-              onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 0 16px rgba(180,255,58,0.3)')}
+              onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 0 30px rgba(59,130,246,0.6)')}
+              onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 0 16px rgba(59,130,246,0.3)')}
             >
               Book a Demo
             </a>

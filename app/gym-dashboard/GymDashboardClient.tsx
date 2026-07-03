@@ -163,9 +163,9 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
           <div className="flex items-center gap-4">
             <div className="flex flex-col leading-tight">
               <div
-                className="font-syne font-black text-lg"
+                className="font-syne font-black text-2xl"
                 style={{
-                  background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+                  background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}
@@ -175,7 +175,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
             </div>
             <span
               className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
-              style={{ background: 'rgba(180,255,58,0.1)', color: '#B4FF3A', border: '1px solid rgba(180,255,58,0.2)' }}
+              style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}
             >
               Gym Owner
             </span>
@@ -212,7 +212,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
               style={{ background: '#111', border: '1px solid #1a1a1a' }}
             >
               <div className="text-xl mb-2">{s.icon}</div>
-              <div className="font-mono font-black text-2xl" style={{ color: '#B4FF3A' }}>{s.value}</div>
+              <div className="font-mono font-black text-2xl" style={{ color: '#3B82F6' }}>{s.value}</div>
               <div className="text-white/40 text-sm mt-1">{s.label}</div>
             </div>
           ))}
@@ -241,7 +241,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
               <button
                 onClick={() => { setCreatedCreds(null); setShowModal(true) }}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-black whitespace-nowrap"
-                style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)', boxShadow: '0 0 16px rgba(180,255,58,0.3)' }}
+                style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 16px rgba(59,130,246,0.3)' }}
               >
                 + Add Member
               </button>
@@ -298,7 +298,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                           {score ? (
                             <span
                               className="font-mono font-bold text-sm"
-                              style={{ color: score >= 80 ? '#4ade80' : score >= 60 ? '#B4FF3A' : '#f87171' }}
+                              style={{ color: score >= 80 ? '#4ade80' : score >= 60 ? '#3B82F6' : '#f87171' }}
                             >
                               {score}
                             </span>
@@ -312,9 +312,9 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                               onClick={() => viewMember(member)}
                               className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200"
                               style={{
-                                background: hasPlan ? 'rgba(180,255,58,0.1)' : '#0a0a0a',
-                                border: `1px solid ${hasPlan ? 'rgba(180,255,58,0.3)' : '#1a1a1a'}`,
-                                color: hasPlan ? '#B4FF3A' : 'rgba(255,255,255,0.3)',
+                                background: hasPlan ? 'rgba(59,130,246,0.1)' : '#0a0a0a',
+                                border: `1px solid ${hasPlan ? 'rgba(59,130,246,0.3)' : '#1a1a1a'}`,
+                                color: hasPlan ? '#3B82F6' : 'rgba(255,255,255,0.3)',
                               }}
                             >
                               {hasPlan ? 'View Plans' : 'No Plans'}
@@ -379,11 +379,11 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                   <div className="space-y-3 mb-6">
                     <div>
                       <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div>
-                      <div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#B4FF3A' }}>{createdCreds.email}</div>
+                      <div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.email}</div>
                     </div>
                     <div>
                       <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div>
-                      <div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#B4FF3A' }}>{createdCreds.password}</div>
+                      <div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.password}</div>
                     </div>
                   </div>
 
@@ -398,7 +398,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                     <button
                       onClick={() => { setCreatedCreds(null); setShowModal(false) }}
                       className="flex-[2] py-3 rounded-xl font-bold text-black text-sm"
-                      style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
                     >
                       Done
                     </button>
@@ -419,7 +419,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                         placeholder="Alex Johnson"
                         className="w-full px-4 py-3 rounded-xl text-white text-sm"
                         style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(180,255,58,0.5)')}
+                        onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
                         onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
                       />
                     </div>
@@ -432,7 +432,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                         placeholder="alex@example.com"
                         className="w-full px-4 py-3 rounded-xl text-white text-sm"
                         style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(180,255,58,0.5)')}
+                        onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
                         onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
                       />
                     </div>
@@ -450,7 +450,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                       onClick={createMember}
                       disabled={creating}
                       className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
                     >
                       {creating ? (
                         <><LoadingSpinner size={16} /> Creating...</>
@@ -524,7 +524,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                 ) : memberPlans ? (
                   <div className="space-y-5">
                     <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#B4FF3A' }}>Trainer Assessment</h3>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#3B82F6' }}>Trainer Assessment</h3>
                       <div
                         className="rounded-xl p-4 text-white/60 text-sm leading-relaxed max-h-48 overflow-y-auto"
                         style={{ background: '#111', border: '1px solid #1a1a1a' }}
@@ -533,7 +533,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                       </div>
                     </div>
                     <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#B4FF3A' }}>Workout Plan</h3>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#3B82F6' }}>Workout Plan</h3>
                       <div
                         className="rounded-xl p-4 text-white/60 text-xs font-mono leading-relaxed max-h-36 overflow-y-auto"
                         style={{ background: '#111', border: '1px solid #1a1a1a' }}
@@ -542,7 +542,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                       </div>
                     </div>
                     <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#B4FF3A' }}>Nutrition Plan</h3>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#3B82F6' }}>Nutrition Plan</h3>
                       <div
                         className="rounded-xl p-4 text-white/60 text-xs font-mono leading-relaxed max-h-36 overflow-y-auto"
                         style={{ background: '#111', border: '1px solid #1a1a1a' }}

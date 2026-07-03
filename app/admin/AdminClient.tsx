@@ -202,9 +202,9 @@ export default function AdminClient({
           <div className="flex items-center gap-4">
             <div className="flex flex-col leading-tight">
               <div
-                className="font-syne font-black text-lg"
+                className="font-syne font-black text-2xl"
                 style={{
-                  background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+                  background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}
@@ -252,7 +252,7 @@ export default function AdminClient({
               className="rounded-xl p-4 text-center"
               style={{ background: '#111', border: `1px solid ${(s as any).danger ? 'rgba(239,68,68,0.3)' : '#1a1a1a'}` }}
             >
-              <div className="font-mono font-black text-xl" style={{ color: (s as any).danger ? '#f87171' : '#B4FF3A' }}>{s.value}</div>
+              <div className="font-mono font-black text-xl" style={{ color: (s as any).danger ? '#f87171' : '#3B82F6' }}>{s.value}</div>
               <div className="text-white/30 text-xs mt-1">{s.label}</div>
             </div>
           ))}
@@ -265,7 +265,7 @@ export default function AdminClient({
               onClick={() => setActiveTab(tab.id)}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 whitespace-nowrap"
               style={{
-                background: activeTab === tab.id ? 'linear-gradient(135deg, #B4FF3A, #34D399)' : 'transparent',
+                background: activeTab === tab.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
                 color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.5)',
               }}
             >
@@ -290,7 +290,7 @@ export default function AdminClient({
               <button
                 onClick={() => setShowCreateGym(true)}
                 className="px-4 py-2 rounded-xl font-semibold text-sm text-black"
-                style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+                style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
               >
                 + Add Gym
               </button>
@@ -378,9 +378,9 @@ export default function AdminClient({
                         <span
                           className="px-2 py-0.5 rounded-full text-xs font-semibold"
                           style={{
-                            background: m.role === 'gym_owner' ? 'rgba(180,255,58,0.1)' : '#0a0a0a',
-                            color: m.role === 'gym_owner' ? '#B4FF3A' : 'rgba(255,255,255,0.4)',
-                            border: `1px solid ${m.role === 'gym_owner' ? 'rgba(180,255,58,0.2)' : '#1a1a1a'}`,
+                            background: m.role === 'gym_owner' ? 'rgba(59,130,246,0.1)' : '#0a0a0a',
+                            color: m.role === 'gym_owner' ? '#3B82F6' : 'rgba(255,255,255,0.4)',
+                            border: `1px solid ${m.role === 'gym_owner' ? 'rgba(59,130,246,0.2)' : '#1a1a1a'}`,
                           }}
                         >
                           {m.role}
@@ -426,7 +426,7 @@ export default function AdminClient({
                       <td className="px-6 py-4 text-white/40 text-sm">{p.profiles?.gyms?.name || '—'}</td>
                       <td className="px-6 py-4 text-white/40 text-sm">{new Date(p.generated_at).toLocaleString()}</td>
                       <td className="px-6 py-4 text-right">
-                        <span className="text-xs font-semibold" style={{ color: '#B4FF3A' }}>View →</span>
+                        <span className="text-xs font-semibold" style={{ color: '#3B82F6' }}>View →</span>
                       </td>
                     </tr>
                   ))}
@@ -555,9 +555,9 @@ export default function AdminClient({
                     onClick={() => setEditingPrompt(editingPrompt?.id === prompt.id ? null : { ...prompt })}
                     className="px-4 py-2 rounded-xl text-sm font-semibold transition-all"
                     style={{
-                      background: editingPrompt?.id === prompt.id ? 'rgba(180,255,58,0.15)' : '#0a0a0a',
-                      border: '1px solid rgba(180,255,58,0.3)',
-                      color: '#B4FF3A',
+                      background: editingPrompt?.id === prompt.id ? 'rgba(59,130,246,0.15)' : '#0a0a0a',
+                      border: '1px solid rgba(59,130,246,0.3)',
+                      color: '#3B82F6',
                     }}
                   >
                     {editingPrompt?.id === prompt.id ? 'Cancel' : 'Edit'}
@@ -570,13 +570,13 @@ export default function AdminClient({
                       onChange={e => setEditingPrompt({ ...editingPrompt, system_prompt: e.target.value })}
                       rows={10}
                       className="w-full px-4 py-3 rounded-xl text-white/80 text-sm font-mono resize-none mb-3"
-                      style={{ background: '#0a0a0a', border: '1px solid rgba(180,255,58,0.3)', outline: 'none', lineHeight: 1.6 }}
+                      style={{ background: '#0a0a0a', border: '1px solid rgba(59,130,246,0.3)', outline: 'none', lineHeight: 1.6 }}
                     />
                     <button
                       onClick={savePrompt}
                       disabled={savingPrompt}
                       className="px-5 py-2.5 rounded-xl font-semibold text-sm text-black flex items-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
                     >
                       {savingPrompt ? <><LoadingSpinner size={16} /> Saving...</> : 'Save Prompt'}
                     </button>
@@ -624,17 +624,17 @@ export default function AdminClient({
                 <button onClick={() => setViewPlan(null)} className="text-white/40 hover:text-white text-sm px-3 py-1.5 rounded-xl" style={{ border: '1px solid #1a1a1a' }}>Close</button>
               </div>
 
-              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#B4FF3A' }}>Trainer Assessment</h3>
+              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#3B82F6' }}>Trainer Assessment</h3>
               <pre className="whitespace-pre-wrap text-white/70 text-xs leading-relaxed mb-6 p-4 rounded-xl" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', fontFamily: 'inherit' }}>
                 {viewPlan.trainer_assessment}
               </pre>
 
-              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#B4FF3A' }}>Workout Plan</h3>
+              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#3B82F6' }}>Workout Plan</h3>
               <pre className="whitespace-pre-wrap text-white/60 text-xs font-mono leading-relaxed mb-6 p-4 rounded-xl overflow-x-auto" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
                 {prettyJson(viewPlan.workout_plan)}
               </pre>
 
-              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#B4FF3A' }}>Nutrition Plan</h3>
+              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#3B82F6' }}>Nutrition Plan</h3>
               <pre className="whitespace-pre-wrap text-white/60 text-xs font-mono leading-relaxed p-4 rounded-xl overflow-x-auto" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
                 {prettyJson(viewPlan.nutrition_plan)}
               </pre>
@@ -677,7 +677,7 @@ export default function AdminClient({
                       placeholder={f.placeholder}
                       className="w-full px-4 py-3 rounded-xl text-white text-sm"
                       style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
-                      onFocus={e => (e.target.style.borderColor = 'rgba(180,255,58,0.5)')}
+                      onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
                       onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
                     />
                   </div>
@@ -695,7 +695,7 @@ export default function AdminClient({
                   onClick={createGym}
                   disabled={creating}
                   className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
-                  style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+                  style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
                 >
                   {creating ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Gym →'}
                 </button>

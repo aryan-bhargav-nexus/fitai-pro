@@ -55,7 +55,7 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
                 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.3 + i * 0.07 }}
                 style={{
-                  background: i % 3 === 2 ? `linear-gradient(135deg, ${accent}, #ffffff)` : 'linear-gradient(135deg, #ffffff 0%, #B4FF3A 120%)',
+                  background: i % 3 === 2 ? `linear-gradient(135deg, ${accent}, #ffffff)` : 'linear-gradient(135deg, #ffffff 0%, #3B82F6 120%)',
                   WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
                 }}
               >
@@ -75,7 +75,7 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 1 }}
             onClick={scrollToStart}
             className="px-8 py-4 rounded-full font-semibold text-black text-base"
-            style={{ background: `linear-gradient(135deg, ${accent}, #34D399)`, boxShadow: `0 0 36px ${accent}55` }}
+            style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)`, boxShadow: `0 0 36px ${accent}55` }}
           >
             {audience.ctaLabel} →
           </motion.button>
@@ -134,7 +134,7 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
             {audience.steps.map((s, i) => (
               <Section key={i}>
                 <div className="rounded-2xl p-6 h-full" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-black mb-4" style={{ background: `linear-gradient(135deg, ${accent}, #34D399)` }}>{i + 1}</div>
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-black mb-4" style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)` }}>{i + 1}</div>
                   <div className="font-syne font-bold text-white mb-1">{s.title}</div>
                   <p className="text-white/50 text-sm leading-relaxed">{s.desc}</p>
                 </div>

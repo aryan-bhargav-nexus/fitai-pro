@@ -6,7 +6,7 @@ import { audienceList, type AudienceKey } from '@/lib/audiences'
 
 export default function AudienceNav({ active }: { active?: AudienceKey }) {
   const current = audienceList.find(a => a.key === active)
-  const accent = current?.accent || '#B4FF3A'
+  const accent = current?.accent || '#3B82F6'
 
   const scrollToStart = () => {
     document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' })
@@ -23,8 +23,8 @@ export default function AudienceNav({ active }: { active?: AudienceKey }) {
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
         <Link
           href="/"
-          className="font-syne font-black text-lg sm:text-xl shrink-0"
-          style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          className="font-syne font-black text-2xl sm:text-3xl shrink-0"
+          style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
         >
           Vytal
         </Link>
@@ -59,7 +59,7 @@ export default function AudienceNav({ active }: { active?: AudienceKey }) {
           <button
             onClick={scrollToStart}
             className="px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-black transition-all duration-200"
-            style={{ background: `linear-gradient(135deg, ${accent}, #34D399)` }}
+            style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)` }}
           >
             {current?.ctaLabel || 'Get Started'}
           </button>

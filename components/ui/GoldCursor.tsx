@@ -58,7 +58,7 @@ export default function GoldCursor() {
           transform: `translate(${pos.x - 4}px, ${pos.y - 4}px)`,
           width: clicking ? 6 : hovering ? 10 : 8,
           height: clicking ? 6 : hovering ? 10 : 8,
-          background: '#B4FF3A',
+          background: '#3B82F6',
           borderRadius: '50%',
           transition: 'width 0.2s, height 0.2s',
         }}
@@ -69,7 +69,7 @@ export default function GoldCursor() {
           transform: `translate(${trail.x - 16}px, ${trail.y - 16}px)`,
           width: hovering ? 40 : 32,
           height: hovering ? 40 : 32,
-          border: `1.5px solid rgba(180,255,58,${clicking ? 0.8 : 0.4})`,
+          border: `1.5px solid rgba(59,130,246,${clicking ? 0.8 : 0.4})`,
           borderRadius: '50%',
           transition: 'width 0.3s, height 0.3s, border-color 0.2s',
         }}

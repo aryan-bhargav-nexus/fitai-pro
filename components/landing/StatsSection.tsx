@@ -50,7 +50,7 @@ export default function StatsSection() {
       ref={ref}
       className="py-24 px-4"
       style={{
-        background: 'linear-gradient(135deg, rgba(180,255,58,0.05) 0%, rgba(0,0,0,0) 50%, rgba(180,255,58,0.03) 100%)',
+        background: 'linear-gradient(135deg, rgba(59,130,246,0.05) 0%, rgba(0,0,0,0) 50%, rgba(59,130,246,0.03) 100%)',
         borderTop: '1px solid #1a1a1a',
         borderBottom: '1px solid #1a1a1a',
       }}
@@ -68,7 +68,7 @@ export default function StatsSection() {
               <div
                 className="font-mono font-black text-5xl md:text-6xl mb-3"
                 style={{
-                  background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+                  background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}

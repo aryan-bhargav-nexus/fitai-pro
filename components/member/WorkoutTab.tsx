@@ -65,7 +65,7 @@ export default function WorkoutTab({ workoutPlan }: WorkoutTabProps) {
       {plan.plan_name && (
         <div
           className="rounded-2xl p-5 mb-6"
-          style={{ background: 'rgba(180,255,58,0.06)', border: '1px solid rgba(180,255,58,0.2)' }}
+          style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.2)' }}
         >
           <div className="text-white font-syne font-bold text-lg mb-1">{plan.plan_name}</div>
           {plan.overview && <p className="text-white/50 text-sm leading-relaxed">{plan.overview}</p>}
@@ -147,7 +147,7 @@ export default function WorkoutTab({ workoutPlan }: WorkoutTabProps) {
                             <div className="text-white font-medium">{ex.name}</div>
                             {ex.muscle_group && <div className="text-white/30 text-xs mt-0.5">{ex.muscle_group}</div>}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-bold" style={{ color: '#B4FF3A' }}>{ex.sets}</td>
+                          <td className="py-3 px-3 text-center font-mono font-bold" style={{ color: '#3B82F6' }}>{ex.sets}</td>
                           <td className="py-3 px-3 text-center text-white/70">{ex.reps}</td>
                           <td className="py-3 px-3 text-center text-white/40 text-xs">{ex.rest}</td>
                           <td className="py-3 pl-3 text-white/50 text-xs leading-relaxed max-w-xs">{ex.cue}</td>
@@ -177,17 +177,17 @@ export default function WorkoutTab({ workoutPlan }: WorkoutTabProps) {
       {(plan.weekly_notes || plan.progression) && (
         <div
           className="rounded-2xl p-5 mt-4"
-          style={{ background: 'rgba(180,255,58,0.05)', border: '1px solid rgba(180,255,58,0.15)' }}
+          style={{ background: 'rgba(59,130,246,0.05)', border: '1px solid rgba(59,130,246,0.15)' }}
         >
           {plan.weekly_notes && (
             <div className="mb-3">
-              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#B4FF3A' }}>Weekly Notes</div>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#3B82F6' }}>Weekly Notes</div>
               <p className="text-white/60 text-sm">{plan.weekly_notes}</p>
             </div>
           )}
           {plan.progression && (
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#B4FF3A' }}>Progression</div>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#3B82F6' }}>Progression</div>
               <p className="text-white/60 text-sm">{plan.progression}</p>
             </div>
           )}

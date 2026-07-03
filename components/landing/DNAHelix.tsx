@@ -46,7 +46,7 @@ export default function DNAHelix() {
     const STRAND_COUNT = 180
     const RUNG_COUNT = 28
 
-    const goldPalette = ['#B4FF3A', '#34D399', '#A07830', '#D4A84B', '#F0D070']
+    const goldPalette = ['#3B82F6', '#22D3EE', '#A07830', '#D4A84B', '#F0D070']
 
     // Build strands
     for (let i = 0; i < STRAND_COUNT; i++) {
@@ -72,7 +72,7 @@ export default function DNAHelix() {
           x: 0, y: 0,
           r: Math.random() * 0.8 + 0.3,
           alpha: 0.35 + Math.random() * 0.25,
-          gold: '#B4FF3A',
+          gold: '#3B82F6',
           depth: 0,
         })
       }

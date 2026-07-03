@@ -66,8 +66,8 @@ function FeatureCard({ feature, index, inView }: { feature: typeof features[0], 
           : 'perspective(1000px) rotateX(0) rotateY(0) translateZ(0)',
         transition: hovered ? 'transform 0.1s ease-out' : 'transform 0.4s ease-out',
         background: hovered ? 'rgba(17,17,17,1)' : '#111',
-        border: hovered ? '1px solid rgba(180,255,58,0.4)' : '1px solid #1a1a1a',
-        boxShadow: hovered ? '0 0 30px rgba(180,255,58,0.15), 0 20px 40px rgba(0,0,0,0.4)' : '0 4px 20px rgba(0,0,0,0.2)',
+        border: hovered ? '1px solid rgba(59,130,246,0.4)' : '1px solid #1a1a1a',
+        boxShadow: hovered ? '0 0 30px rgba(59,130,246,0.15), 0 20px 40px rgba(0,0,0,0.4)' : '0 4px 20px rgba(0,0,0,0.2)',
         borderRadius: 20,
         padding: 28,
         cursor: 'default',
@@ -76,8 +76,8 @@ function FeatureCard({ feature, index, inView }: { feature: typeof features[0], 
       <div
         className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-5"
         style={{
-          background: hovered ? 'rgba(180,255,58,0.15)' : 'rgba(180,255,58,0.08)',
-          border: '1px solid rgba(180,255,58,0.2)',
+          background: hovered ? 'rgba(59,130,246,0.15)' : 'rgba(59,130,246,0.08)',
+          border: '1px solid rgba(59,130,246,0.2)',
           transition: 'all 0.3s',
         }}
       >
@@ -85,7 +85,7 @@ function FeatureCard({ feature, index, inView }: { feature: typeof features[0], 
       </div>
       <h3
         className="font-syne font-bold text-lg mb-3"
-        style={{ color: hovered ? '#B4FF3A' : '#fff', transition: 'color 0.3s' }}
+        style={{ color: hovered ? '#3B82F6' : '#fff', transition: 'color 0.3s' }}
       >
         {feature.title}
       </h3>

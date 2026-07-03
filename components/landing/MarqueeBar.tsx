@@ -22,7 +22,7 @@ export default function MarqueeBar() {
         style={{ animation: 'marquee 35s linear infinite', width: 'max-content' }}
       >
         {items.map((item, i) => (
-          <span key={i} className="flex items-center gap-10 font-mono text-sm font-medium" style={{ color: '#B4FF3A' }}>
+          <span key={i} className="flex items-center gap-10 font-mono text-sm font-medium" style={{ color: '#3B82F6' }}>
             {item}
             <span className="text-gold/30">✦</span>
           </span>

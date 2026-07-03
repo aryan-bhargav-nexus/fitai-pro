@@ -23,7 +23,7 @@ export default function HomeHub() {
     <main className="bg-black">
       {/* minimal nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 px-5 py-4 flex items-center justify-between" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(16px)' }}>
-        <Link href="/" className="font-syne font-black text-xl" style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+        <Link href="/" className="font-syne font-black text-3xl sm:text-4xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           Vytal
         </Link>
         <Link href="/login" className="text-sm text-white/60 hover:text-white transition-colors">Login</Link>
@@ -31,14 +31,14 @@ export default function HomeHub() {
 
       <section className="relative w-full min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 py-28">
         <DNAHelix />
-        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(180,255,58,0.08) 0%, transparent 70%)' }} />
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(59,130,246,0.08) 0%, transparent 70%)' }} />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 100%)' }} />
 
         <div className="relative z-10 w-full max-w-5xl mx-auto text-center">
           <motion.div
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}
             className="mb-5 inline-block px-4 py-2 rounded-full text-sm font-medium"
-            style={{ background: 'rgba(180,255,58,0.12)', border: '1px solid rgba(180,255,58,0.4)', color: '#34D399' }}
+            style={{ background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.4)', color: '#22D3EE' }}
           >
             ✦ Powered by Gemini AI
           </motion.div>
@@ -46,7 +46,7 @@ export default function HomeHub() {
           <motion.h1
             initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}
             className="font-syne font-black text-[2.2rem] sm:text-6xl md:text-7xl leading-[1.05] mb-5"
-            style={{ background: 'linear-gradient(135deg, #ffffff 0%, #B4FF3A 130%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+            style={{ background: 'linear-gradient(135deg, #ffffff 0%, #3B82F6 130%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
           >
             The future of fitness onboarding
           </motion.h1>

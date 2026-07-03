@@ -90,14 +90,14 @@ export default function LoginPage() {
       <div className="hidden lg:flex flex-1 relative items-center justify-center overflow-hidden">
         <div
           className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at center, rgba(180,255,58,0.06) 0%, transparent 70%)' }}
+          style={{ background: 'radial-gradient(ellipse at center, rgba(59,130,246,0.06) 0%, transparent 70%)' }}
         />
         <LoginOrb />
         <div className="relative z-10 text-center px-12">
           <div
             className="font-syne font-black text-4xl mb-4"
             style={{
-              background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+              background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}
@@ -124,7 +124,7 @@ export default function LoginPage() {
             <div
               className="font-syne font-black text-3xl mb-2"
               style={{
-                background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+                background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -153,7 +153,7 @@ export default function LoginPage() {
                   border: '1px solid #1a1a1a',
                   outline: 'none',
                 }}
-                onFocus={e => (e.target.style.borderColor = 'rgba(180,255,58,0.5)')}
+                onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
                 onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
               />
             </div>
@@ -174,7 +174,7 @@ export default function LoginPage() {
                   border: '1px solid #1a1a1a',
                   outline: 'none',
                 }}
-                onFocus={e => (e.target.style.borderColor = 'rgba(180,255,58,0.5)')}
+                onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
                 onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
               />
             </div>
@@ -194,11 +194,11 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3 mt-2"
               style={{
-                background: loading ? 'rgba(180,255,58,0.5)' : 'linear-gradient(135deg, #B4FF3A, #34D399)',
-                boxShadow: loading ? 'none' : '0 0 30px rgba(180,255,58,0.3)',
+                background: loading ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                boxShadow: loading ? 'none' : '0 0 30px rgba(59,130,246,0.3)',
               }}
-              onMouseEnter={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 50px rgba(180,255,58,0.6)' }}
-              onMouseLeave={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 30px rgba(180,255,58,0.3)' }}
+              onMouseEnter={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 50px rgba(59,130,246,0.6)' }}
+              onMouseLeave={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 30px rgba(59,130,246,0.3)' }}
             >
               {loading ? (
                 <>

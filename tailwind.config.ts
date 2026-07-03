@@ -14,8 +14,8 @@ const config: Config = {
         card: '#111111',
         border: '#1a1a1a',
         gold: {
-          DEFAULT: '#B4FF3A',
-          light: '#34D399',
+          DEFAULT: '#3B82F6',
+          light: '#22D3EE',
           dark: '#A07830',
         },
       },
@@ -25,13 +25,13 @@ const config: Config = {
         mono: ['var(--font-dm-mono)', 'monospace'],
       },
       backgroundImage: {
-        'gold-gradient': 'linear-gradient(135deg, #B4FF3A 0%, #34D399 50%, #B4FF3A 100%)',
-        'gold-radial': 'radial-gradient(ellipse at center, rgba(180,255,58,0.15) 0%, transparent 70%)',
+        'gold-gradient': 'linear-gradient(135deg, #3B82F6 0%, #22D3EE 50%, #3B82F6 100%)',
+        'gold-radial': 'radial-gradient(ellipse at center, rgba(59,130,246,0.15) 0%, transparent 70%)',
       },
       boxShadow: {
-        gold: '0 0 20px rgba(180,255,58,0.3)',
-        'gold-lg': '0 0 40px rgba(180,255,58,0.4)',
-        'gold-sm': '0 0 10px rgba(180,255,58,0.2)',
+        gold: '0 0 20px rgba(59,130,246,0.3)',
+        'gold-lg': '0 0 40px rgba(59,130,246,0.4)',
+        'gold-sm': '0 0 10px rgba(59,130,246,0.2)',
       },
       animation: {
         'pulse-gold': 'pulse-gold 2s ease-in-out infinite',
@@ -41,8 +41,8 @@ const config: Config = {
       },
       keyframes: {
         'pulse-gold': {
-          '0%, 100%': { boxShadow: '0 0 20px rgba(180,255,58,0.3)' },
-          '50%': { boxShadow: '0 0 40px rgba(180,255,58,0.6)' },
+          '0%, 100%': { boxShadow: '0 0 20px rgba(59,130,246,0.3)' },
+          '50%': { boxShadow: '0 0 40px rgba(59,130,246,0.6)' },
         },
         float: {
           '0%, 100%': { transform: 'translateY(0px)' },

@@ -41,8 +41,8 @@ export default function LoginOrb() {
 
       // Core glow
       const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, 160)
-      grd.addColorStop(0, 'rgba(180,255,58,0.35)')
-      grd.addColorStop(0.4, 'rgba(180,255,58,0.12)')
+      grd.addColorStop(0, 'rgba(59,130,246,0.35)')
+      grd.addColorStop(0.4, 'rgba(59,130,246,0.12)')
       grd.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.beginPath()
       ctx.arc(cx, cy, 160, 0, Math.PI * 2)
@@ -52,7 +52,7 @@ export default function LoginOrb() {
       // Orb sphere
       const orbGrd = ctx.createRadialGradient(cx - 30, cy - 30, 10, cx, cy, 90)
       orbGrd.addColorStop(0, 'rgba(232,201,122,0.9)')
-      orbGrd.addColorStop(0.5, 'rgba(180,255,58,0.7)')
+      orbGrd.addColorStop(0.5, 'rgba(59,130,246,0.7)')
       orbGrd.addColorStop(1, 'rgba(120,90,20,0.3)')
       ctx.beginPath()
       ctx.arc(cx, cy, 90, 0, Math.PI * 2)
@@ -67,7 +67,7 @@ export default function LoginOrb() {
         const alpha = 0.3 + 0.5 * Math.abs(Math.sin(p.angle))
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(180,255,58,${alpha})`
+        ctx.fillStyle = `rgba(59,130,246,${alpha})`
         ctx.fill()
       })
 

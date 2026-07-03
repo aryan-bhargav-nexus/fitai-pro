@@ -11,7 +11,7 @@ export default function Footer() {
           <div
             className="font-syne font-black text-xl"
             style={{
-              background: 'linear-gradient(135deg, #B4FF3A, #34D399)',
+              background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}

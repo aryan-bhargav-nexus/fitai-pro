@@ -78,7 +78,7 @@ export default function ResetPasswordPage() {
       <div className="w-full max-w-sm">
         <div
           className="font-syne font-black text-3xl mb-8 text-center"
-          style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
         >
           Vytal
         </div>
@@ -96,7 +96,7 @@ export default function ResetPasswordPage() {
             <a
               href="/login"
               className="inline-block px-6 py-3 rounded-xl font-bold text-black text-sm"
-              style={{ background: 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
             >
               Back to login
             </a>
@@ -136,7 +136,7 @@ export default function ResetPasswordPage() {
                 type="submit"
                 disabled={saving}
                 className="w-full py-4 rounded-xl font-bold text-black text-base flex items-center justify-center gap-3"
-                style={{ background: saving ? 'rgba(180,255,58,0.5)' : 'linear-gradient(135deg, #B4FF3A, #34D399)' }}
+                style={{ background: saving ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
               >
                 {saving ? (<><LoadingSpinner size={20} /> Saving...</>) : 'Update password →'}
               </button>

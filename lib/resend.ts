@@ -31,7 +31,7 @@ export async function sendErrorAlertEmail(
 <html><head><meta charset="utf-8"><style>
   body { font-family: Inter, -apple-system, sans-serif; background:#000; color:#fff; margin:0; padding:0; }
   .container { max-width:600px; margin:0 auto; padding:40px 20px; }
-  .logo { font-size:22px; font-weight:800; background:linear-gradient(135deg,#B4FF3A,#34D399); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .logo { font-size:22px; font-weight:800; background:linear-gradient(135deg,#3B82F6,#22D3EE); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
   .badge { display:inline-block; background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3); font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:1px; margin:16px 0; }
   .card { background:#111; border:1px solid #1a1a1a; border-radius:12px; padding:24px; margin:16px 0; }
   .msg { font-family:monospace; color:#f87171; font-size:14px; background:#0a0a0a; padding:12px 16px; border-radius:8px; border:1px solid #1a1a1a; word-break:break-word; }
@@ -73,17 +73,17 @@ export async function sendWelcomeEmail(
   <style>
     body { font-family: Inter, -apple-system, sans-serif; background: #000; color: #fff; margin: 0; padding: 0; }
     .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
-    .logo { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #B4FF3A, #34D399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
+    .logo { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #3B82F6, #22D3EE); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
     .card { background: #111; border: 1px solid #1a1a1a; border-radius: 16px; padding: 32px; margin: 24px 0; }
     h1 { font-size: 28px; font-weight: 700; margin: 0 0 16px; }
     p { color: #888; line-height: 1.6; margin: 0 0 16px; }
     .cred-label { font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
-    .cred-value { font-family: monospace; font-size: 16px; color: #B4FF3A; background: #0a0a0a; padding: 12px 16px; border-radius: 8px; border: 1px solid #1a1a1a; margin-bottom: 16px; }
-    .btn { display: inline-block; background: linear-gradient(135deg, #B4FF3A, #34D399); color: #000; font-weight: 700; padding: 16px 32px; border-radius: 12px; text-decoration: none; font-size: 16px; margin: 16px 0; }
+    .cred-value { font-family: monospace; font-size: 16px; color: #3B82F6; background: #0a0a0a; padding: 12px 16px; border-radius: 8px; border: 1px solid #1a1a1a; margin-bottom: 16px; }
+    .btn { display: inline-block; background: linear-gradient(135deg, #3B82F6, #22D3EE); color: #000; font-weight: 700; padding: 16px 32px; border-radius: 12px; text-decoration: none; font-size: 16px; margin: 16px 0; }
     .footer { color: #333; font-size: 12px; margin-top: 40px; }
     .steps { counter-reset: step; }
     .step { display: flex; gap: 16px; margin-bottom: 20px; }
-    .step-num { background: #B4FF3A; color: #000; font-weight: 700; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+    .step-num { background: #3B82F6; color: #000; font-weight: 700; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
     .step-text p { margin: 0; }
     .step-text strong { color: #fff; }
   </style>
@@ -160,10 +160,10 @@ export async function sendPlanReadyEmail(
   <style>
     body { font-family: Inter, -apple-system, sans-serif; background: #000; color: #fff; margin: 0; padding: 0; }
     .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
-    .logo { font-size: 24px; font-weight: 800; background: linear-gradient(135deg, #B4FF3A, #34D399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
-    .badge { display: inline-block; background: #B4FF3A; color: #000; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px; }
+    .logo { font-size: 24px; font-weight: 800; background: linear-gradient(135deg, #3B82F6, #22D3EE); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
+    .badge { display: inline-block; background: #3B82F6; color: #000; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px; }
     h1 { font-size: 26px; font-weight: 700; margin: 0 0 8px; }
-    h2 { font-size: 18px; font-weight: 600; color: #B4FF3A; margin: 32px 0 16px; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; }
+    h2 { font-size: 18px; font-weight: 600; color: #3B82F6; margin: 32px 0 16px; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; }
     p { color: #888; line-height: 1.6; margin: 0 0 16px; }
     .section { background: #111; border: 1px solid #1a1a1a; border-radius: 12px; padding: 24px; margin: 16px 0; }
     pre { white-space: pre-wrap; font-family: inherit; color: #ccc; font-size: 14px; margin: 0; line-height: 1.7; }

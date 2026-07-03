@@ -15,10 +15,10 @@ interface MetricDef {
 }
 
 const METRICS: MetricDef[] = [
-  { key: 'body_fat_percentage', label: 'Body Fat', unit: '%', color: '#34D399', goodDirection: 'down' },
-  { key: 'smm_kg', label: 'Muscle Mass', unit: ' kg', color: '#B4FF3A', goodDirection: 'up' },
+  { key: 'body_fat_percentage', label: 'Body Fat', unit: '%', color: '#22D3EE', goodDirection: 'down' },
+  { key: 'smm_kg', label: 'Muscle Mass', unit: ' kg', color: '#3B82F6', goodDirection: 'up' },
   { key: 'weight_kg', label: 'Weight', unit: ' kg', color: '#9b8038', goodDirection: 'down' },
-  { key: 'inbody_score', label: 'InBody Score', unit: '', color: '#34D399', goodDirection: 'up' },
+  { key: 'inbody_score', label: 'InBody Score', unit: '', color: '#22D3EE', goodDirection: 'up' },
 ]
 
 function TrendCard({ history, def }: { history: InBodyReport[]; def: MetricDef }) {
@@ -56,7 +56,7 @@ function TrendCard({ history, def }: { history: InBodyReport[]; def: MetricDef }
           {flat ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}${def.unit}`}
         </span>
       </div>
-      <div className="font-mono font-black text-2xl mb-2" style={{ color: '#B4FF3A' }}>
+      <div className="font-mono font-black text-2xl mb-2" style={{ color: '#3B82F6' }}>
         {last}{def.unit}
       </div>
       {pts.length >= 2 ? (
@@ -89,7 +89,7 @@ export default function ProgressTab({ history }: { history: InBodyReport[] }) {
   return (
     <div className="space-y-6">
       {history.length < 2 && (
-        <div className="rounded-xl px-4 py-3 text-sm text-white/50" style={{ background: 'rgba(180,255,58,0.06)', border: '1px solid rgba(180,255,58,0.15)' }}>
+        <div className="rounded-xl px-4 py-3 text-sm text-white/50" style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.15)' }}>
           Add another InBody report after your next scan to see your trend over time.
         </div>
       )}
