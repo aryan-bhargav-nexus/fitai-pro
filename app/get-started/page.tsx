@@ -34,9 +34,9 @@ function GetStartedInner() {
   const meta = AUD[audience]
   const plans = plansForAudience(audience)
 
-  const initial = params.get('tier') && plans.find(p => p.key === params.get('tier'))
-    ? params.get('tier')!
-    : (plans.find(p => p.highlight)?.key || plans[0]?.key)
+  const tierParam = params.get('tier')
+  const defaultTier = plans.find(p => p.highlight)?.key || plans[0]?.key || ''
+  const initial = tierParam && plans.some(p => p.key === tierParam) ? tierParam : defaultTier
 
   const [tier, setTier] = useState<string>(initial)
   const [orgName, setOrgName] = useState('')
