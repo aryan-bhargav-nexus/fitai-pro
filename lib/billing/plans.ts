@@ -12,6 +12,7 @@ export interface BillingPlan {
   amountPaise: number    // rupees * 100 (Razorpay charge amount)
   memberCap: number      // max people allowed on this plan
   razorpayPlanIdEnv: string // env var holding the Razorpay plan_id
+  highlight?: boolean    // "most popular" tier for its audience
 }
 
 const plan = (
@@ -20,6 +21,7 @@ const plan = (
   label: string,
   priceInr: number,
   memberCap: number,
+  highlight = false,
 ): BillingPlan => ({
   key,
   audience,
@@ -28,26 +30,27 @@ const plan = (
   amountPaise: priceInr * 100,
   memberCap,
   razorpayPlanIdEnv: `RAZORPAY_PLAN_${key.toUpperCase()}`,
+  highlight,
 })
 
 export const BILLING_PLANS: BillingPlan[] = [
   // Individual (self-serve, online)
-  plan('individual_solo', 'individual', 'Individual', 249, 1),
+  plan('individual_solo', 'individual', 'Individual', 249, 1, true),
 
   // Private trainer
   plan('trainer_5', 'trainer', 'Up to 5 clients', 1299, 5),
-  plan('trainer_10', 'trainer', 'Up to 10 clients', 1799, 10),
+  plan('trainer_10', 'trainer', 'Up to 10 clients', 1799, 10, true),
   plan('trainer_15', 'trainer', 'Up to 15 clients', 2599, 15),
 
   // Sports academy
   plan('academy_15', 'academy', 'Up to 15 students', 1999, 15),
-  plan('academy_30', 'academy', 'Up to 30 students', 3999, 30),
+  plan('academy_30', 'academy', 'Up to 30 students', 3999, 30, true),
   plan('academy_70', 'academy', 'Up to 70 students', 5999, 70),
   plan('academy_100', 'academy', 'Up to 100 students', 8999, 100),
 
   // Gym
   plan('gym_50', 'gym', 'Up to 50 members', 4999, 50),
-  plan('gym_100', 'gym', 'Up to 100 members', 8999, 100),
+  plan('gym_100', 'gym', 'Up to 100 members', 8999, 100, true),
   plan('gym_150', 'gym', 'Up to 150 members', 11999, 150),
 ]
 
