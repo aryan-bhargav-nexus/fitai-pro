@@ -72,8 +72,8 @@ export const audiences: Record<AudienceKey, Audience> = {
     heroTitle: 'Your coaching, cloned by AI',
     heroSubtitle:
       'Give every client a plan that reflects their body, their equipment and their goals — in seconds. Look like a team of ten while staying a team of one.',
-    ctaType: 'waitlist',
-    ctaLabel: 'Get Early Access',
+    ctaType: 'demo',
+    ctaLabel: 'Book a Demo',
     pains: [
       { title: 'Capped by your hours', desc: 'You can only write so many plans a week — your income has a ceiling.' },
       { title: 'Plans that ignore reality', desc: 'Clients train at home with random kit; generic templates don’t fit.' },
@@ -94,8 +94,8 @@ export const audiences: Record<AudienceKey, Audience> = {
       { title: 'You review & send', desc: 'Tweak anything, then push it to their portal.' },
     ],
     pricing: {
-      headline: 'Early-access waitlist open',
-      detail: 'Founding trainers get first access and a direct line to shape the product. Join the waitlist for priority access.',
+      headline: 'See it work with your clients',
+      detail: 'Book a demo and watch Vytal turn one InBody scan into a full client plan in under a minute.',
     },
     plans: [
       { title: 'Up to 5 clients', price: 1299 },
@@ -114,8 +114,8 @@ export const audiences: Record<AudienceKey, Audience> = {
     heroTitle: 'Sport-specific performance at scale',
     heroSubtitle:
       'From explosive plyometrics for basketball to endurance blocks for marathon squads — give every athlete a programme engineered for their sport, body and season.',
-    ctaType: 'waitlist',
-    ctaLabel: 'Request Early Access',
+    ctaType: 'demo',
+    ctaLabel: 'Book a Demo',
     pains: [
       { title: 'One programme for all', desc: 'A single sheet can’t serve a sprinter and a lineman at the same time.' },
       { title: 'No body-composition lens', desc: 'Talent is coached blind without objective InBody and readiness data.' },
@@ -136,8 +136,8 @@ export const audiences: Record<AudienceKey, Audience> = {
       { title: 'Coach with data', desc: 'Staff monitor readiness and progress across the squad.' },
     ],
     pricing: {
-      headline: 'Pilot programmes forming now',
-      detail: 'We’re partnering with a small number of academies for founding pilots. Request access to be considered.',
+      headline: 'See it work for your squad',
+      detail: 'Book a demo and watch Vytal build a sport-specific plan for an athlete in seconds.',
     },
     plans: [
       { title: 'Up to 15 students', price: 1999 },
@@ -157,8 +157,8 @@ export const audiences: Record<AudienceKey, Audience> = {
     heroTitle: 'Your own AI coach, built around your body',
     heroSubtitle:
       'Upload one InBody scan, tell us your goal and what equipment you have — and get a workout plan, allergen-safe nutrition and a 24/7 AI trainer that actually knows you.',
-    ctaType: 'waitlist',
-    ctaLabel: 'Join the Waitlist',
+    ctaType: 'demo',
+    ctaLabel: 'Book a Demo',
     pains: [
       { title: 'Generic app plans', desc: 'One-size-fits-all routines that ignore your body and your kit.' },
       { title: 'No idea if it’s realistic', desc: '“Run a 10K in 6 weeks” — but is that even safe for where you are today?' },
@@ -179,8 +179,8 @@ export const audiences: Record<AudienceKey, Audience> = {
       { title: 'Train with your coach', desc: 'Follow the plan and chat with your AI trainer daily.' },
     ],
     pricing: {
-      headline: 'Waitlist now open',
-      detail: 'Early members get first access the moment we launch self-serve. Join the waitlist to be first in line.',
+      headline: 'See your plan built live',
+      detail: 'Book a demo to see it in action — or start free and build your first plan right now.',
     },
     plans: [
       { title: 'Individual', price: 249, note: 'Everything you need, for one person.', highlight: true },
