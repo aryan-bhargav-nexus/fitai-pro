@@ -16,6 +16,7 @@ export interface Audience {
   features: { icon: string; title: string; desc: string }[]
   steps: { title: string; desc: string }[]
   pricing: { headline: string; detail: string }
+  plans: { title: string; price: number; note?: string; highlight?: boolean }[]
 }
 
 export const audiences: Record<AudienceKey, Audience> = {
@@ -54,6 +55,11 @@ export const audiences: Record<AudienceKey, Audience> = {
       headline: 'See it work on your gym floor',
       detail: 'Book a live demo and watch Vytal turn a single InBody scan into a full member plan in under a minute.',
     },
+    plans: [
+      { title: 'Up to 50 members', price: 4999 },
+      { title: 'Up to 100 members', price: 8999, highlight: true },
+      { title: 'Up to 150 members', price: 11999 },
+    ],
   },
 
   trainers: {
@@ -91,6 +97,11 @@ export const audiences: Record<AudienceKey, Audience> = {
       headline: 'Early-access waitlist open',
       detail: 'Founding trainers get first access and a direct line to shape the product. Join the waitlist for priority access.',
     },
+    plans: [
+      { title: 'Up to 5 clients', price: 1299 },
+      { title: 'Up to 10 clients', price: 1799, highlight: true },
+      { title: 'Up to 15 clients', price: 2599 },
+    ],
   },
 
   academies: {
@@ -128,6 +139,12 @@ export const audiences: Record<AudienceKey, Audience> = {
       headline: 'Pilot programmes forming now',
       detail: 'We’re partnering with a small number of academies for founding pilots. Request access to be considered.',
     },
+    plans: [
+      { title: 'Up to 15 students', price: 1999 },
+      { title: 'Up to 30 students', price: 3999, highlight: true },
+      { title: 'Up to 70 students', price: 5999 },
+      { title: 'Up to 100 students', price: 8999 },
+    ],
   },
 
   individuals: {
@@ -165,6 +182,9 @@ export const audiences: Record<AudienceKey, Audience> = {
       headline: 'Waitlist now open',
       detail: 'Early members get first access the moment we launch self-serve. Join the waitlist to be first in line.',
     },
+    plans: [
+      { title: 'Individual', price: 249, note: 'Everything you need, for one person.', highlight: true },
+    ],
   },
 }
 

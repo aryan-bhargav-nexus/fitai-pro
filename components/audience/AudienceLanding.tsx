@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import type { Audience } from '@/lib/audiences'
 import AudienceNav from './AudienceNav'
 import AudienceCTA from './AudienceCTA'
+import PricingTiers from './PricingTiers'
 import Footer from '@/components/landing/Footer'
 
 const DNAHelix = dynamic(() => import('@/components/landing/DNAHelix'), {
@@ -144,6 +145,7 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
         </div>
       </section>
 
+      <PricingTiers audience={audience} />
       <AudienceCTA audience={audience} />
       <Footer />
     </main>
