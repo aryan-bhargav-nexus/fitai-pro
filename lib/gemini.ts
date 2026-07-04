@@ -45,12 +45,51 @@ export function getVisionModel() {
   })
 }
 
+// Vision extraction is a harder visual-reading task than the structured text
+// tasks, so we give the model a reasoning budget (thinking ON) — this is what
+// lets it reliably locate the big InBody Score, not just the tabulated metrics.
+export function getExtractionModel() {
+  return genAI.getGenerativeModel({
+    model: MODEL,
+    safetySettings,
+    generationConfig: { temperature: 0.1, thinkingConfig: { thinkingBudget: 2048 } } as any,
+  })
+}
+
+function parseJsonObject(text: string): Record<string, unknown> | null {
+  const match = text.trim().match(/\{[\s\S]*\}/)
+  if (!match) return null
+  try { return JSON.parse(match[0]) } catch { return null }
+}
+
+function toNum(v: unknown): number | null {
+  if (v === null || v === undefined) return null
+  if (typeof v === 'number') return isNaN(v) ? null : v
+  // Strip units / stray characters, e.g. "79 points", "18.2%", "1,720 kcal"
+  const m = String(v).replace(/,/g, '').match(/-?\d+(\.\d+)?/)
+  return m ? parseFloat(m[0]) : null
+}
+
+// Focused second pass: some InBody layouts render the overall score as a large
+// stylised number that a single combined pass misses. Ask for ONLY the score.
+async function extractScoreOnly(imageBase64: string, mimeType: string): Promise<number | null> {
+  const model = getExtractionModel()
+  const prompt = `Look at this InBody body composition report. Find the single overall "InBody Score" — the large prominent number, almost always out of 100, usually near the top or in a highlighted box, sometimes labelled "InBody Score", "Score", or shown with "points" / "/100". It is NOT the weight, BMI, body fat %, or PBF. Return ONLY valid JSON: {"inbody_score": number} — or {"inbody_score": null} if there is genuinely no such score on the report.`
+  try {
+    const result = await withRetry(() => model.generateContent([prompt, { inlineData: { data: imageBase64, mimeType } }]))
+    const obj = parseJsonObject(result.response.text())
+    return obj ? toNum(obj.inbody_score) : null
+  } catch {
+    return null
+  }
+}
+
 export async function extractInBodyFromImage(imageBase64: string, mimeType: string): Promise<Record<string, number | null>> {
-  const model = getVisionModel()
+  const model = getExtractionModel()
 
   const prompt = `You are an expert at reading InBody body composition analysis reports.
-Analyse this InBody report image and extract the following metrics.
-Return ONLY valid JSON with these exact keys (use null only if a value is truly absent):
+Analyse this InBody report image carefully and extract the following metrics.
+Return ONLY valid JSON with these exact keys (use null only if a value is truly absent from the report):
 {
   "weight_kg": number,
   "smm_kg": number,
@@ -60,9 +99,11 @@ Return ONLY valid JSON with these exact keys (use null only if a value is truly 
   "visceral_fat": number,
   "inbody_score": number
 }
-Notes:
-- "inbody_score" is the large overall score out of 100, usually near the top of the report (it may be labelled "InBody Score", "Score", or shown with "points" or "/100"). Look carefully for it before returning null.
-- "smm_kg" is Skeletal Muscle Mass in kg; "bmr_kcal" is the Basal Metabolic Rate.
+Important notes:
+- "inbody_score" is the SINGLE overall score, almost always out of 100. It is usually the largest, most prominent number on the report — near the top, or inside a highlighted/boxed area, or next to the word "Score" / "InBody Score" / "points" / "/100". Do NOT confuse it with weight, BMI, PBF (body fat %), or muscle mass. Scan the whole image for it and only return null if the report truly has no overall score.
+- "smm_kg" is Skeletal Muscle Mass in kg; "bmr_kcal" is the Basal Metabolic Rate in kcal.
+- "body_fat_percentage" is PBF (Percent Body Fat).
+- Return plain numbers only (no units, no "%", no "kg", no "points").
 Do not include any text outside the JSON.`
 
   const result = await withRetry(() => model.generateContent([
@@ -70,10 +111,25 @@ Do not include any text outside the JSON.`
     { inlineData: { data: imageBase64, mimeType } },
   ]))
 
-  const text = result.response.text().trim()
-  const jsonMatch = text.match(/\{[\s\S]*\}/)
-  if (!jsonMatch) throw new Error('Could not extract JSON from Gemini response')
-  return JSON.parse(jsonMatch[0])
+  const parsed = parseJsonObject(result.response.text())
+  if (!parsed) throw new Error('Could not extract JSON from Gemini response')
+
+  const metrics: Record<string, number | null> = {
+    weight_kg: toNum(parsed.weight_kg),
+    smm_kg: toNum(parsed.smm_kg),
+    body_fat_percentage: toNum(parsed.body_fat_percentage),
+    bmi: toNum(parsed.bmi),
+    bmr_kcal: toNum(parsed.bmr_kcal),
+    visceral_fat: toNum(parsed.visceral_fat),
+    inbody_score: toNum(parsed.inbody_score),
+  }
+
+  // If the combined pass missed the score but read other metrics, retry just the score.
+  if (metrics.inbody_score === null) {
+    metrics.inbody_score = await extractScoreOnly(imageBase64, mimeType)
+  }
+
+  return metrics
 }
 
 export async function generateTrainerAssessment(
