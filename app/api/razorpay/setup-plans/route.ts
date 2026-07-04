@@ -14,9 +14,13 @@ const SETUP_KEY = 'vytal-rzp-setup-6d1f8a'
 
 export async function GET(req: NextRequest) {
   try {
-    if (new URL(req.url).searchParams.get('key') !== SETUP_KEY) {
+    const url = new URL(req.url)
+    if (url.searchParams.get('key') !== SETUP_KEY) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    // ?force=1 recreates every plan — needed when switching test → live, since
+    // the test plan_ids are stale in live mode.
+    const force = url.searchParams.get('force') === '1'
     if (!isConfigured()) {
       return NextResponse.json({ error: 'Razorpay keys are not set in the environment yet.' }, { status: 400 })
     }
@@ -29,7 +33,7 @@ export async function GET(req: NextRequest) {
     const created: string[] = []
 
     for (const plan of BILLING_PLANS) {
-      if (existing.has(plan.key)) {
+      if (!force && existing.has(plan.key)) {
         results[plan.key] = existing.get(plan.key)!
         continue
       }
