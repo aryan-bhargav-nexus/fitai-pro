@@ -8,6 +8,18 @@ import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 
+// Loads Razorpay Checkout once, on demand.
+function loadRazorpay(): Promise<boolean> {
+  return new Promise(resolve => {
+    if (typeof window !== 'undefined' && (window as any).Razorpay) return resolve(true)
+    const s = document.createElement('script')
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    s.onload = () => resolve(true)
+    s.onerror = () => resolve(false)
+    document.body.appendChild(s)
+  })
+}
+
 export default function SignupPage() {
   const router = useRouter()
   const [name, setName] = useState('')
@@ -46,12 +58,51 @@ export default function SignupPage() {
         return
       }
 
-      toast.success('Welcome to Vytal!')
-      router.push('/onboard')
+      await startCheckout()
     } catch {
       toast.error('An unexpected error occurred.')
       setLoading(false)
     }
+  }
+
+  // After the account exists, open Razorpay Checkout for the ₹249 plan.
+  const startCheckout = async () => {
+    const ok = await loadRazorpay()
+    if (!ok) {
+      toast.error('Could not load the payment window. Please try again.')
+      setLoading(false)
+      return
+    }
+    const res = await fetch('/api/razorpay/create-subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planKey: 'individual_solo' }),
+    })
+    const sub = await res.json()
+    if (!res.ok || !sub.subscriptionId) {
+      toast.error(sub.error || 'Could not start checkout.')
+      setLoading(false)
+      return
+    }
+    const rzp = new (window as any).Razorpay({
+      key: sub.keyId,
+      subscription_id: sub.subscriptionId,
+      name: 'Vytal',
+      description: `${sub.planLabel} — ₹249/month`,
+      prefill: { name, email },
+      theme: { color: '#3B82F6' },
+      handler: () => {
+        toast.success('Payment successful! Setting up your plan…')
+        router.push('/onboard')
+      },
+      modal: {
+        ondismiss: () => {
+          setLoading(false)
+          toast('Payment cancelled — you can complete it anytime to unlock your plan.')
+        },
+      },
+    })
+    rzp.open()
   }
 
   return (
@@ -98,8 +149,8 @@ export default function SignupPage() {
             </div>
           </div>
 
-          <h1 className="font-syne font-black text-3xl text-white mb-2">Start free</h1>
-          <p className="text-white/40 mb-10">Create your account and build your first plan.</p>
+          <h1 className="font-syne font-black text-3xl text-white mb-2">Start your plan</h1>
+          <p className="text-white/40 mb-10">₹249/month · your own AI coach · cancel anytime.</p>
 
           <form onSubmit={handleSignup} className="space-y-5">
             <div>
@@ -156,7 +207,7 @@ export default function SignupPage() {
               onMouseEnter={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 50px rgba(59,130,246,0.6)' }}
               onMouseLeave={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 30px rgba(59,130,246,0.3)' }}
             >
-              {loading ? (<><LoadingSpinner size={20} />Creating account...</>) : ('Create account →')}
+              {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : ('Continue to payment →')}
             </button>
           </form>
 

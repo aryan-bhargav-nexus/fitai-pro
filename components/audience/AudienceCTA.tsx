@@ -108,13 +108,13 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
 
           {audience.key === 'individuals' && status !== 'done' && (
             <div className="mt-6 pt-6" style={{ borderTop: '1px solid #1a1a1a' }}>
-              <p className="text-white/40 text-sm mb-3">Don’t want to wait? Create your account and build your first plan now.</p>
+              <p className="text-white/40 text-sm mb-3">Ready now? Create your account and get your plan for ₹249/month.</p>
               <a
                 href="/signup"
                 className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-bold text-black text-sm"
                 style={{ background: `linear-gradient(135deg, ${audience.accent}, #22D3EE)`, boxShadow: `0 0 30px ${audience.accent}44` }}
               >
-                Start free →
+                Get started · ₹249/mo →
               </a>
             </div>
           )}
