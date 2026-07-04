@@ -9,7 +9,7 @@ export default function AudienceNav({ active }: { active?: AudienceKey }) {
   const accent = current?.accent || '#3B82F6'
 
   const scrollToStart = () => {
-    document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' })
+    document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   return (

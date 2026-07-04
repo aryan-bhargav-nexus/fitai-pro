@@ -39,8 +39,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Cannot create members for a different gym' }, { status: 403 })
     }
 
-    const { data: gymData } = await supabase.from('gyms').select('name, type').eq('id', gymId).single()
+    const { data: gymData } = await supabase.from('gyms').select('name, type, member_cap').eq('id', gymId).single()
     const gymAudience = (gymData as any)?.type || 'gym'
+
+    // Enforce the plan's member cap (if the org is on a paid tier).
+    const cap = (gymData as any)?.member_cap
+    if (cap != null) {
+      const { count } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .eq('gym_id', gymId)
+        .eq('role', 'member')
+      const word = gymAudience === 'academy' ? 'students' : gymAudience === 'trainer' ? 'clients' : 'members'
+      if ((count || 0) >= cap) {
+        return NextResponse.json(
+          { error: `You've reached your plan limit of ${cap} ${word}. Upgrade your plan to add more.` },
+          { status: 403 },
+        )
+      }
+    }
 
     const tempPassword = generateTempPassword()
 

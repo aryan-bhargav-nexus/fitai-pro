@@ -31,7 +31,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     heroSubtitle:
       'Turn a single InBody scan into a personalised workout plan, nutrition guide and trainer assessment — automatically, the moment anyone joins your gym.',
     ctaType: 'demo',
-    ctaLabel: 'Book a Demo',
+    ctaLabel: 'See Plans',
     pains: [
       { title: '2–3 hours per member', desc: 'Trainers burn hours writing plans by hand instead of coaching on the floor.' },
       { title: 'Generic, forgettable plans', desc: 'Cookie-cutter programmes that ignore InBody data and get abandoned in a week.' },
@@ -73,7 +73,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     heroSubtitle:
       'Give every client a plan that reflects their body, their equipment and their goals — in seconds. Look like a team of ten while staying a team of one.',
     ctaType: 'demo',
-    ctaLabel: 'Book a Demo',
+    ctaLabel: 'See Plans',
     pains: [
       { title: 'Capped by your hours', desc: 'You can only write so many plans a week — your income has a ceiling.' },
       { title: 'Plans that ignore reality', desc: 'Clients train at home with random kit; generic templates don’t fit.' },
@@ -115,7 +115,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     heroSubtitle:
       'From explosive plyometrics for basketball to endurance blocks for marathon squads — give every athlete a programme engineered for their sport, body and season.',
     ctaType: 'demo',
-    ctaLabel: 'Book a Demo',
+    ctaLabel: 'See Plans',
     pains: [
       { title: 'One programme for all', desc: 'A single sheet can’t serve a sprinter and a lineman at the same time.' },
       { title: 'No body-composition lens', desc: 'Talent is coached blind without objective InBody and readiness data.' },
@@ -158,7 +158,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     heroSubtitle:
       'Upload one InBody scan, tell us your goal and what equipment you have — and get a workout plan, allergen-safe nutrition and a 24/7 AI trainer that actually knows you.',
     ctaType: 'demo',
-    ctaLabel: 'Book a Demo',
+    ctaLabel: 'See Plans',
     pains: [
       { title: 'Generic app plans', desc: 'One-size-fits-all routines that ignore your body and your kit.' },
       { title: 'No idea if it’s realistic', desc: '“Run a 10K in 6 weeks” — but is that even safe for where you are today?' },

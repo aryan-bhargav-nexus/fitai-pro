@@ -8,7 +8,7 @@ export const maxDuration = 30
 
 // Creates a Razorpay subscription for the logged-in user and returns the
 // subscription id + public key so the client can open Razorpay Checkout.
-// Individuals self-serve on the 'individual_solo' plan.
+// Individuals pay on their profile; owners pay on their organisation (gym).
 export async function POST(req: NextRequest) {
   try {
     if (!isConfigured()) {
@@ -24,11 +24,6 @@ export async function POST(req: NextRequest) {
     const plan = getPlan(planKey)
     if (!plan) return NextResponse.json({ error: 'Unknown plan' }, { status: 400 })
 
-    // Only individuals may self-serve; org plans are activated by admin.
-    if (plan.audience !== 'individual') {
-      return NextResponse.json({ error: 'This plan is activated by the Vytal team after a demo.' }, { status: 403 })
-    }
-
     const supabase = createServiceClient()
 
     const { data: mapRow } = await supabase
@@ -42,28 +37,48 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id')
+      .select('id, gym_id, role')
       .eq('user_id', user.id)
       .single()
     if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
 
+    const isIndividual = plan.audience === 'individual'
+    if (!isIndividual && (profile.role !== 'gym_owner' || !profile.gym_id)) {
+      return NextResponse.json({ error: 'Only an organisation owner can buy this plan.' }, { status: 403 })
+    }
+
     const subscription = await createSubscription(mapRow.razorpay_plan_id, {
-      notes: { user_id: user.id, profile_id: profile.id, plan_key: planKey },
+      notes: {
+        user_id: user.id,
+        profile_id: profile.id,
+        gym_id: profile.gym_id || '',
+        plan_key: planKey,
+      },
     })
 
-    // Record the pending subscription; status flips to 'active' via the webhook.
-    await supabase.from('profiles').update({
-      plan_tier: planKey,
-      member_cap: plan.memberCap,
-      razorpay_subscription_id: subscription.id,
-      subscription_status: 'inactive',
-    }).eq('id', profile.id)
+    // Record the pending subscription; the webhook flips status to 'active'.
+    if (isIndividual) {
+      await supabase.from('profiles').update({
+        plan_tier: planKey,
+        member_cap: plan.memberCap,
+        razorpay_subscription_id: subscription.id,
+        subscription_status: 'inactive',
+      }).eq('id', profile.id)
+    } else {
+      await supabase.from('gyms').update({
+        plan_tier: planKey,
+        member_cap: plan.memberCap,
+        razorpay_subscription_id: subscription.id,
+        subscription_status: 'inactive',
+      }).eq('id', profile.gym_id)
+    }
 
     return NextResponse.json({
       subscriptionId: subscription.id,
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
       amount: plan.amountPaise,
       planLabel: plan.label,
+      priceInr: plan.priceInr,
     })
   } catch (err) {
     await logError('razorpay:create-subscription', err, { severity: 'error' })

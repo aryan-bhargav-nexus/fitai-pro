@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { logError } from '@/lib/error-logger'
+
+// Self-serve signup for organisation owners (gym / academy / trainer).
+// Creates the owner account + the organisation. Payment happens next via
+// create-subscription; the webhook then activates the org.
+const VALID = ['gym', 'academy', 'trainer']
+
+export async function POST(req: NextRequest) {
+  try {
+    const { name, email, password, orgName, audience } = await req.json()
+
+    if (!name || !email || !password || !orgName || !audience) {
+      return NextResponse.json({ error: 'All fields are required.' }, { status: 400 })
+    }
+    if (!VALID.includes(audience)) {
+      return NextResponse.json({ error: 'Invalid organisation type.' }, { status: 400 })
+    }
+    if (typeof password !== 'string' || password.length < 8) {
+      return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 })
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 })
+    }
+
+    const supabase = createServiceClient()
+
+    const { data: existing } = await supabase.from('profiles').select('id').eq('email', email).maybeSingle()
+    if (existing) {
+      return NextResponse.json({ error: 'An account with this email already exists. Try signing in.' }, { status: 409 })
+    }
+
+    const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { name, role: 'gym_owner' },
+    })
+    if (createErr || !created.user) {
+      if (createErr?.message?.toLowerCase().includes('already')) {
+        return NextResponse.json({ error: 'An account with this email already exists. Try signing in.' }, { status: 409 })
+      }
+      return NextResponse.json({ error: createErr?.message || 'Could not create account.' }, { status: 400 })
+    }
+
+    const { data: gym, error: gymErr } = await supabase
+      .from('gyms')
+      .insert({ name: orgName, owner_id: created.user.id, owner_email: email, type: audience, status: 'active', subscription_status: 'inactive' })
+      .select('id')
+      .single()
+    if (gymErr || !gym) {
+      await supabase.auth.admin.deleteUser(created.user.id)
+      return NextResponse.json({ error: 'Could not create organisation: ' + gymErr?.message }, { status: 500 })
+    }
+
+    const { error: profErr } = await supabase.from('profiles').upsert({
+      user_id: created.user.id,
+      gym_id: gym.id,
+      role: 'gym_owner',
+      name,
+      email,
+      audience,
+      onboarding_complete: true,
+    }, { onConflict: 'user_id' })
+    if (profErr) {
+      await supabase.auth.admin.deleteUser(created.user.id)
+      await supabase.from('gyms').delete().eq('id', gym.id)
+      return NextResponse.json({ error: 'Could not set up your profile: ' + profErr.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ success: true, gymId: gym.id })
+  } catch (err) {
+    await logError('signup-org', err, { severity: 'error' })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
+  }
+}

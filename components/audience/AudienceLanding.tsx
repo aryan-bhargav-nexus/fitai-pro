@@ -28,7 +28,7 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
   const accent = audience.accent
   const words = audience.heroTitle.split(' ')
 
-  const scrollToStart = () => document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' })
+  const scrollToStart = () => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
 
   return (
     <main className="bg-black">
