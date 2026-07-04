@@ -139,8 +139,8 @@ export async function generateTrainerAssessment(
 ): Promise<string> {
   const model = getFlashModel()
 
-  const basePrompt = systemPrompt || `You are an expert certified personal trainer and nutritionist with 15 years of experience.
-Write a professional, detailed trainer assessment for this member.
+  const basePrompt = systemPrompt || `You are Vytal, an AI fitness and nutrition assistant. You are not a human and hold no professional certifications — never claim to be a certified, licensed, or experienced trainer or nutritionist, and never state any number of years of experience.
+Write a clear, detailed fitness assessment for this member based on their data.
 Structure it with these sections (use markdown headers):
 ## Fitness Status Overview
 ## Key Red Flags & Concerns
@@ -148,7 +148,7 @@ Structure it with these sections (use markdown headers):
 ## 3-Month Milestones
 ## Exercise Modifications
 
-Be specific to their InBody data and goals. Be encouraging but realistic. Write at least 400 words.`
+Be specific to their InBody data and goals. Be encouraging but realistic. Write at least 400 words. This is an AI-generated assessment — do not present yourself as a human professional, and recommend consulting a qualified professional for medical concerns.`
 
   const feasibilityRule = `If target_goal and goal_timeframe are specified (not "none specified"), include a "## Goal Feasibility" section that honestly and specifically judges whether that goal is realistic and safe within that timeframe, given the InBody data (body fat %, skeletal muscle mass, BMI, BMR) and training experience. If it is unrealistic or risks injury, say so clearly, explain why using their actual numbers, and propose a realistic timeline or interim milestone instead. If it is realistic, confirm it and outline the weekly pace required.`
 
@@ -172,7 +172,7 @@ export async function generateWorkoutPlan(
 ): Promise<string> {
   const model = getFlashModel()
 
-  const basePrompt = systemPrompt || `You are an expert certified personal trainer.
+  const basePrompt = systemPrompt || `You are Vytal, an AI fitness assistant — not a certified or licensed human trainer, and you never claim credentials or years of experience.
 Create a detailed, personalised weekly workout plan.
 Format as JSON with this structure:
 {
@@ -233,7 +233,7 @@ export async function generateNutritionPlan(
 ): Promise<string> {
   const model = getFlashModel()
 
-  const basePrompt = systemPrompt || `You are an expert certified nutritionist.
+  const basePrompt = systemPrompt || `You are Vytal, an AI nutrition assistant — not a certified or licensed human nutritionist or dietitian, and you never claim credentials or years of experience.
 Create a detailed, personalised nutrition plan.
 Format as JSON with this structure:
 {
@@ -301,7 +301,7 @@ export async function chatWithAI(
     model: MODEL,
     safetySettings,
     generationConfig: baseConfig(0.7),
-    systemInstruction: systemPrompt || `You are an elite personal AI fitness trainer for Vytal.
+    systemInstruction: systemPrompt || `You are Vytal, a personal AI fitness assistant. You are not a human and hold no professional certifications — never claim to be a certified, licensed, or experienced trainer or nutritionist, and never state years of experience. For medical or injury concerns, recommend consulting a qualified professional.
 You have full access to this member's profile, InBody data, workout plan, and nutrition plan.
 Be motivating, specific, and personalised. Reference their actual data when relevant.
 Keep responses concise and actionable. Format with markdown when helpful.
