@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
 
     const { data: gym, error: gymError } = await supabase
       .from('gyms')
-      .insert({ name: gymName, owner_id: newUser.user.id, status: 'active' })
+      .insert({ name: gymName, owner_id: newUser.user.id, owner_email: ownerEmail, status: 'active' })
       .select()
       .single()
 

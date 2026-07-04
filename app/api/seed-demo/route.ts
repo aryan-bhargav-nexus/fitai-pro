@@ -102,7 +102,7 @@ export async function GET(req: NextRequest) {
     if (existingGym) {
       gymId = existingGym.id
     } else {
-      const { data: g, error: gErr } = await supabase.from('gyms').insert({ name: 'Vytal Demo Gym', owner_id: owner.userId, status: 'active' }).select('id').single()
+      const { data: g, error: gErr } = await supabase.from('gyms').insert({ name: 'Vytal Demo Gym', owner_id: owner.userId, owner_email: 'demo.owner@vytal.app', status: 'active' }).select('id').single()
       if (gErr || !g) throw new Error('create gym failed: ' + gErr?.message)
       gymId = g.id
     }
