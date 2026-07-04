@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import { getLabels } from '@/lib/audience-labels'
 
 type Goal = 'fat_loss' | 'muscle_gain' | 'strength' | 'fitness'
 type Experience = 'beginner' | 'intermediate' | 'advanced'
@@ -84,6 +85,22 @@ export default function OnboardPage() {
   const [allergens, setAllergens] = useState<string[]>([])
   const [otherAllergens, setOtherAllergens] = useState('')
 
+  // Audience-aware: read the member's audience so we show the right fields.
+  const [audience, setAudience] = useState<string>('gym')
+  const [position, setPosition] = useState('')
+  const [teamName, setTeamName] = useState('')
+  const [competitionDate, setCompetitionDate] = useState('')
+
+  useEffect(() => {
+    ;(async () => {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data: p } = await supabase.from('profiles').select('audience').eq('user_id', user.id).single()
+      if (p?.audience) setAudience(p.audience)
+    })()
+  }, [])
+
   const toggleIn = (arr: string[], set: (v: string[]) => void, val: string) =>
     set(arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val])
 
@@ -113,6 +130,10 @@ export default function OnboardPage() {
         if (Array.isArray(p.available_equipment)) setEquipment(p.available_equipment)
         if (Array.isArray(p.allergens)) setAllergens(p.allergens)
         if (p.other_allergens) setOtherAllergens(p.other_allergens)
+        if (p.audience) setAudience(p.audience)
+        if (p.position) setPosition(p.position)
+        if (p.team_name) setTeamName(p.team_name)
+        if (p.competition_date) setCompetitionDate(p.competition_date)
       }
       setStep(3)
     })()
@@ -181,6 +202,9 @@ export default function OnboardPage() {
         available_equipment: equipment.length ? equipment : null,
         allergens: allergens.length ? allergens : null,
         other_allergens: otherAllergens || null,
+        position: position || null,
+        team_name: teamName || null,
+        competition_date: competitionDate || null,
       }).eq('user_id', user.id)
 
       const extractRes = await fetch('/api/extract-inbody', {
@@ -318,7 +342,7 @@ export default function OnboardPage() {
               >
                 <div className="mb-10">
                   <div className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>Step 1 of 3</div>
-                  <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Tell us your goals</h1>
+                  <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">{getLabels(audience).onboardTitle}</h1>
                   <p className="text-white/40">This helps us build the perfect plan for you.</p>
                 </div>
 
@@ -403,6 +427,42 @@ export default function OnboardPage() {
                   </select>
                   <p className="text-white/30 text-xs mt-2">We’ll tailor training to your sport — e.g. explosive plyometrics for basketball.</p>
                 </div>
+
+                {audience === 'academy' && (
+                  <div className="mb-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Position / Discipline</label>
+                      <input
+                        type="text" value={position} onChange={e => setPosition(e.target.value)} placeholder="e.g. Point Guard"
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
+                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Team / Squad</label>
+                      <input
+                        type="text" value={teamName} onChange={e => setTeamName(e.target.value)} placeholder="e.g. U-19 First Team"
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
+                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Key Competition / Season Date</label>
+                      <input
+                        type="text" value={competitionDate} onChange={e => setCompetitionDate(e.target.value)} placeholder="e.g. Nationals — 15 Sep 2026"
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
+                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
+                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      />
+                      <p className="text-white/30 text-xs mt-2">Your programme will be periodised to peak for this date.</p>
+                    </div>
+                  </div>
+                )}
 
                 <div className="mb-10">
                   <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-4">

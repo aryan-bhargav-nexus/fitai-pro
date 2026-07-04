@@ -39,7 +39,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Cannot create members for a different gym' }, { status: 403 })
     }
 
-    const { data: gymData } = await supabase.from('gyms').select('name').eq('id', gymId).single()
+    const { data: gymData } = await supabase.from('gyms').select('name, type').eq('id', gymId).single()
+    const gymAudience = (gymData as any)?.type || 'gym'
 
     const tempPassword = generateTempPassword()
 
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
       role: 'member',
       name,
       email,
+      audience: gymAudience,
       onboarding_complete: false,
     }, { onConflict: 'user_id' })
 

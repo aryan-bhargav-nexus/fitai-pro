@@ -147,7 +147,8 @@ Format as JSON with this structure:
 Include only the days they are available. Make exercises appropriate for their experience level and any injuries.`
 
   const equipmentSportRule = `EQUIPMENT — CRITICAL: Only prescribe exercises that can be performed with the member's available_equipment. If it says "standard gym assumed", you may use common gym machines and free weights; otherwise use ONLY the listed equipment (e.g. bands / dumbbells for a home setup) and never assume access to anything else.
-SPORT: If a sport is specified (not "none specified"), bias the plan toward that sport's demands — e.g. basketball → explosive plyometrics, vertical-jump and agility work; running / marathon → progressive endurance, tempo and interval runs; MMA / boxing → power, conditioning and core; tennis / badminton → lateral speed and rotational power; weightlifting / strength → heavy compound progression. Respect target_goal and goal_timeframe when planning progression.`
+SPORT: If a sport is specified (not "none specified"), bias the plan toward that sport's demands — e.g. basketball → explosive plyometrics, vertical-jump and agility work; running / marathon → progressive endurance, tempo and interval runs; MMA / boxing → power, conditioning and core; tennis / badminton → lateral speed and rotational power; weightlifting / strength → heavy compound progression. Respect target_goal and goal_timeframe when planning progression.
+ATHLETE (academy): If a position/discipline is specified, bias drills to that role's demands. If a competition_date is specified, periodise the block to peak for that date (build → intensify → taper).`
 
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}

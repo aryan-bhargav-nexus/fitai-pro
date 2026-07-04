@@ -105,6 +105,19 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
               <div className="text-white/25 text-xs">No spam. We’ll only email you about early access.</div>
             </form>
           )}
+
+          {audience.key === 'individuals' && status !== 'done' && (
+            <div className="mt-6 pt-6" style={{ borderTop: '1px solid #1a1a1a' }}>
+              <p className="text-white/40 text-sm mb-3">Don’t want to wait? Create your account and build your first plan now.</p>
+              <a
+                href="/signup"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-bold text-black text-sm"
+                style={{ background: `linear-gradient(135deg, ${audience.accent}, #22D3EE)`, boxShadow: `0 0 30px ${audience.accent}44` }}
+              >
+                Start free →
+              </a>
+            </div>
+          )}
         </div>
       </motion.div>
     </section>

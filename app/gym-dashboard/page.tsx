@@ -30,6 +30,7 @@ export default async function GymDashboardPage() {
     <GymDashboardClient
       ownerProfile={profile}
       gymName={(profile.gyms as any)?.name || 'Your Gym'}
+      audience={(profile.gyms as any)?.type || profile.audience || 'gym'}
       initialMembers={members || []}
     />
   )

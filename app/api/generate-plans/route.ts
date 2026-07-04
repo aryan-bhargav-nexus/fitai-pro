@@ -114,6 +114,10 @@ export async function POST(req: NextRequest) {
           ? profile.available_equipment
           : 'standard gym assumed',
       allergens: allergensCombined.length ? allergensCombined : 'none reported',
+      audience: profile.audience || 'gym',
+      position: profile.position || 'not specified',
+      team: profile.team_name || 'not specified',
+      competition_date: profile.competition_date || 'not specified',
       injury_history: profile.injury_history || 'None reported',
       medical_considerations: profile.medical_considerations || 'None reported',
     }

@@ -4,6 +4,7 @@ export interface Gym {
   id: string
   name: string
   owner_id: string
+  type: 'gym' | 'academy' | 'trainer'
   status: 'active' | 'inactive'
   created_at: string
 }
@@ -29,6 +30,10 @@ export interface Profile {
   available_equipment: string[] | null
   allergens: string[] | null
   other_allergens: string | null
+  audience: 'gym' | 'academy' | 'trainer' | 'individual'
+  position: string | null
+  team_name: string | null
+  competition_date: string | null
   onboarding_complete: boolean
   created_at: string
 }

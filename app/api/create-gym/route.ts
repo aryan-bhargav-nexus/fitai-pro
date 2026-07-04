@@ -11,11 +11,12 @@ function generateTempPassword(): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const { gymName, ownerName, ownerEmail } = await req.json()
+    const { gymName, ownerName, ownerEmail, type } = await req.json()
 
     if (!gymName || !ownerName || !ownerEmail) {
       return NextResponse.json({ error: 'gymName, ownerName, ownerEmail required' }, { status: 400 })
     }
+    const orgType = ['gym', 'academy', 'trainer'].includes(type) ? type : 'gym'
 
     const userSupabase = createClient()
     const { data: { user: requestingUser } } = await userSupabase.auth.getUser()
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
 
     const { data: gym, error: gymError } = await supabase
       .from('gyms')
-      .insert({ name: gymName, owner_id: newUser.user.id, owner_email: ownerEmail, status: 'active' })
+      .insert({ name: gymName, owner_id: newUser.user.id, owner_email: ownerEmail, type: orgType, status: 'active' })
       .select()
       .single()
 
@@ -62,6 +63,7 @@ export async function POST(req: NextRequest) {
       role: 'gym_owner',
       name: ownerName,
       email: ownerEmail,
+      audience: orgType,
       onboarding_complete: true,
     }, { onConflict: 'user_id' })
 

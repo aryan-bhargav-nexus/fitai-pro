@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import type { Profile } from '@/types'
+import { getLabels } from '@/lib/audience-labels'
 
 interface MemberRow {
   id: string
@@ -24,6 +25,7 @@ interface MemberRow {
 interface Props {
   ownerProfile: Profile
   gymName: string
+  audience?: string
   initialMembers: MemberRow[]
 }
 
@@ -40,9 +42,10 @@ const expLabels: Record<string, string> = {
   advanced: 'Advanced',
 }
 
-export default function GymDashboardClient({ ownerProfile, gymName, initialMembers }: Props) {
+export default function GymDashboardClient({ ownerProfile, gymName, audience = 'gym', initialMembers }: Props) {
   const router = useRouter()
   const supabase = createClient()
+  const L = getLabels(audience)
   const [members, setMembers] = useState(initialMembers)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
@@ -177,7 +180,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
               className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
               style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}
             >
-              Gym Owner
+              {L.ownerRole}
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -196,12 +199,12 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
       <main className="max-w-6xl mx-auto px-4 md:px-6 py-8">
         <div className="mb-8">
           <h1 className="font-syne font-black text-3xl text-white mb-1">{gymName}</h1>
-          <p className="text-white/40">View-only dashboard · {members.length} members</p>
+          <p className="text-white/40">View-only dashboard · {members.length} {L.members.toLowerCase()}</p>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
-            { label: 'Total Members', value: stats.total, icon: '👥' },
+            { label: `Total ${L.members}`, value: stats.total, icon: '👥' },
             { label: 'Plans Generated', value: stats.plansGenerated, icon: '📋' },
             { label: 'This Month', value: stats.thisMonth, icon: '📅' },
             { label: 'Avg InBody Score', value: stats.avgScore || '—', icon: '🏆' },
@@ -220,7 +223,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
 
         <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
           <div className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style={{ borderBottom: '1px solid #1a1a1a' }}>
-            <h2 className="font-syne font-bold text-white text-lg">Members</h2>
+            <h2 className="font-syne font-bold text-white text-lg">{L.members}</h2>
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <div
                 className="flex items-center gap-2 flex-1 sm:flex-none px-3 py-2 rounded-xl"
@@ -232,7 +235,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                 </svg>
                 <input
                   type="text"
-                  placeholder="Search members..."
+                  placeholder={`Search ${L.members.toLowerCase()}...`}
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   className="bg-transparent text-white text-sm outline-none placeholder:text-white/20 w-40"
@@ -243,7 +246,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                 className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-black whitespace-nowrap"
                 style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 16px rgba(59,130,246,0.3)' }}
               >
-                + Add Member
+                + {L.addMember}
               </button>
             </div>
           </div>
@@ -267,7 +270,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, initialMembe
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-white/30">
-                      {search ? 'No members found' : 'No members yet. Add your first member!'}
+                      {search ? `No ${L.members.toLowerCase()} found` : `No ${L.members.toLowerCase()} yet. ${L.addMember} to get started!`}
                     </td>
                   </tr>
                 ) : (
