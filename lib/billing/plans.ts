@@ -4,6 +4,10 @@
 
 export type PlanAudience = 'individual' | 'trainer' | 'academy' | 'gym'
 
+// Master switch. When false, all self-serve Razorpay checkout is turned off and
+// the public site runs on a waitlist instead. Flip to true to re-enable payments.
+export const PAYMENTS_ENABLED = false
+
 export interface BillingPlan {
   key: string            // internal id, e.g. 'gym_100'
   audience: PlanAudience

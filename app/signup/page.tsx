@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import { PAYMENTS_ENABLED } from '@/lib/billing/plans'
 
 // Loads Razorpay Checkout once, on demand.
 function loadRazorpay(): Promise<boolean> {
@@ -26,6 +27,11 @@ export default function SignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Payments are off for now — self-serve signup redirects to the waitlist.
+  useEffect(() => {
+    if (!PAYMENTS_ENABLED) router.replace('/individuals')
+  }, [router])
 
   const focus = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')
   const blur = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = '#1a1a1a')
@@ -104,6 +110,8 @@ export default function SignupPage() {
     })
     rzp.open()
   }
+
+  if (!PAYMENTS_ENABLED) return <div className="min-h-screen bg-black" />
 
   return (
     <div className="min-h-screen flex" style={{ background: '#000' }}>

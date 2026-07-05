@@ -3,14 +3,8 @@
 import { motion, useInView } from 'framer-motion'
 import { useRef } from 'react'
 import type { Audience } from '@/lib/audiences'
-import { plansForAudience, type PlanAudience } from '@/lib/billing/plans'
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
-
-// Marketing audience key → billing audience key.
-const BILLING_AUD: Record<string, PlanAudience> = {
-  gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
-}
 
 export default function PricingTiers({ audience }: { audience: Audience }) {
   const ref = useRef(null)
@@ -18,14 +12,8 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
   const accent = audience.accent
   const plans = audience.plans
 
-  const billingAud = BILLING_AUD[audience.key]
-  const billingPlans = plansForAudience(billingAud)
-  // Checkout link for a pricing card: individuals → /signup, owners → /get-started with the tier.
-  const checkoutHref = (priceInr: number) => {
-    if (billingAud === 'individual') return '/signup'
-    const match = billingPlans.find(bp => bp.priceInr === priceInr)
-    return `/get-started?audience=${billingAud}${match ? `&tier=${match.key}` : ''}`
-  }
+  // Payments are off for now — every plan CTA sends people to the waitlist form.
+  const goToWaitlist = () => document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' })
 
   const includes = audience.key === 'individuals'
     ? ['AI workout & nutrition plan', 'InBody-driven personalisation', 'Goal feasibility check', '24/7 AI trainer chat']
@@ -86,8 +74,8 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
               </div>
               {plan.note && <p className="text-white/40 text-sm mt-2 leading-relaxed">{plan.note}</p>}
 
-              <a
-                href={checkoutHref(plan.price)}
+              <button
+                onClick={goToWaitlist}
                 className="w-full mt-6 py-3 rounded-xl font-semibold text-sm transition-all text-center"
                 style={
                   plan.highlight
@@ -95,8 +83,8 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
                     : { background: 'transparent', color: '#fff', border: '1px solid #2a2a2a' }
                 }
               >
-                Get started →
-              </a>
+                Join Waitlist
+              </button>
             </motion.div>
           ))}
         </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getPlan } from '@/lib/billing/plans'
+import { getPlan, PAYMENTS_ENABLED } from '@/lib/billing/plans'
 import { createSubscription, isConfigured } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
 
@@ -11,6 +11,9 @@ export const maxDuration = 30
 // Individuals pay on their profile; owners pay on their organisation (gym).
 export async function POST(req: NextRequest) {
   try {
+    if (!PAYMENTS_ENABLED) {
+      return NextResponse.json({ error: 'Payments are currently disabled — please join the waitlist.' }, { status: 403 })
+    }
     if (!isConfigured()) {
       return NextResponse.json({ error: 'Payments are not configured yet.' }, { status: 400 })
     }
