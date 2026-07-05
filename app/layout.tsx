@@ -24,13 +24,13 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vytal — AI Fitness & Health, Personalised in 30 Seconds",
+  title: "Vytal — One Scan. Your Entire Plan.",
   description:
-    "Vytal turns a single InBody scan into a personalised workout plan, nutrition guide and trainer assessment in under 30 seconds. Powered by AI.",
-  keywords: ["gym", "fitness", "health", "AI", "workout plan", "nutrition", "InBody", "personal trainer", "Vytal"],
+    "Vytal turns a single InBody scan into a personalised workout plan, nutrition and a 24/7 AI coach. AI-powered fitness for gyms, academies, trainers and individuals.",
+  keywords: ["gym", "fitness", "health", "AI", "workout plan", "nutrition", "InBody", "personal trainer", "AI coach", "Vytal"],
   openGraph: {
-    title: "Vytal — AI Fitness & Health",
-    description: "AI-personalised fitness and health from a single InBody scan, in 30 seconds.",
+    title: "Vytal — One Scan. Your Entire Plan.",
+    description: "AI-personalised training, nutrition and a 24/7 coach from a single InBody scan.",
     type: "website",
   },
 };

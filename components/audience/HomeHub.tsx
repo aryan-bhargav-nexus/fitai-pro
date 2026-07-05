@@ -48,14 +48,14 @@ export default function HomeHub() {
             className="font-syne font-black text-[2.2rem] sm:text-6xl md:text-7xl leading-[1.05] mb-5"
             style={{ background: 'linear-gradient(135deg, #ffffff 0%, #3B82F6 130%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
           >
-            The future of fitness onboarding
+            One scan. Your entire plan.
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.35 }}
             className="text-white/55 text-base sm:text-lg max-w-2xl mx-auto mb-12"
           >
-            AI-personalised workout plans, nutrition and coaching from a single InBody scan. Choose your path to get started.
+            AI-personalised training, nutrition and a 24/7 coach — from a single InBody scan. Choose your path to get started.
           </motion.p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">

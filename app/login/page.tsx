@@ -105,7 +105,7 @@ export default function LoginPage() {
             Vytal
           </div>
           <p className="text-white/40 text-lg max-w-xs mx-auto leading-relaxed">
-            AI-powered gym member onboarding in under 30 seconds
+            AI-personalised training, nutrition and a 24/7 coach — from one scan
           </p>
         </div>
       </div>
