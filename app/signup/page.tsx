@@ -203,7 +203,13 @@ function SignupInner() {
             </button>
           </form>
 
-          <p className="text-white/30 text-xs text-center mt-8">
+          <p className="text-white/25 text-[11px] text-center mt-4 leading-relaxed">
+            By continuing, you agree to our{' '}
+            <Link href="/terms" className="underline hover:text-white">Terms</Link> and{' '}
+            <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
+          </p>
+
+          <p className="text-white/30 text-xs text-center mt-6">
             Already have an account?{' '}
             <Link href="/login" className="text-white/60 hover:text-white transition-colors">Sign in</Link>
           </p>

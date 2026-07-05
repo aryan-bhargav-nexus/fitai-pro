@@ -179,6 +179,7 @@ function GetStartedInner() {
                 {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Continue to payment — ${inr(selectedPlan?.priceInr || 0)}/mo →`)}
               </button>
               <p className="text-white/25 text-xs text-center">Billed monthly. Cancel anytime. Already have an account? <Link href="/login" className="text-white/50 hover:text-white">Sign in</Link></p>
+              <p className="text-white/20 text-[11px] text-center">By continuing, you agree to our <Link href="/terms" className="underline hover:text-white">Terms</Link> and <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.</p>
             </form>
           </div>
         </div>

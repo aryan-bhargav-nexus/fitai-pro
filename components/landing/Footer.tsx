@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+
 export default function Footer() {
   return (
     <footer
@@ -23,8 +25,15 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="text-white/20 text-sm text-center">
-          © 2026 Vytal. All rights reserved.
+        <div className="flex flex-col items-center md:items-end gap-2">
+          <div className="flex gap-5 text-sm">
+            <Link href="/terms" className="text-white/40 hover:text-white transition-colors">Terms</Link>
+            <Link href="/privacy" className="text-white/40 hover:text-white transition-colors">Privacy</Link>
+            <Link href="/login" className="text-white/40 hover:text-white transition-colors">Login</Link>
+          </div>
+          <div className="text-white/20 text-sm text-center md:text-right">
+            © 2026 Vytal. All rights reserved.
+          </div>
         </div>
       </div>
     </footer>
