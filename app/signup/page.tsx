@@ -34,6 +34,7 @@ function SignupInner() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [agreed, setAgreed] = useState(false)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -47,6 +48,10 @@ function SignupInner() {
     e.preventDefault()
     if (password.length < 8) {
       toast.error('Password must be at least 8 characters.')
+      return
+    }
+    if (!agreed) {
+      toast.error('Please accept the beta & liability notice to continue.')
       return
     }
     setLoading(true)
@@ -190,6 +195,16 @@ function SignupInner() {
                 style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={focus} onBlur={blur} />
             </div>
 
+            <label className="flex items-start gap-3 cursor-pointer pt-1">
+              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} required
+                className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: '#3B82F6' }} />
+              <span className="text-white/45 text-[11px] leading-relaxed">
+                I understand Vytal is a <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated plans are <span className="text-white/70">not medical advice</span>. I use it entirely at my own risk and take <span className="text-white/70">full responsibility for any damage or consequence to my health or wellbeing</span>. I agree to the{' '}
+                <Link href="/terms" className="underline hover:text-white">Terms</Link> and{' '}
+                <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={loading}
@@ -202,12 +217,6 @@ function SignupInner() {
               {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Continue to payment — ${inr(plan.priceInr)}/mo →`)}
             </button>
           </form>
-
-          <p className="text-white/25 text-[11px] text-center mt-4 leading-relaxed">
-            By continuing, you agree to our{' '}
-            <Link href="/terms" className="underline hover:text-white">Terms</Link> and{' '}
-            <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
-          </p>
 
           <p className="text-white/30 text-xs text-center mt-6">
             Already have an account?{' '}
