@@ -1,16 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import { audienceList } from '@/lib/audiences'
 import HomeJourney from './HomeJourney'
+import NetworkSphere from './NetworkSphere'
 import Footer from '@/components/landing/Footer'
-
-const DNAHelix = dynamic(() => import('@/components/landing/DNAHelix'), {
-  ssr: false,
-  loading: () => <div className="absolute inset-0 bg-black" />,
-})
 
 const taglines: Record<string, string> = {
   gyms: 'Onboard every member in 30 seconds.',
@@ -31,7 +26,7 @@ export default function HomeHub() {
       </nav>
 
       <section className="relative w-full min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 py-28">
-        <DNAHelix />
+        <NetworkSphere />
         <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(59,130,246,0.08) 0%, transparent 70%)' }} />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 100%)' }} />
 
