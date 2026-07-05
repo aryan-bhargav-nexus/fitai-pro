@@ -28,6 +28,7 @@ export default async function MemberDashboardPage() {
       plans={plansRes.data}
       history={historyRes.data || []}
       userId={user.id}
+      isFree={(profile as any)?.plan_tier === 'free'}
     />
   )
 }

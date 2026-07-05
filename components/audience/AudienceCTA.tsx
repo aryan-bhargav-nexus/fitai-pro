@@ -69,6 +69,13 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
               >
                 Choose your plan →
               </button>
+              {BILLING_AUD[audience.key] === 'individual' && (
+                <div className="mt-4">
+                  <a href="/try" className="text-white/50 hover:text-white text-sm underline underline-offset-4">
+                    Or try your first scan free →
+                  </a>
+                </div>
+              )}
             </>
           ) : (
             <>

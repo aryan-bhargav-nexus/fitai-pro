@@ -3,6 +3,12 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { generateTrainerAssessment, generateWorkoutPlan, generateNutritionPlan } from '@/lib/gemini'
 import { sendPlanReadyEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
+import { getPlan } from '@/lib/billing/plans'
+
+// Free preview: a 3-day workout taster; nutrition + assessment stay locked.
+const FREE_ASSESSMENT = `## Your free preview
+This is a 3-day taster of your personalised workout. Subscribe to unlock your full weekly programme, your personalised nutrition plan, and your complete fitness assessment.`
+const FREE_NUTRITION_LOCKED = JSON.stringify({ locked: true })
 
 // Allow up to 5 minutes on Vercel (3 sequential AI calls). Needs Fluid Compute enabled.
 export const maxDuration = 300
@@ -83,6 +89,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please wait a minute before regenerating your plans.' }, { status: 429 })
     }
 
+    // Scan caps by tier. Free = 1 lifetime scan; paid individuals = N per calendar month.
+    const memberTier: string | null = profile.plan_tier || null
+    const isFree = memberTier === 'free'
+    const paidPlan = getPlan(memberTier)
+    const scanCap: number | null = isFree ? 1 : (paidPlan?.scansPerMonth ?? null)
+    if (scanCap != null) {
+      const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
+      const q = supabase.from('scan_events').select('*', { count: 'exact', head: true }).eq('member_id', profileId)
+      const { count: usedScans } = isFree ? await q : await q.gte('created_at', monthStart.toISOString())
+      if ((usedScans || 0) >= scanCap) {
+        const msg = isFree
+          ? 'Your free preview has been used. Subscribe to unlock your full plan and monthly scans.'
+          : `You've used all ${scanCap} plan scans on your ${paidPlan?.label} plan this month. They refresh next month, or upgrade for more.`
+        return NextResponse.json({ error: msg, needsUpgrade: true }, { status: 403 })
+      }
+    }
+
     const [inbodyRes, promptsRes, gymRes] = await Promise.all([
       supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: false }).limit(1).single(),
       supabase.from('ai_prompts').select('*'),
@@ -144,17 +167,26 @@ export async function POST(req: NextRequest) {
     let workout = FALLBACK_WORKOUT
     let nutrition = FALLBACK_NUTRITION
 
-    try {
-      assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
-    } catch (e) { await logError('generate-plans:assessment', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+    if (isFree) {
+      // Free preview: generate ONLY a 3-day workout taster. The rest is locked.
+      try {
+        workout = await generateWorkoutPlan({ ...profileForAI, preview: true }, inbodyForAI, 'Free 3-day workout preview.', getPrompt('workout_plan'))
+      } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+      assessment = FREE_ASSESSMENT
+      nutrition = FREE_NUTRITION_LOCKED
+    } else {
+      try {
+        assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
+      } catch (e) { await logError('generate-plans:assessment', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
 
-    try {
-      workout = await generateWorkoutPlan(profileForAI, inbodyForAI, assessment, getPrompt('workout_plan'))
-    } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+      try {
+        workout = await generateWorkoutPlan(profileForAI, inbodyForAI, assessment, getPrompt('workout_plan'))
+      } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
 
-    try {
-      nutrition = await generateNutritionPlan(profileForAI, inbodyForAI, getPrompt('nutrition_plan'))
-    } catch (e) { await logError('generate-plans:nutrition', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+      try {
+        nutrition = await generateNutritionPlan(profileForAI, inbodyForAI, getPrompt('nutrition_plan'))
+      } catch (e) { await logError('generate-plans:nutrition', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+    }
 
     const { data: savedPlan, error: saveError } = await supabase
       .from('plans')
@@ -174,6 +206,9 @@ export async function POST(req: NextRequest) {
     }
 
     await supabase.from('profiles').update({ onboarding_complete: true }).eq('user_id', memberId)
+
+    // Log this scan against the member's monthly / free allowance.
+    await supabase.from('scan_events').insert({ member_id: profileId })
 
     const gymData = gymRes.data as any
     const gymName = gymData?.gyms?.name || 'Your Gym'

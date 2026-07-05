@@ -56,6 +56,11 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
               ? 'Pick the plan that matches how serious you are. Cancel anytime.'
               : 'Pick the tier that fits your size today — upgrade the moment you outgrow it.'}
           </p>
+          {audience.key === 'individuals' && (
+            <a href="/try" className="inline-block mt-4 text-sm font-semibold" style={{ color: accent }}>
+              Not ready to commit? Try your first scan free →
+            </a>
+          )}
         </motion.div>
 
         <div className={grid}>

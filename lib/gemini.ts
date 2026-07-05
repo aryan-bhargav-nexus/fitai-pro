@@ -212,6 +212,10 @@ ATHLETE (academy): If a position/discipline is specified, bias drills to that ro
 - "starter" or "standard": deliver a clear, effective, well-structured plan.
 Never exceed the member's days_available or available equipment.`
 
+  const previewRule = (profile as { preview?: boolean }).preview
+    ? `FREE PREVIEW MODE: Generate EXACTLY 3 training days as a high-quality taster (return exactly 3 items in "days", regardless of days_available). Make them genuinely useful so the member wants the full programme.`
+    : ''
+
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
@@ -224,6 +228,8 @@ ${assessment.substring(0, 500)}
 ${equipmentSportRule}
 
 ${tierRule}
+
+${previewRule}
 
 Generate the workout plan JSON now:`
 

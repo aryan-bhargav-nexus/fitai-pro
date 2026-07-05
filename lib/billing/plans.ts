@@ -22,6 +22,7 @@ export interface BillingPlan {
   memberCap: number      // max people allowed on this plan
   razorpayPlanIdEnv: string // env var holding the Razorpay plan_id
   highlight?: boolean    // "most popular" tier for its audience
+  scansPerMonth?: number // plan-generation cap per calendar month (undefined = uncapped)
 }
 
 const plan = (
@@ -31,6 +32,7 @@ const plan = (
   priceInr: number,
   memberCap: number,
   highlight = false,
+  scansPerMonth?: number,
 ): BillingPlan => ({
   key,
   audience,
@@ -40,13 +42,14 @@ const plan = (
   memberCap,
   razorpayPlanIdEnv: `RAZORPAY_PLAN_${key.toUpperCase()}`,
   highlight,
+  scansPerMonth,
 })
 
 export const BILLING_PLANS: BillingPlan[] = [
-  // Individual (self-serve, online) — three tiers, differentiated by plan depth.
-  plan('individual_solo', 'individual', 'Starter', 249, 1, false),
-  plan('individual_pro', 'individual', 'Pro', 499, 1, true),
-  plan('individual_elite', 'individual', 'Elite', 999, 1, false),
+  // Individual (self-serve, online) — three tiers: depth + monthly scan caps.
+  plan('individual_solo', 'individual', 'Starter', 249, 1, false, 2),
+  plan('individual_pro', 'individual', 'Pro', 499, 1, true, 5),
+  plan('individual_elite', 'individual', 'Elite', 999, 1, false, 10),
 
   // Private trainer
   plan('trainer_5', 'trainer', 'Up to 5 clients', 1299, 5),

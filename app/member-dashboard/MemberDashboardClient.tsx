@@ -18,9 +18,21 @@ interface Props {
   plans: Plans | null
   history: InBodyReport[]
   userId: string
+  isFree?: boolean
 }
 
 type Tab = 'assessment' | 'workout' | 'nutrition' | 'progress'
+
+function Paywall({ title, desc }: { title: string; desc: string }) {
+  return (
+    <div className="rounded-2xl p-10 text-center" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+      <div className="text-3xl mb-3">🔒</div>
+      <h3 className="font-syne font-bold text-xl text-white mb-2">{title}</h3>
+      <p className="text-white/50 mb-6 max-w-md mx-auto">{desc}</p>
+      <a href="/upgrade" className="inline-block px-6 py-3 rounded-xl font-semibold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Subscribe to unlock →</a>
+    </div>
+  )
+}
 
 function getGreeting() {
   const h = new Date().getHours()
@@ -45,7 +57,7 @@ function MetricCard({ label, value, sub, icon }: { label: string; value: string;
   )
 }
 
-export default function MemberDashboardClient({ profile, inbody, plans, history, userId }: Props) {
+export default function MemberDashboardClient({ profile, inbody, plans, history, userId, isFree = false }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('assessment')
   const router = useRouter()
   const supabase = createClient()
@@ -122,11 +134,11 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
           </div>
           {plans && (
             <a
-              href="/onboard?rescan=1"
+              href={isFree ? '/upgrade' : '/onboard?rescan=1'}
               className="shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold text-black whitespace-nowrap"
               style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
             >
-              + New InBody report
+              {isFree ? 'Subscribe to re-scan' : '+ New InBody report'}
             </a>
           )}
         </motion.div>
@@ -171,6 +183,17 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
           >
+            {isFree && (
+              <div className="mb-6 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.3)' }}>
+                <div>
+                  <div className="text-white font-semibold">You’re on the free preview</div>
+                  <div className="text-white/50 text-sm">A 3-day taster. Subscribe to unlock your full weekly plan, nutrition, assessment & monthly re-scans.</div>
+                </div>
+                <a href="/upgrade" className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black text-center" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Subscribe →</a>
+              </div>
+            )}
+
             <div
               className="flex gap-1 mb-6 p-1 rounded-2xl w-full md:w-auto md:inline-flex"
               style={{ background: '#111', border: '1px solid #1a1a1a' }}
@@ -193,8 +216,10 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
 
             <div>
               {activeTab === 'assessment' && <AssessmentTab assessment={plans.trainer_assessment} />}
-              {activeTab === 'workout' && <WorkoutTab workoutPlan={plans.workout_plan} />}
-              {activeTab === 'nutrition' && <NutritionTab nutritionPlan={plans.nutrition_plan} />}
+              {activeTab === 'workout' && <WorkoutTab workoutPlan={plans.workout_plan} isFree={isFree} />}
+              {activeTab === 'nutrition' && (isFree
+                ? <Paywall title="Your nutrition plan is locked" desc="Personalised, allergen-safe nutrition is part of a subscription. Upgrade to unlock your full meal plan." />
+                : <NutritionTab nutritionPlan={plans.nutrition_plan} />)}
               {activeTab === 'progress' && <ProgressTab history={history} />}
             </div>
           </motion.div>

@@ -185,15 +185,15 @@ export const audiences: Record<AudienceKey, Audience> = {
     plans: [
       {
         title: 'Starter', price: 249, note: 'Your AI coach, one solid plan at a time.',
-        features: ['AI workout & nutrition plan', 'InBody-driven personalisation', 'Goal feasibility check', '24/7 AI coach chat'],
+        features: ['2 plan scans / month', 'AI workout & nutrition plan', 'Goal feasibility check', '24/7 AI coach chat'],
       },
       {
         title: 'Pro', price: 499, highlight: true, note: 'Deeper plans that keep up with you.',
-        features: ['Everything in Starter', 'More detailed, priority plans', 'Unlimited progress re-scans', '5-day training splits'],
+        features: ['5 plan scans / month', 'Everything in Starter', 'Priority, more detailed plans', '5-day training splits'],
       },
       {
         title: 'Elite', price: 999, note: 'The most comprehensive coaching.',
-        features: ['Everything in Pro', 'Most in-depth 6-day programmes', 'Supplement & recovery guidance', 'Adaptive weekly adjustments'],
+        features: ['10 plan scans / month', 'Everything in Pro', 'Supplement & recovery guidance', 'Most in-depth 6-day programmes'],
       },
     ],
   },

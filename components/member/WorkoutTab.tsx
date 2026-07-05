@@ -30,9 +30,10 @@ interface WorkoutPlan {
 
 interface WorkoutTabProps {
   workoutPlan: string
+  isFree?: boolean
 }
 
-export default function WorkoutTab({ workoutPlan }: WorkoutTabProps) {
+export default function WorkoutTab({ workoutPlan, isFree = false }: WorkoutTabProps) {
   const [completedDays, setCompletedDays] = useState<Set<string>>(new Set())
   const [expandedDay, setExpandedDay] = useState<string | null>(null)
 
@@ -174,7 +175,16 @@ export default function WorkoutTab({ workoutPlan }: WorkoutTabProps) {
         )
       })}
 
-      {(plan.weekly_notes || plan.progression) && (
+      {isFree && (
+        <a href="/upgrade" className="block rounded-2xl p-6 text-center mt-2" style={{ background: '#0d0d0d', border: '1px dashed rgba(59,130,246,0.35)' }}>
+          <div className="text-2xl mb-2">🔒</div>
+          <div className="text-white font-semibold mb-1">The rest of your week is locked</div>
+          <div className="text-white/50 text-sm mb-4">This is a 3-day free preview. Subscribe to unlock your full weekly split, progression and personalised nutrition.</div>
+          <span className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Subscribe to unlock →</span>
+        </a>
+      )}
+
+      {!isFree && (plan.weekly_notes || plan.progression) && (
         <div
           className="rounded-2xl p-5 mt-4"
           style={{ background: 'rgba(59,130,246,0.05)', border: '1px solid rgba(59,130,246,0.15)' }}

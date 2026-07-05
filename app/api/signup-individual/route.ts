@@ -47,6 +47,7 @@ export async function POST(req: NextRequest) {
       name,
       email,
       audience: 'individual',
+      plan_tier: 'free',
       onboarding_complete: false,
     }, { onConflict: 'user_id' })
 
