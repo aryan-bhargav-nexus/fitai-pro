@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 
+// A slowly rotating 3D sphere of points with real depth cueing — points nearer
+// the camera are larger, brighter and cyan; points behind fade to deep blue.
+// Renders on a 2D canvas (no dependencies) but reads as a premium 3D globe.
 export default function LoginOrb() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -11,67 +14,102 @@ export default function LoginOrb() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    let animId: number
-    let t = 0
+    let animId = 0
+    let dpr = Math.min(window.devicePixelRatio || 1, 2)
 
     const resize = () => {
-      canvas.width = canvas.offsetWidth
-      canvas.height = canvas.offsetHeight
+      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.max(1, canvas.offsetWidth) * dpr
+      canvas.height = Math.max(1, canvas.offsetHeight) * dpr
     }
     resize()
     window.addEventListener('resize', resize)
 
-    const particles: { x: number; y: number; r: number; speed: number; angle: number; dist: number }[] = []
-    for (let i = 0; i < 120; i++) {
-      const dist = 80 + Math.random() * 120
-      particles.push({
-        x: 0, y: 0,
-        r: Math.random() * 2 + 0.5,
-        speed: 0.003 + Math.random() * 0.005,
-        angle: Math.random() * Math.PI * 2,
-        dist,
-      })
+    // Evenly distribute points on a unit sphere (Fibonacci lattice).
+    const N = 540
+    const base: { x: number; y: number; z: number }[] = []
+    const golden = Math.PI * (3 - Math.sqrt(5))
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2
+      const r = Math.sqrt(Math.max(0, 1 - y * y))
+      const theta = golden * i
+      base.push({ x: Math.cos(theta) * r, y, z: Math.sin(theta) * r })
     }
 
+    // A few free-floating dust motes for parallax depth.
+    const dust = Array.from({ length: 40 }, () => ({
+      a: Math.random() * Math.PI * 2,
+      d: 1.25 + Math.random() * 0.7,
+      s: 0.0006 + Math.random() * 0.0011,
+      yr: (Math.random() - 0.5) * 1.4,
+    }))
+
+    let ry = 0
     const draw = () => {
-      if (!ctx || !canvas) return
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      const cx = canvas.width / 2
-      const cy = canvas.height / 2
+      const w = canvas.width
+      const h = canvas.height
+      ctx.clearRect(0, 0, w, h)
+      const cx = w / 2
+      const cy = h / 2
+      const R = Math.min(w, h) * 0.36
+      const focal = R * 2.8
 
-      // Core glow
-      const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, 160)
-      grd.addColorStop(0, 'rgba(59,130,246,0.35)')
-      grd.addColorStop(0.4, 'rgba(59,130,246,0.12)')
-      grd.addColorStop(1, 'rgba(0,0,0,0)')
+      ry += 0.0030
+      const rx = Math.sin(ry * 0.35) * 0.32
+      const cosY = Math.cos(ry), sinY = Math.sin(ry)
+      const cosX = Math.cos(rx), sinX = Math.sin(rx)
+
+      // Soft ambient glow behind the sphere.
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.7)
+      glow.addColorStop(0, 'rgba(34,211,238,0.10)')
+      glow.addColorStop(0.45, 'rgba(59,130,246,0.05)')
+      glow.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = glow
       ctx.beginPath()
-      ctx.arc(cx, cy, 160, 0, Math.PI * 2)
-      ctx.fillStyle = grd
+      ctx.arc(cx, cy, R * 1.7, 0, Math.PI * 2)
       ctx.fill()
 
-      // Orb sphere
-      const orbGrd = ctx.createRadialGradient(cx - 30, cy - 30, 10, cx, cy, 90)
-      orbGrd.addColorStop(0, 'rgba(232,201,122,0.9)')
-      orbGrd.addColorStop(0.5, 'rgba(59,130,246,0.7)')
-      orbGrd.addColorStop(1, 'rgba(120,90,20,0.3)')
-      ctx.beginPath()
-      ctx.arc(cx, cy, 90, 0, Math.PI * 2)
-      ctx.fillStyle = orbGrd
-      ctx.fill()
+      // Project + depth-sort the sphere points (draw far → near).
+      const proj = base.map(p => {
+        const x1 = p.x * cosY - p.z * sinY
+        const z1 = p.x * sinY + p.z * cosY
+        const y2 = p.y * cosX - z1 * sinX
+        const z2 = p.y * sinX + z1 * cosX
+        const scale = focal / (focal + z2 * R)
+        return { sx: cx + x1 * R * scale, sy: cy + y2 * R * scale, z: z2, scale }
+      }).sort((a, b) => a.z - b.z)
 
-      // Rotating particles
-      particles.forEach(p => {
-        p.angle += p.speed
-        p.x = cx + Math.cos(p.angle) * p.dist * (1 + 0.15 * Math.sin(t * 0.8 + p.angle))
-        p.y = cy + Math.sin(p.angle) * p.dist * 0.55
-        const alpha = 0.3 + 0.5 * Math.abs(Math.sin(p.angle))
+      for (const p of proj) {
+        const depth = (p.z + 1) / 2 // 0 = far, 1 = near
+        const size = (0.5 + depth * 2.0) * dpr * p.scale
+        const alpha = 0.12 + depth * 0.72
+        // Blend deep-blue (far) → cyan (near).
+        const rC = Math.round(59 + depth * (34 - 59))
+        const gC = Math.round(130 + depth * (211 - 130))
+        const bC = Math.round(246 + depth * (238 - 246))
         ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(59,130,246,${alpha})`
+        ctx.arc(p.sx, p.sy, Math.max(0.3, size), 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(${rC},${gC},${bC},${alpha})`
         ctx.fill()
-      })
+      }
 
-      t += 0.016
+      // Parallax dust.
+      for (const m of dust) {
+        m.a += m.s
+        const x1 = Math.cos(m.a) * m.d
+        const z1 = Math.sin(m.a) * m.d
+        const x = x1 * cosY - z1 * sinY
+        const z = x1 * sinY + z1 * cosY
+        const scale = focal / (focal + z * R)
+        const sx = cx + x * R * scale
+        const sy = cy + (m.yr) * R * 0.5 * scale
+        const depth = (z + 1) / 2
+        ctx.beginPath()
+        ctx.arc(sx, sy, Math.max(0.4, 1.1 * dpr * scale), 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(147,197,253,${0.08 + depth * 0.22})`
+        ctx.fill()
+      }
+
       animId = requestAnimationFrame(draw)
     }
 

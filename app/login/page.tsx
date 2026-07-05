@@ -95,11 +95,13 @@ export default function LoginPage() {
         <LoginOrb />
         <div className="relative z-10 text-center px-12">
           <div
-            className="font-syne font-black text-4xl mb-4"
+            className="font-syne font-black text-6xl mb-5"
             style={{
-              background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+              background: 'linear-gradient(135deg, #93C5FD, #22D3EE)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
+              filter: 'drop-shadow(0 2px 14px rgba(0,0,0,0.75))',
+              letterSpacing: '-0.02em',
             }}
           >
             Vytal
