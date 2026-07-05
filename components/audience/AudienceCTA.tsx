@@ -3,11 +3,18 @@
 import { useState, useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import type { Audience } from '@/lib/audiences'
+import { paymentsEnabledFor, type PlanAudience } from '@/lib/billing/plans'
+
+const BILLING_AUD: Record<string, PlanAudience> = {
+  gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
+}
 
 export default function AudienceCTA({ audience }: { audience: Audience }) {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-80px' })
   const accent = audience.accent
+  const paid = paymentsEnabledFor(BILLING_AUD[audience.key])
+
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle')
@@ -33,6 +40,8 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
     }
   }
 
+  const scrollToPricing = () => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
+
   return (
     <section id="get-started" ref={ref} className="py-28 px-4">
       <motion.div
@@ -47,53 +56,71 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
           style={{ background: `radial-gradient(ellipse 70% 60% at 50% 0%, ${accent}22 0%, transparent 70%)` }}
         />
         <div className="relative z-10">
-          <h2 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Join the waitlist</h2>
-          <p className="text-white/50 mb-8 max-w-lg mx-auto">
-            We’re onboarding early users now. Drop your email and we’ll reach out the moment your spot opens.
-          </p>
-
-          {status === 'done' ? (
-            <div className="rounded-2xl p-6" style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.25)' }}>
-              <div className="text-2xl mb-1">🎉</div>
-              <div className="text-white font-semibold">You’re on the list!</div>
-              <div className="text-white/50 text-sm mt-1">We’ll email {email} as soon as we’re ready for you.</div>
-            </div>
-          ) : (
-            <form onSubmit={join} className="flex flex-col gap-3 max-w-md mx-auto">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <input
-                  type="text"
-                  placeholder="Your name (optional)"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  className="flex-1 px-4 py-3.5 rounded-xl text-white text-sm"
-                  style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                  onFocus={e => (e.target.style.borderColor = `${accent}88`)}
-                  onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
-                />
-                <input
-                  type="email"
-                  required
-                  placeholder="you@email.com"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  className="flex-1 px-4 py-3.5 rounded-xl text-white text-sm"
-                  style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                  onFocus={e => (e.target.style.borderColor = `${accent}88`)}
-                  onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
-                />
-              </div>
+          {paid ? (
+            <>
+              <h2 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Ready to get started?</h2>
+              <p className="text-white/50 mb-8 max-w-lg mx-auto">
+                Create your account and get your personalised plan in under a minute.
+              </p>
               <button
-                type="submit"
-                disabled={status === 'loading'}
-                className="px-8 py-4 rounded-xl font-bold text-black text-base"
-                style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)`, opacity: status === 'loading' ? 0.6 : 1 }}
+                onClick={scrollToPricing}
+                className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold text-black text-base"
+                style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)`, boxShadow: `0 0 40px ${accent}55` }}
               >
-                {status === 'loading' ? 'Joining…' : 'Join Waitlist'}
+                Choose your plan →
               </button>
-              {err && <div className="text-red-400 text-sm">{err}</div>}
-              <div className="text-white/25 text-xs">No spam. We’ll only email you about early access.</div>
-            </form>
+            </>
+          ) : (
+            <>
+              <h2 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Join the waitlist</h2>
+              <p className="text-white/50 mb-8 max-w-lg mx-auto">
+                We’re onboarding early users now. Drop your email and we’ll reach out the moment your spot opens.
+              </p>
+
+              {status === 'done' ? (
+                <div className="rounded-2xl p-6" style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.25)' }}>
+                  <div className="text-2xl mb-1">🎉</div>
+                  <div className="text-white font-semibold">You’re on the list!</div>
+                  <div className="text-white/50 text-sm mt-1">We’ll email {email} as soon as we’re ready for you.</div>
+                </div>
+              ) : (
+                <form onSubmit={join} className="flex flex-col gap-3 max-w-md mx-auto">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="text"
+                      placeholder="Your name (optional)"
+                      value={name}
+                      onChange={e => setName(e.target.value)}
+                      className="flex-1 px-4 py-3.5 rounded-xl text-white text-sm"
+                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = `${accent}88`)}
+                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                    />
+                    <input
+                      type="email"
+                      required
+                      placeholder="you@email.com"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      className="flex-1 px-4 py-3.5 rounded-xl text-white text-sm"
+                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = `${accent}88`)}
+                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={status === 'loading'}
+                    className="px-8 py-4 rounded-xl font-bold text-black text-base"
+                    style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)`, opacity: status === 'loading' ? 0.6 : 1 }}
+                  >
+                    {status === 'loading' ? 'Joining…' : 'Join Waitlist'}
+                  </button>
+                  {err && <div className="text-red-400 text-sm">{err}</div>}
+                  <div className="text-white/25 text-xs">No spam. We’ll only email you about early access.</div>
+                </form>
+              )}
+            </>
           )}
         </div>
       </motion.div>

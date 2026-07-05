@@ -8,6 +8,11 @@ import AudienceNav from './AudienceNav'
 import AudienceCTA from './AudienceCTA'
 import PricingTiers from './PricingTiers'
 import Footer from '@/components/landing/Footer'
+import { paymentsEnabledFor, type PlanAudience } from '@/lib/billing/plans'
+
+const BILLING_AUD: Record<string, PlanAudience> = {
+  gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
+}
 
 const DNAHelix = dynamic(() => import('@/components/landing/DNAHelix'), {
   ssr: false,
@@ -27,8 +32,10 @@ function Section({ children, className = '' }: { children: React.ReactNode; clas
 export default function AudienceLanding({ audience }: { audience: Audience }) {
   const accent = audience.accent
   const words = audience.heroTitle.split(' ')
+  const paid = paymentsEnabledFor(BILLING_AUD[audience.key])
+  const ctaLabel = paid ? 'Get Started' : audience.ctaLabel
 
-  const scrollToStart = () => document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' })
+  const scrollToStart = () => document.getElementById(paid ? 'pricing' : 'get-started')?.scrollIntoView({ behavior: 'smooth' })
 
   return (
     <main className="bg-black">
@@ -78,7 +85,7 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
             className="px-8 py-4 rounded-full font-semibold text-black text-base"
             style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)`, boxShadow: `0 0 36px ${accent}55` }}
           >
-            {audience.ctaLabel} →
+            {ctaLabel} →
           </motion.button>
         </div>
       </section>

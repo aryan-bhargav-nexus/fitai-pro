@@ -3,8 +3,13 @@
 import { motion, useInView } from 'framer-motion'
 import { useRef } from 'react'
 import type { Audience } from '@/lib/audiences'
+import { plansForAudience, paymentsEnabledFor, type PlanAudience } from '@/lib/billing/plans'
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
+
+const BILLING_AUD: Record<string, PlanAudience> = {
+  gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
+}
 
 export default function PricingTiers({ audience }: { audience: Audience }) {
   const ref = useRef(null)
@@ -12,12 +17,21 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
   const accent = audience.accent
   const plans = audience.plans
 
-  // Payments are off for now — every plan CTA sends people to the waitlist form.
+  const billingAud = BILLING_AUD[audience.key]
+  const paid = paymentsEnabledFor(billingAud)
+  const billingPlans = plansForAudience(billingAud)
+
+  // Individuals (paid) → tiered signup; everyone else → waitlist form.
+  const checkoutHref = (price: number) => {
+    const bp = billingPlans.find(b => b.priceInr === price)
+    return `/signup?tier=${bp?.key || 'individual_solo'}`
+  }
   const goToWaitlist = () => document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' })
 
+  const hasPerPlanFeatures = plans.some(p => p.features && p.features.length)
   const includes = audience.key === 'individuals'
-    ? ['AI workout & nutrition plan', 'InBody-driven personalisation', 'Goal feasibility check', '24/7 AI trainer chat']
-    : ['AI workout & nutrition plans', 'InBody analysis & progress tracking', 'Owner dashboard & auto reports', '24/7 AI trainer for everyone']
+    ? ['AI workout & nutrition plan', 'InBody-driven personalisation', 'Goal feasibility check', '24/7 AI coach chat']
+    : ['AI workout & nutrition plans', 'InBody analysis & progress tracking', 'Owner dashboard & auto reports', '24/7 AI coach for everyone']
 
   const grid =
     plans.length === 1
@@ -39,7 +53,7 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
           <h2 className="font-syne font-black text-3xl md:text-5xl text-white mb-3">Simple, transparent pricing</h2>
           <p className="text-white/50 max-w-xl mx-auto">
             {audience.key === 'individuals'
-              ? 'One plan. Everything included. Cancel anytime.'
+              ? 'Pick the plan that matches how serious you are. Cancel anytime.'
               : 'Pick the tier that fits your size today — upgrade the moment you outgrow it.'}
           </p>
         </motion.div>
@@ -74,37 +88,65 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
               </div>
               {plan.note && <p className="text-white/40 text-sm mt-2 leading-relaxed">{plan.note}</p>}
 
-              <button
-                onClick={goToWaitlist}
-                className="w-full mt-6 py-3 rounded-xl font-semibold text-sm transition-all text-center"
-                style={
-                  plan.highlight
-                    ? { background: `linear-gradient(135deg, ${accent}, #22D3EE)`, color: '#000' }
-                    : { background: 'transparent', color: '#fff', border: '1px solid #2a2a2a' }
-                }
-              >
-                Join Waitlist
-              </button>
+              {plan.features && plan.features.length > 0 && (
+                <ul className="mt-5 space-y-2 flex-1">
+                  {plan.features.map((f, fi) => (
+                    <li key={fi} className="flex items-start gap-2 text-white/70 text-sm">
+                      <span style={{ color: accent }} className="mt-0.5">✓</span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {paid ? (
+                <a
+                  href={checkoutHref(plan.price)}
+                  className="w-full mt-6 py-3 rounded-xl font-semibold text-sm transition-all text-center"
+                  style={
+                    plan.highlight
+                      ? { background: `linear-gradient(135deg, ${accent}, #22D3EE)`, color: '#000' }
+                      : { background: 'transparent', color: '#fff', border: '1px solid #2a2a2a' }
+                  }
+                >
+                  Get {plan.title} →
+                </a>
+              ) : (
+                <button
+                  onClick={goToWaitlist}
+                  className="w-full mt-6 py-3 rounded-xl font-semibold text-sm transition-all text-center"
+                  style={
+                    plan.highlight
+                      ? { background: `linear-gradient(135deg, ${accent}, #22D3EE)`, color: '#000' }
+                      : { background: 'transparent', color: '#fff', border: '1px solid #2a2a2a' }
+                  }
+                >
+                  Join Waitlist
+                </button>
+              )}
             </motion.div>
           ))}
         </div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={inView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          className="mt-12 text-center"
-        >
-          <div className="text-xs font-bold uppercase tracking-widest mb-4 text-white/40">Every plan includes</div>
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-            {includes.map((f, i) => (
-              <span key={i} className="text-white/60 text-sm flex items-center gap-2">
-                <span style={{ color: accent }}>✓</span> {f}
-              </span>
-            ))}
-          </div>
-          <p className="text-white/25 text-xs mt-6">Prices in ₹ per month, exclusive of taxes.</p>
-        </motion.div>
+        {!hasPerPlanFeatures && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={inView ? { opacity: 1 } : {}}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="mt-12 text-center"
+          >
+            <div className="text-xs font-bold uppercase tracking-widest mb-4 text-white/40">Every plan includes</div>
+            <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+              {includes.map((f, i) => (
+                <span key={i} className="text-white/60 text-sm flex items-center gap-2">
+                  <span style={{ color: accent }}>✓</span> {f}
+                </span>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        <p className="text-white/25 text-xs mt-10 text-center">Prices in ₹ per month, exclusive of taxes.</p>
       </div>
     </section>
   )

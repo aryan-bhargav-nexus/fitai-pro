@@ -6,7 +6,7 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
-import { plansForAudience, type PlanAudience, PAYMENTS_ENABLED } from '@/lib/billing/plans'
+import { plansForAudience, type PlanAudience, paymentsEnabledFor } from '@/lib/billing/plans'
 
 function loadRazorpay(): Promise<boolean> {
   return new Promise(resolve => {
@@ -45,9 +45,9 @@ function GetStartedInner() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // Payments are off for now — owner checkout redirects to the waitlist.
+  // Owner audiences aren't on paid checkout yet — send them to the waitlist.
   useEffect(() => {
-    if (!PAYMENTS_ENABLED) router.replace(`/${audience === 'gym' ? 'gyms' : audience === 'academy' ? 'academies' : 'trainers'}`)
+    if (!paymentsEnabledFor(audience)) router.replace(`/${audience === 'gym' ? 'gyms' : audience === 'academy' ? 'academies' : 'trainers'}`)
   }, [router, audience])
 
   const focus = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = `${meta.accent}88`)
@@ -102,7 +102,7 @@ function GetStartedInner() {
     rzp.open()
   }
 
-  if (!PAYMENTS_ENABLED) return <div className="min-h-screen bg-black" />
+  if (!paymentsEnabledFor(audience)) return <div className="min-h-screen bg-black" />
 
   return (
     <div className="min-h-screen" style={{ background: '#000' }}>

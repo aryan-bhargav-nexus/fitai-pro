@@ -206,6 +206,12 @@ Include only the days they are available. Make exercises appropriate for their e
 SPORT: If a sport is specified (not "none specified"), bias the plan toward that sport's demands — e.g. basketball → explosive plyometrics, vertical-jump and agility work; running / marathon → progressive endurance, tempo and interval runs; MMA / boxing → power, conditioning and core; tennis / badminton → lateral speed and rotational power; weightlifting / strength → heavy compound progression. Respect target_goal and goal_timeframe when planning progression.
 ATHLETE (academy): If a position/discipline is specified, bias drills to that role's demands. If a competition_date is specified, periodise the block to peak for that date (build → intensify → taper).`
 
+  const tierRule = `PLAN DEPTH — the member's plan_tier is "${(profile as { plan_tier?: string }).plan_tier || 'standard'}":
+- "elite": deliver the most comprehensive programme — richer per-exercise coaching cues, a mobility/recovery note in each day's "notes", detailed progression, and use the upper end of their available days.
+- "pro": deliver an enhanced, more detailed plan with fuller cues and clear progression.
+- "starter" or "standard": deliver a clear, effective, well-structured plan.
+Never exceed the member's days_available or available equipment.`
+
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
@@ -216,6 +222,8 @@ Trainer Assessment Summary:
 ${assessment.substring(0, 500)}
 
 ${equipmentSportRule}
+
+${tierRule}
 
 Generate the workout plan JSON now:`
 
@@ -272,6 +280,12 @@ Base calories on their BMR and goal. Be specific and practical.`
 
   const allergenRule = `ALLERGENS — CRITICAL SAFETY: The member's "allergens" field lists foods they must strictly avoid. Never include any food, ingredient, meal, or supplement that contains or may contain these allergens (watch hidden sources too). Explicitly list each flagged allergen inside "foods_to_avoid". If allergens is "none reported", disregard this rule.`
 
+  const tierRule = `PLAN DEPTH — the member's plan_tier is "${(profile as { plan_tier?: string }).plan_tier || 'standard'}":
+- "elite": most detailed — 5–6 meals, specific evidence-based supplement guidance, a recovery/hydration focus, and practical micronutrient tips in "notes".
+- "pro": enhanced — 4–5 meals with useful supplement suggestions and clear guidance.
+- "starter" or "standard": a clear, practical plan with 3–4 meals.
+Always keep everything compliant with the dietary preference and allergens.`
+
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
@@ -281,6 +295,8 @@ ${JSON.stringify(inbody, null, 2)}
 ${dietRule}
 
 ${allergenRule}
+
+${tierRule}
 
 Generate the nutrition plan JSON now:`
 

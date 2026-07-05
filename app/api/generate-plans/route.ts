@@ -98,6 +98,12 @@ export async function POST(req: NextRequest) {
       ...(Array.isArray(profile.allergens) ? profile.allergens : []),
       ...(profile.other_allergens ? [profile.other_allergens] : []),
     ]
+    // Map the paid tier to a plan-depth level the AI can act on.
+    const tierLevel =
+      profile.plan_tier === 'individual_elite' ? 'elite'
+      : profile.plan_tier === 'individual_pro' ? 'pro'
+      : profile.plan_tier === 'individual_solo' ? 'starter'
+      : 'standard'
     const profileForAI = {
       name: profile.name,
       age: profile.age,
@@ -115,6 +121,7 @@ export async function POST(req: NextRequest) {
           : 'standard gym assumed',
       allergens: allergensCombined.length ? allergensCombined : 'none reported',
       audience: profile.audience || 'gym',
+      plan_tier: tierLevel,
       position: profile.position || 'not specified',
       team: profile.team_name || 'not specified',
       competition_date: profile.competition_date || 'not specified',

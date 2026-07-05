@@ -16,7 +16,7 @@ export interface Audience {
   features: { icon: string; title: string; desc: string }[]
   steps: { title: string; desc: string }[]
   pricing: { headline: string; detail: string }
-  plans: { title: string; price: number; note?: string; highlight?: boolean }[]
+  plans: { title: string; price: number; note?: string; highlight?: boolean; features?: string[] }[]
 }
 
 export const audiences: Record<AudienceKey, Audience> = {
@@ -183,7 +183,18 @@ export const audiences: Record<AudienceKey, Audience> = {
       detail: 'Book a demo to see it in action — or start free and build your first plan right now.',
     },
     plans: [
-      { title: 'Individual', price: 249, note: 'Everything you need, for one person.', highlight: true },
+      {
+        title: 'Starter', price: 249, note: 'Your AI coach, one solid plan at a time.',
+        features: ['AI workout & nutrition plan', 'InBody-driven personalisation', 'Goal feasibility check', '24/7 AI coach chat'],
+      },
+      {
+        title: 'Pro', price: 499, highlight: true, note: 'Deeper plans that keep up with you.',
+        features: ['Everything in Starter', 'More detailed, priority plans', 'Unlimited progress re-scans', '5-day training splits'],
+      },
+      {
+        title: 'Elite', price: 999, note: 'The most comprehensive coaching.',
+        features: ['Everything in Pro', 'Most in-depth 6-day programmes', 'Supplement & recovery guidance', 'Adaptive weekly adjustments'],
+      },
     ],
   },
 }

@@ -1,13 +1,13 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
-import { PAYMENTS_ENABLED } from '@/lib/billing/plans'
+import { getPlan, paymentsEnabledFor } from '@/lib/billing/plans'
 
 // Loads Razorpay Checkout once, on demand.
 function loadRazorpay(): Promise<boolean> {
@@ -21,16 +21,23 @@ function loadRazorpay(): Promise<boolean> {
   })
 }
 
-export default function SignupPage() {
+const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
+
+function SignupInner() {
   const router = useRouter()
+  const params = useSearchParams()
+
+  const tierParam = params.get('tier')
+  const plan = (tierParam && getPlan(tierParam)?.audience === 'individual' ? getPlan(tierParam) : getPlan('individual_solo'))!
+  const tier = plan.key
+
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // Payments are off for now — self-serve signup redirects to the waitlist.
   useEffect(() => {
-    if (!PAYMENTS_ENABLED) router.replace('/individuals')
+    if (!paymentsEnabledFor('individual')) router.replace('/individuals')
   }, [router])
 
   const focus = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')
@@ -71,7 +78,6 @@ export default function SignupPage() {
     }
   }
 
-  // After the account exists, open Razorpay Checkout for the ₹249 plan.
   const startCheckout = async () => {
     const ok = await loadRazorpay()
     if (!ok) {
@@ -82,7 +88,7 @@ export default function SignupPage() {
     const res = await fetch('/api/razorpay/create-subscription', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ planKey: 'individual_solo' }),
+      body: JSON.stringify({ planKey: tier }),
     })
     const sub = await res.json()
     if (!res.ok || !sub.subscriptionId) {
@@ -94,7 +100,7 @@ export default function SignupPage() {
       key: sub.keyId,
       subscription_id: sub.subscriptionId,
       name: 'Vytal',
-      description: `${sub.planLabel} — ₹249/month`,
+      description: `Vytal ${plan.label} — ${inr(plan.priceInr)}/month`,
       prefill: { name, email },
       theme: { color: '#3B82F6' },
       handler: () => {
@@ -111,7 +117,7 @@ export default function SignupPage() {
     rzp.open()
   }
 
-  if (!PAYMENTS_ENABLED) return <div className="min-h-screen bg-black" />
+  if (!paymentsEnabledFor('individual')) return <div className="min-h-screen bg-black" />
 
   return (
     <div className="min-h-screen flex" style={{ background: '#000' }}>
@@ -122,9 +128,9 @@ export default function SignupPage() {
         />
         <div className="relative z-10 text-center px-12">
           <div
-            className="font-syne font-black text-4xl mb-4"
+            className="font-syne font-black text-5xl mb-4"
             style={{
-              background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+              background: 'linear-gradient(135deg, #93C5FD, #22D3EE)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}
@@ -148,7 +154,7 @@ export default function SignupPage() {
             <div
               className="font-syne font-black text-3xl mb-2"
               style={{
-                background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                background: 'linear-gradient(135deg, #93C5FD, #22D3EE)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -157,51 +163,31 @@ export default function SignupPage() {
             </div>
           </div>
 
+          <div className="mb-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
+            style={{ background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.35)', color: '#60A5FA' }}>
+            {plan.label} plan · {inr(plan.priceInr)}/mo
+          </div>
           <h1 className="font-syne font-black text-3xl text-white mb-2">Start your plan</h1>
-          <p className="text-white/40 mb-10">₹249/month · your own AI coach · cancel anytime.</p>
+          <p className="text-white/40 mb-8">Create your account, then complete payment. Cancel anytime.</p>
 
           <form onSubmit={handleSignup} className="space-y-5">
             <div>
               <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Name</label>
-              <input
-                type="text"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                required
-                placeholder="Your name"
+              <input type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="Your name"
                 className="w-full px-4 py-3.5 rounded-xl text-white text-sm transition-all duration-200"
-                style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                onFocus={focus}
-                onBlur={blur}
-              />
+                style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={focus} onBlur={blur} />
             </div>
             <div>
               <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                placeholder="you@email.com"
+              <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@email.com"
                 className="w-full px-4 py-3.5 rounded-xl text-white text-sm transition-all duration-200"
-                style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                onFocus={focus}
-                onBlur={blur}
-              />
+                style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={focus} onBlur={blur} />
             </div>
             <div>
               <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                placeholder="At least 8 characters"
+              <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="At least 8 characters"
                 className="w-full px-4 py-3.5 rounded-xl text-white text-sm transition-all duration-200"
-                style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                onFocus={focus}
-                onBlur={blur}
-              />
+                style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={focus} onBlur={blur} />
             </div>
 
             <button
@@ -212,10 +198,8 @@ export default function SignupPage() {
                 background: loading ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
                 boxShadow: loading ? 'none' : '0 0 30px rgba(59,130,246,0.3)',
               }}
-              onMouseEnter={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 50px rgba(59,130,246,0.6)' }}
-              onMouseLeave={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 30px rgba(59,130,246,0.3)' }}
             >
-              {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : ('Continue to payment →')}
+              {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Continue to payment — ${inr(plan.priceInr)}/mo →`)}
             </button>
           </form>
 
@@ -226,5 +210,13 @@ export default function SignupPage() {
         </motion.div>
       </div>
     </div>
+  )
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-black" />}>
+      <SignupInner />
+    </Suspense>
   )
 }

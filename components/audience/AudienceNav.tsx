@@ -3,13 +3,20 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { audienceList, type AudienceKey } from '@/lib/audiences'
+import { paymentsEnabledFor, type PlanAudience } from '@/lib/billing/plans'
+
+const BILLING_AUD: Record<string, PlanAudience> = {
+  gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
+}
 
 export default function AudienceNav({ active }: { active?: AudienceKey }) {
   const current = audienceList.find(a => a.key === active)
   const accent = current?.accent || '#3B82F6'
+  const paid = current ? paymentsEnabledFor(BILLING_AUD[current.key]) : false
+  const ctaLabel = paid ? 'Get Started' : (current?.ctaLabel || 'Join Waitlist')
 
   const scrollToStart = () => {
-    document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' })
+    document.getElementById(paid ? 'pricing' : 'get-started')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   return (
@@ -61,7 +68,7 @@ export default function AudienceNav({ active }: { active?: AudienceKey }) {
             className="px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-black transition-all duration-200"
             style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)` }}
           >
-            {current?.ctaLabel || 'Get Started'}
+            {ctaLabel}
           </button>
         </div>
       </div>

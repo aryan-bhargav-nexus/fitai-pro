@@ -4,9 +4,14 @@
 
 export type PlanAudience = 'individual' | 'trainer' | 'academy' | 'gym'
 
-// Master switch. When false, all self-serve Razorpay checkout is turned off and
-// the public site runs on a waitlist instead. Flip to true to re-enable payments.
-export const PAYMENTS_ENABLED = false
+// Master switch for self-serve Razorpay checkout.
+export const PAYMENTS_ENABLED = true
+
+// Which audiences can pay online right now. Others stay on the waitlist.
+export const PAID_AUDIENCES: PlanAudience[] = ['individual']
+
+export const paymentsEnabledFor = (audience: PlanAudience): boolean =>
+  PAYMENTS_ENABLED && PAID_AUDIENCES.includes(audience)
 
 export interface BillingPlan {
   key: string            // internal id, e.g. 'gym_100'
@@ -38,8 +43,10 @@ const plan = (
 })
 
 export const BILLING_PLANS: BillingPlan[] = [
-  // Individual (self-serve, online)
-  plan('individual_solo', 'individual', 'Individual', 249, 1, true),
+  // Individual (self-serve, online) — three tiers, differentiated by plan depth.
+  plan('individual_solo', 'individual', 'Starter', 249, 1, false),
+  plan('individual_pro', 'individual', 'Pro', 499, 1, true),
+  plan('individual_elite', 'individual', 'Elite', 999, 1, false),
 
   // Private trainer
   plan('trainer_5', 'trainer', 'Up to 5 clients', 1299, 5),
