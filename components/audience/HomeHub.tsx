@@ -1,11 +1,16 @@
 'use client'
 
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import { audienceList } from '@/lib/audiences'
 import HomeJourney from './HomeJourney'
-import InteractiveGlobe from './InteractiveGlobe'
 import Footer from '@/components/landing/Footer'
+
+const DNAHelix = dynamic(() => import('@/components/landing/DNAHelix'), {
+  ssr: false,
+  loading: () => <div className="absolute inset-0 bg-black" />,
+})
 
 const taglines: Record<string, string> = {
   gyms: 'Onboard every member in 30 seconds.',
@@ -26,13 +31,11 @@ export default function HomeHub() {
       </nav>
 
       <section className="relative w-full min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 py-28">
-        <InteractiveGlobe />
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(59,130,246,0.08) 0%, transparent 70%)' }} />
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 100%)' }} />
+        <DNAHelix />
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(59,130,246,0.08) 0%, transparent 70%)' }} />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 100%)' }} />
 
-        <div className="absolute top-24 right-6 text-white/25 text-[11px] hidden md:flex items-center gap-1.5 pointer-events-none select-none">✦ drag to spin</div>
-
-        <div className="relative z-10 w-full max-w-5xl mx-auto text-center pointer-events-none">
+        <div className="relative z-10 w-full max-w-5xl mx-auto text-center">
           <motion.div
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}
             className="mb-5 inline-block px-4 py-2 rounded-full text-sm font-medium"
@@ -64,7 +67,7 @@ export default function HomeHub() {
               >
                 <Link
                   href={a.path}
-                  className="group block text-left rounded-2xl p-6 h-full transition-all duration-300 pointer-events-auto"
+                  className="group block text-left rounded-2xl p-6 h-full transition-all duration-300"
                   style={{ background: 'rgba(13,13,13,0.8)', border: '1px solid #1a1a1a' }}
                 >
                   <div className="flex items-center justify-between mb-3">

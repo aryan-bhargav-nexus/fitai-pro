@@ -1,53 +1,8 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { motion, useInView } from 'framer-motion'
-
-// A card that tilts in 3D toward the cursor.
-function TiltCard({ children, className, style, glow }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; glow?: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [t, setT] = useState({ rx: 0, ry: 0 })
-  const onMove = (e: React.MouseEvent) => {
-    const el = ref.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const px = (e.clientX - r.left) / r.width - 0.5
-    const py = (e.clientY - r.top) / r.height - 0.5
-    setT({ rx: -py * 9, ry: px * 9 })
-  }
-  return (
-    <div
-      ref={ref}
-      onMouseMove={onMove}
-      onMouseLeave={() => setT({ rx: 0, ry: 0 })}
-      className={className}
-      style={{
-        transform: `perspective(900px) rotateX(${t.rx}deg) rotateY(${t.ry}deg)`,
-        transition: 'transform 0.15s ease-out',
-        boxShadow: glow ? `0 0 40px ${glow}` : undefined,
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  )
-}
-
-const steps = [
-  { n: '01', icon: '📷', title: 'Scan your body', desc: 'Upload one InBody scan. Vytal instantly reads every metric — body fat, muscle mass, BMR, visceral fat and more.', accent: '#3B82F6' },
-  { n: '02', icon: '🧠', title: 'AI builds your entire plan', desc: 'In about 30 seconds you get a personalised workout plan, allergen-safe nutrition, and an honest fitness assessment — from your real numbers.', accent: '#22D3EE' },
-  { n: '03', icon: '💬', title: 'Train with a 24/7 coach', desc: 'Follow your plan and ask your AI coach anything, anytime. Re-scan to track progress and let it adapt with you.', accent: '#60A5FA' },
-]
-
-const features = [
-  { icon: '⚡', title: 'Plans in 30 seconds', desc: 'No forms, no waiting. One scan turns into a full plan.' },
-  { icon: '📊', title: 'Built on your real body', desc: 'Every plan starts from your actual InBody metrics, not guesswork.' },
-  { icon: '🥗', title: 'Allergen-safe nutrition', desc: 'Meals that respect your diet and every allergy you flag.' },
-  { icon: '🎯', title: 'Honest goal checks', desc: 'It tells you if a goal and timeline are realistic — before you get hurt.' },
-  { icon: '💬', title: '24/7 AI coach', desc: 'Ask about form, swaps or motivation, any time of day.' },
-  { icon: '📈', title: 'Progress tracking', desc: 'Re-scan over time and watch your numbers move.' },
-]
+import { motion, AnimatePresence, useInView } from 'framer-motion'
 
 function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   const ref = useRef(null)
@@ -55,15 +10,176 @@ function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: nu
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 40, rotateX: -12 }}
-      animate={inView ? { opacity: 1, y: 0, rotateX: 0 } : {}}
+      initial={{ opacity: 0, y: 40 }}
+      animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.6, delay }}
-      style={{ transformPerspective: 1000 }}
     >
       {children}
     </motion.div>
   )
 }
+
+/* ---------- Product-preview mockups for each step ---------- */
+
+function ScanVisual() {
+  const rows = [
+    { label: 'Body Fat', value: '18.2%' },
+    { label: 'Skeletal Muscle', value: '34.5 kg' },
+    { label: 'BMR', value: '1,720 kcal' },
+    { label: 'InBody Score', value: '79' },
+  ]
+  return (
+    <div className="w-full max-w-sm mx-auto rounded-2xl p-6 relative overflow-hidden" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+      <motion.div
+        className="absolute left-0 right-0 h-16 pointer-events-none"
+        style={{ background: 'linear-gradient(to bottom, transparent, rgba(59,130,246,0.18), transparent)' }}
+        animate={{ top: ['-10%', '110%'] }}
+        transition={{ duration: 2.4, repeat: Infinity, ease: 'linear' }}
+      />
+      <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#3B82F6' }}>InBody Report</div>
+      <div className="space-y-3 relative z-10">
+        {rows.map((r, i) => (
+          <div key={i} className="flex items-center justify-between">
+            <span className="text-white/50 text-sm">{r.label}</span>
+            <span className="font-mono font-bold text-white">{r.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function PlanVisual() {
+  const cards = [
+    { icon: '🏋️', title: 'Workout Plan', sub: '4-day split · progressive overload' },
+    { icon: '🥗', title: 'Nutrition Plan', sub: '2,650 kcal · allergen-safe' },
+    { icon: '📋', title: 'Assessment', sub: 'Goal feasibility: realistic ✓' },
+  ]
+  return (
+    <div className="w-full max-w-sm mx-auto space-y-3">
+      {cards.map((c, i) => (
+        <motion.div
+          key={i}
+          initial={{ opacity: 0, x: 30 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.15 + i * 0.15, duration: 0.4 }}
+          className="rounded-2xl p-4 flex items-center gap-4"
+          style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}
+        >
+          <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl" style={{ background: 'rgba(34,211,238,0.12)', border: '1px solid rgba(34,211,238,0.3)' }}>{c.icon}</div>
+          <div>
+            <div className="text-white font-semibold text-sm">{c.title}</div>
+            <div className="text-white/40 text-xs">{c.sub}</div>
+          </div>
+          <span className="ml-auto text-[#22D3EE]">✓</span>
+        </motion.div>
+      ))}
+    </div>
+  )
+}
+
+function CoachVisual() {
+  return (
+    <div className="w-full max-w-sm mx-auto rounded-2xl p-5 space-y-3" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="ml-auto max-w-[80%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+        How do I fix my squat depth?
+      </motion.div>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="max-w-[85%] rounded-2xl rounded-bl-md px-4 py-2.5 text-sm text-white/70" style={{ background: '#151515', border: '1px solid #1f1f1f' }}>
+        Add box squats to a target you can hit with a flat back, then lower it 2cm each week. I&apos;ve slotted them into your Monday session. 💪
+      </motion.div>
+    </div>
+  )
+}
+
+const STEPS = [
+  { n: '01', title: 'Scan your body', desc: 'Upload one InBody scan. Vytal instantly reads every metric — body fat, muscle, BMR and more.', accent: '#3B82F6', Visual: ScanVisual },
+  { n: '02', title: 'AI builds your entire plan', desc: 'In ~30 seconds you get a personalised workout, allergen-safe nutrition and an honest assessment — from your real numbers.', accent: '#22D3EE', Visual: PlanVisual },
+  { n: '03', title: 'Train with a 24/7 coach', desc: 'Follow your plan and ask your AI coach anything, anytime. Re-scan to track progress and adapt.', accent: '#60A5FA', Visual: CoachVisual },
+]
+
+function InteractiveWalkthrough() {
+  const [active, setActive] = useState(0)
+
+  // Auto-advance; resets whenever `active` changes (including manual clicks).
+  useEffect(() => {
+    const id = setTimeout(() => setActive(a => (a + 1) % STEPS.length), 5000)
+    return () => clearTimeout(id)
+  }, [active])
+
+  const step = STEPS[active]
+  const ActiveVisual = step.Visual
+
+  return (
+    <div className="grid lg:grid-cols-2 gap-10 items-center">
+      {/* Step selector */}
+      <div className="space-y-3">
+        {STEPS.map((s, i) => {
+          const on = i === active
+          return (
+            <button
+              key={s.n}
+              onClick={() => setActive(i)}
+              className="w-full text-left rounded-2xl p-5 transition-all duration-300 flex items-start gap-4"
+              style={{
+                background: on ? `${s.accent}12` : '#0d0d0d',
+                border: `1px solid ${on ? `${s.accent}88` : '#1a1a1a'}`,
+              }}
+            >
+              <span className="font-syne font-black text-2xl shrink-0" style={{ color: on ? s.accent : 'rgba(255,255,255,0.2)' }}>{s.n}</span>
+              <div>
+                <div className="font-syne font-bold text-lg text-white">{s.title}</div>
+                <AnimatePresence initial={false}>
+                  {on && (
+                    <motion.p
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="text-white/50 text-sm leading-relaxed mt-1 overflow-hidden"
+                    >
+                      {s.desc}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+                {/* progress bar under active step */}
+                {on && (
+                  <div className="mt-3 h-0.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                    <motion.div key={active} initial={{ width: '0%' }} animate={{ width: '100%' }} transition={{ duration: 5, ease: 'linear' }} style={{ height: '100%', background: s.accent }} />
+                  </div>
+                )}
+              </div>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* 3D stage */}
+      <div style={{ perspective: 1200 }} className="min-h-[280px] flex items-center justify-center">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={active}
+            initial={{ opacity: 0, rotateY: 35, y: 20 }}
+            animate={{ opacity: 1, rotateY: 0, y: 0 }}
+            exit={{ opacity: 0, rotateY: -35, y: -20 }}
+            transition={{ duration: 0.5, ease: 'easeOut' }}
+            className="w-full"
+            style={{ transformStyle: 'preserve-3d' }}
+          >
+            <ActiveVisual />
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  )
+}
+
+const features = [
+  { icon: '⚡', title: 'Plans in 30 seconds', desc: 'One scan turns into a full plan — no forms, no waiting.' },
+  { icon: '📊', title: 'Built on your real body', desc: 'Every plan starts from your actual InBody metrics.' },
+  { icon: '🥗', title: 'Allergen-safe nutrition', desc: 'Meals that respect your diet and every allergy you flag.' },
+  { icon: '🎯', title: 'Honest goal checks', desc: 'It tells you if a goal and timeline are realistic.' },
+  { icon: '💬', title: '24/7 AI coach', desc: 'Ask about form, swaps or motivation, any time.' },
+  { icon: '📈', title: 'Progress tracking', desc: 'Re-scan over time and watch your numbers move.' },
+]
 
 export default function HomeJourney() {
   return (
@@ -83,45 +199,19 @@ export default function HomeJourney() {
         </div>
       </section>
 
-      {/* HOW IT WORKS — 3D journey */}
+      {/* INTERACTIVE WALKTHROUGH */}
       <section className="py-24 px-4">
         <div className="max-w-6xl mx-auto">
           <Reveal>
-            <div className="text-center mb-16">
+            <div className="text-center mb-14">
               <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>How it works</div>
-              <h2 className="font-syne font-black text-3xl md:text-5xl text-white">From scan to plan in three steps</h2>
+              <h2 className="font-syne font-black text-3xl md:text-5xl text-white">See it work, step by step</h2>
+              <p className="text-white/40 mt-3 text-sm">Tap a step to explore — or watch it play through.</p>
             </div>
           </Reveal>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {steps.map((s, i) => (
-              <Reveal key={s.n} delay={i * 0.12}>
-                <TiltCard
-                  className="rounded-3xl p-8 h-full relative overflow-hidden"
-                  style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}
-                  glow={`${s.accent}22`}
-                >
-                  <div
-                    className="absolute -top-10 -right-8 w-40 h-40 rounded-full pointer-events-none"
-                    style={{ background: `radial-gradient(circle, ${s.accent}22 0%, transparent 70%)` }}
-                  />
-                  <div className="relative z-10">
-                    <div className="flex items-center justify-between mb-6">
-                      <div
-                        className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl"
-                        style={{ background: `${s.accent}18`, border: `1px solid ${s.accent}55` }}
-                      >
-                        {s.icon}
-                      </div>
-                      <span className="font-syne font-black text-4xl" style={{ color: `${s.accent}44` }}>{s.n}</span>
-                    </div>
-                    <h3 className="font-syne font-bold text-xl text-white mb-2">{s.title}</h3>
-                    <p className="text-white/50 text-sm leading-relaxed">{s.desc}</p>
-                  </div>
-                </TiltCard>
-              </Reveal>
-            ))}
-          </div>
+          <Reveal delay={0.1}>
+            <InteractiveWalkthrough />
+          </Reveal>
         </div>
       </section>
 
@@ -134,15 +224,14 @@ export default function HomeJourney() {
               <h2 className="font-syne font-black text-3xl md:text-5xl text-white">Everything, tailored to your body</h2>
             </div>
           </Reveal>
-
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {features.map((f, i) => (
               <Reveal key={i} delay={(i % 3) * 0.08}>
-                <TiltCard className="rounded-2xl p-6 h-full" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+                <div className="rounded-2xl p-6 h-full transition-colors duration-300 hover:border-white/20" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
                   <div className="text-2xl mb-3">{f.icon}</div>
                   <div className="font-syne font-bold text-white mb-1">{f.title}</div>
                   <p className="text-white/50 text-sm leading-relaxed">{f.desc}</p>
-                </TiltCard>
+                </div>
               </Reveal>
             ))}
           </div>
@@ -152,10 +241,7 @@ export default function HomeJourney() {
       {/* CLOSING CTA */}
       <section className="py-28 px-4">
         <Reveal>
-          <div
-            className="max-w-3xl mx-auto text-center rounded-3xl p-12 relative overflow-hidden"
-            style={{ background: '#0b0b0b', border: '1px solid #1a1a1a' }}
-          >
+          <div className="max-w-3xl mx-auto text-center rounded-3xl p-12 relative overflow-hidden" style={{ background: '#0b0b0b', border: '1px solid #1a1a1a' }}>
             <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 70% 60% at 50% 0%, rgba(59,130,246,0.18) 0%, transparent 70%)' }} />
             <div className="relative z-10">
               <h2 className="font-syne font-black text-3xl md:text-5xl text-white mb-4">See your plan in 30 seconds</h2>
