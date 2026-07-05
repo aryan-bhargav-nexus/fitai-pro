@@ -110,6 +110,9 @@ export default function AdminClient({
   const [viewPlan, setViewPlan] = useState<PlanRow | null>(null)
   const [showFlaggedOnly, setShowFlaggedOnly] = useState(false)
   const [hideResolved, setHideResolved] = useState(true)
+  const [memberList, setMemberList] = useState(members)
+  const [removingId, setRemovingId] = useState<string | null>(null)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
   const flaggedCount = activity.filter(a => a.flagged).length
   const errors24h = errors.filter(e => Date.now() - new Date(e.created_at).getTime() < 86_400_000).length
@@ -118,6 +121,26 @@ export default function AdminClient({
   const signOut = async () => {
     await supabase.auth.signOut()
     router.push('/')
+  }
+
+  const deleteMember = async (m: Member) => {
+    setConfirmingId(null)
+    setRemovingId(m.id)
+    try {
+      const res = await fetch('/api/delete-member', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileId: m.id }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to remove member')
+      setMemberList(prev => prev.filter(x => x.id !== m.id))
+      toast.success(`${m.name} removed`)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to remove member')
+    } finally {
+      setRemovingId(null)
+    }
   }
 
   const createGym = async () => {
@@ -174,7 +197,7 @@ export default function AdminClient({
     toast.success('Marked resolved')
   }
 
-  const filteredMembers = members.filter(m =>
+  const filteredMembers = memberList.filter(m =>
     m.name?.toLowerCase().includes(search.toLowerCase()) ||
     m.email?.toLowerCase().includes(search.toLowerCase()) ||
     m.gyms?.name?.toLowerCase().includes(search.toLowerCase())
@@ -364,7 +387,7 @@ export default function AdminClient({
               <table className="w-full">
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
-                    {['Name', 'Email', 'Role', 'Gym', 'Status', 'Joined'].map((h, i) => (
+                    {['Name', 'Email', 'Role', 'Gym', 'Status', 'Joined', 'Actions'].map((h, i) => (
                       <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
                     ))}
                   </tr>
@@ -393,6 +416,29 @@ export default function AdminClient({
                         </span>
                       </td>
                       <td className="px-6 py-4 text-white/30 text-sm">{new Date(m.created_at).toLocaleDateString()}</td>
+                      <td className="px-6 py-4">
+                        {m.role === 'member' ? (
+                          <button
+                            onClick={() => {
+                              if (removingId === m.id) return
+                              if (confirmingId === m.id) deleteMember(m)
+                              else { setConfirmingId(m.id); setTimeout(() => setConfirmingId(c => (c === m.id ? null : c)), 4000) }
+                            }}
+                            disabled={removingId === m.id}
+                            title="Remove member"
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200"
+                            style={{
+                              background: confirmingId === m.id ? '#f87171' : 'rgba(248,113,113,0.08)',
+                              border: '1px solid rgba(248,113,113,0.4)',
+                              color: confirmingId === m.id ? '#000' : '#f87171',
+                            }}
+                          >
+                            {removingId === m.id ? '…' : confirmingId === m.id ? 'Confirm?' : 'Remove'}
+                          </button>
+                        ) : (
+                          <span className="text-white/20 text-sm">—</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
