@@ -8,7 +8,7 @@ export type PlanAudience = 'individual' | 'trainer' | 'academy' | 'gym'
 export const PAYMENTS_ENABLED = true
 
 // Which audiences can pay online right now. Others stay on the waitlist.
-export const PAID_AUDIENCES: PlanAudience[] = ['individual']
+export const PAID_AUDIENCES: PlanAudience[] = ['individual', 'trainer']
 
 export const paymentsEnabledFor = (audience: PlanAudience): boolean =>
   PAYMENTS_ENABLED && PAID_AUDIENCES.includes(audience)
