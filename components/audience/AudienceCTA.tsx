@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import type { Audience } from '@/lib/audiences'
-import { paymentsEnabledFor, type PlanAudience } from '@/lib/billing/plans'
+import { paymentsEnabledFor, isDemoAudience, whatsappDemoHref, type PlanAudience } from '@/lib/billing/plans'
 
 const BILLING_AUD: Record<string, PlanAudience> = {
   gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
@@ -13,7 +13,9 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-80px' })
   const accent = audience.accent
-  const paid = paymentsEnabledFor(BILLING_AUD[audience.key])
+  const billingAud = BILLING_AUD[audience.key]
+  const paid = paymentsEnabledFor(billingAud)
+  const demo = isDemoAudience(billingAud)
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -76,6 +78,22 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
                   </a>
                 </div>
               )}
+            </>
+          ) : demo ? (
+            <>
+              <h2 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">See it on your gym floor</h2>
+              <p className="text-white/50 mb-8 max-w-lg mx-auto">
+                Book a live demo and watch Vytal turn a single InBody scan into a full member plan in under a minute.
+              </p>
+              <a
+                href={whatsappDemoHref()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold text-black text-base"
+                style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)`, boxShadow: `0 0 40px ${accent}55` }}
+              >
+                Book a Demo →
+              </a>
             </>
           ) : (
             <>

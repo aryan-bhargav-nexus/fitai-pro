@@ -13,6 +13,18 @@ export const PAID_AUDIENCES: PlanAudience[] = ['individual', 'trainer']
 export const paymentsEnabledFor = (audience: PlanAudience): boolean =>
   PAYMENTS_ENABLED && PAID_AUDIENCES.includes(audience)
 
+// Audiences that "Book a Demo" (WhatsApp) instead of joining a waitlist.
+export const DEMO_AUDIENCES: PlanAudience[] = ['gym']
+export const isDemoAudience = (audience: PlanAudience): boolean =>
+  DEMO_AUDIENCES.includes(audience)
+
+// WhatsApp deep-link for the "Book a Demo" CTA (number set via env).
+export const whatsappDemoHref = (): string => {
+  const num = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '918618285913'
+  const msg = encodeURIComponent("Hi Vytal, I'd like to book a demo for my gym.")
+  return `https://wa.me/${num}?text=${msg}`
+}
+
 export interface BillingPlan {
   key: string            // internal id, e.g. 'gym_100'
   audience: PlanAudience

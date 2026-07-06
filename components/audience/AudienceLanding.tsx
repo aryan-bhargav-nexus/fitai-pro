@@ -8,7 +8,7 @@ import AudienceNav from './AudienceNav'
 import AudienceCTA from './AudienceCTA'
 import PricingTiers from './PricingTiers'
 import Footer from '@/components/landing/Footer'
-import { paymentsEnabledFor, type PlanAudience } from '@/lib/billing/plans'
+import { paymentsEnabledFor, isDemoAudience, whatsappDemoHref, type PlanAudience } from '@/lib/billing/plans'
 
 const BILLING_AUD: Record<string, PlanAudience> = {
   gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
@@ -33,9 +33,13 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
   const accent = audience.accent
   const words = audience.heroTitle.split(' ')
   const paid = paymentsEnabledFor(BILLING_AUD[audience.key])
-  const ctaLabel = paid ? 'Get Started' : audience.ctaLabel
+  const demo = isDemoAudience(BILLING_AUD[audience.key])
+  const ctaLabel = paid ? 'Get Started' : demo ? 'Book a Demo' : audience.ctaLabel
 
-  const scrollToStart = () => document.getElementById(paid ? 'pricing' : 'get-started')?.scrollIntoView({ behavior: 'smooth' })
+  const scrollToStart = () => {
+    if (demo) { window.open(whatsappDemoHref(), '_blank', 'noopener'); return }
+    document.getElementById(paid ? 'pricing' : 'get-started')?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   return (
     <main className="bg-black">

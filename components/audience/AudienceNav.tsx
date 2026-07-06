@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { audienceList, type AudienceKey } from '@/lib/audiences'
-import { paymentsEnabledFor, type PlanAudience } from '@/lib/billing/plans'
+import { paymentsEnabledFor, isDemoAudience, whatsappDemoHref, type PlanAudience } from '@/lib/billing/plans'
 
 const BILLING_AUD: Record<string, PlanAudience> = {
   gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
@@ -12,10 +12,13 @@ const BILLING_AUD: Record<string, PlanAudience> = {
 export default function AudienceNav({ active }: { active?: AudienceKey }) {
   const current = audienceList.find(a => a.key === active)
   const accent = current?.accent || '#3B82F6'
-  const paid = current ? paymentsEnabledFor(BILLING_AUD[current.key]) : false
-  const ctaLabel = paid ? 'Get Started' : (current?.ctaLabel || 'Join Waitlist')
+  const billingAud = current ? BILLING_AUD[current.key] : undefined
+  const paid = billingAud ? paymentsEnabledFor(billingAud) : false
+  const demo = billingAud ? isDemoAudience(billingAud) : false
+  const ctaLabel = paid ? 'Get Started' : demo ? 'Book a Demo' : (current?.ctaLabel || 'Join Waitlist')
 
   const scrollToStart = () => {
+    if (demo) { window.open(whatsappDemoHref(), '_blank', 'noopener'); return }
     document.getElementById(paid ? 'pricing' : 'get-started')?.scrollIntoView({ behavior: 'smooth' })
   }
 

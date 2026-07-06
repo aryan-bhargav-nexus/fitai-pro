@@ -3,7 +3,7 @@
 import { motion, useInView } from 'framer-motion'
 import { useRef } from 'react'
 import type { Audience } from '@/lib/audiences'
-import { plansForAudience, paymentsEnabledFor, type PlanAudience } from '@/lib/billing/plans'
+import { plansForAudience, paymentsEnabledFor, isDemoAudience, whatsappDemoHref, type PlanAudience } from '@/lib/billing/plans'
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
 
@@ -19,6 +19,7 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
 
   const billingAud = BILLING_AUD[audience.key]
   const paid = paymentsEnabledFor(billingAud)
+  const demo = isDemoAudience(billingAud)
   const billingPlans = plansForAudience(billingAud)
 
   // Individuals → tiered /signup; org owners → /get-started with the right tier.
@@ -116,6 +117,20 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
                   }
                 >
                   Get {plan.title} →
+                </a>
+              ) : demo ? (
+                <a
+                  href={whatsappDemoHref()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full mt-6 py-3 rounded-xl font-semibold text-sm transition-all text-center"
+                  style={
+                    plan.highlight
+                      ? { background: `linear-gradient(135deg, ${accent}, #22D3EE)`, color: '#000' }
+                      : { background: 'transparent', color: '#fff', border: '1px solid #2a2a2a' }
+                  }
+                >
+                  Book a Demo →
                 </a>
               ) : (
                 <button
