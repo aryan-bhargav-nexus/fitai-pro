@@ -21,10 +21,11 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
   const paid = paymentsEnabledFor(billingAud)
   const billingPlans = plansForAudience(billingAud)
 
-  // Individuals (paid) → tiered signup; everyone else → waitlist form.
+  // Individuals → tiered /signup; org owners → /get-started with the right tier.
   const checkoutHref = (price: number) => {
     const bp = billingPlans.find(b => b.priceInr === price)
-    return `/signup?tier=${bp?.key || 'individual_solo'}`
+    if (billingAud === 'individual') return `/signup?tier=${bp?.key || 'individual_solo'}`
+    return `/get-started?audience=${billingAud}${bp ? `&tier=${bp.key}` : ''}`
   }
   const goToWaitlist = () => document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' })
 
