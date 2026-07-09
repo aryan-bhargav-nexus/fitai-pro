@@ -5,7 +5,7 @@ function getResend() {
   return new Resend(process.env.RESEND_API_KEY)
 }
 
-const FROM_EMAIL = 'Vytal <onboarding@resend.dev>'
+const FROM_EMAIL = 'Vytal <noreply@getvytal.in>'
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 const ADMIN_ALERT_EMAIL = process.env.ADMIN_ALERT_EMAIL || 'cpt.aryanbhargav@gmail.com'
 

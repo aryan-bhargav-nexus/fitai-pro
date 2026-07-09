@@ -6,6 +6,33 @@ import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import { BILLING_PLANS } from '@/lib/billing/plans'
+
+const PLAN_LABEL: Record<string, string> = Object.fromEntries(
+  BILLING_PLANS.map(p => [p.key, p.label])
+)
+
+// Classify how a member is enrolled: free preview/demo vs a paid subscription.
+function accessInfo(m: { plan_tier: string | null; subscription_status: string | null }) {
+  const tier = m.plan_tier || 'free'
+  const status = m.subscription_status || ''
+  if (tier === 'free' || tier === '') {
+    return { label: 'Free demo', tone: 'free' as const }
+  }
+  const planName = PLAN_LABEL[tier] || tier
+  if (status === 'active') return { label: `Paid · ${planName}`, tone: 'paid' as const }
+  if (status === 'past_due') return { label: `Past due · ${planName}`, tone: 'warn' as const }
+  if (status === 'cancelled') return { label: `Cancelled · ${planName}`, tone: 'warn' as const }
+  // Chose a paid tier but the webhook hasn't confirmed payment yet.
+  return { label: `Pending · ${planName}`, tone: 'pending' as const }
+}
+
+const accessStyle: Record<string, { bg: string; color: string; border: string }> = {
+  free: { bg: '#0a0a0a', color: 'rgba(255,255,255,0.45)', border: '#1a1a1a' },
+  paid: { bg: 'rgba(34,197,94,0.1)', color: '#4ade80', border: 'rgba(34,197,94,0.25)' },
+  pending: { bg: 'rgba(234,179,8,0.1)', color: '#eab308', border: 'rgba(234,179,8,0.25)' },
+  warn: { bg: 'rgba(249,115,22,0.1)', color: '#fb923c', border: 'rgba(249,115,22,0.25)' },
+}
 
 interface Gym {
   id: string
@@ -25,6 +52,8 @@ interface Member {
   gym_id: string | null
   onboarding_complete: boolean
   created_at: string
+  plan_tier: string | null
+  subscription_status: string | null
   gyms?: { name: string }
 }
 
@@ -103,6 +132,7 @@ export default function AdminClient({
   const [gymName, setGymName] = useState('')
   const [ownerName, setOwnerName] = useState('')
   const [ownerEmail, setOwnerEmail] = useState('')
+  const [ownerPassword, setOwnerPassword] = useState('')
   const [creating, setCreating] = useState(false)
   const [editingPrompt, setEditingPrompt] = useState<Prompt | null>(null)
   const [savingPrompt, setSavingPrompt] = useState(false)
@@ -119,25 +149,33 @@ export default function AdminClient({
   const unresolvedCount = errors.filter(e => !e.resolved).length
 
   const signOut = async () => {
-    await supabase.auth.signOut()
-    router.push('/')
+    // Full navigation through the server sign-out route so the auth cookies are
+    // actually cleared (a soft router.push left the session alive).
+    try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
+    window.location.href = '/auth/signout'
   }
 
   const deleteMember = async (m: Member) => {
     setConfirmingId(null)
     setRemovingId(m.id)
     try {
+      const { data: { session } } = await supabase.auth.getSession()
       const res = await fetch('/api/delete-member', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
         body: JSON.stringify({ profileId: m.id }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to remove member')
+      if (!res.ok) throw new Error(data.error || 'Failed to remove account')
       setMemberList(prev => prev.filter(x => x.id !== m.id))
-      toast.success(`${m.name} removed`)
+      toast.success(
+        m.role === 'gym_owner' ? `${m.name} and their gym removed` : `${m.name} removed`
+      )
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to remove member')
+      toast.error(err instanceof Error ? err.message : 'Failed to remove account')
     } finally {
       setRemovingId(null)
     }
@@ -145,21 +183,40 @@ export default function AdminClient({
 
   const createGym = async () => {
     if (!gymName.trim() || !ownerName.trim() || !ownerEmail.trim()) {
-      toast.error('All fields required')
+      toast.error('Name, owner and email are required')
+      return
+    }
+    if (ownerPassword.trim() && ownerPassword.trim().length < 6) {
+      toast.error('Password must be at least 6 characters')
       return
     }
     setCreating(true)
     try {
+      // Pass a fresh access token explicitly so the request authenticates even
+      // if the cookie session is momentarily stale.
+      const { data: { session } } = await supabase.auth.getSession()
       const res = await fetch('/api/create-gym', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gymName, ownerName, ownerEmail }),
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({
+          gymName,
+          ownerName,
+          ownerEmail,
+          password: ownerPassword.trim() || undefined,
+        }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed')
-      toast.success('Gym and owner account created!')
+      toast.success(
+        ownerPassword.trim()
+          ? 'Gym created — owner can log in with the password you set.'
+          : 'Gym created — a temporary password was emailed to the owner.'
+      )
       setShowCreateGym(false)
-      setGymName(''); setOwnerName(''); setOwnerEmail('')
+      setGymName(''); setOwnerName(''); setOwnerEmail(''); setOwnerPassword('')
       router.refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to create gym')
@@ -242,6 +299,13 @@ export default function AdminClient({
               Super Admin
             </span>
           </div>
+          <a
+            href="/onboard"
+            className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors"
+            style={{ border: '1px solid #1a1a1a' }}
+          >
+            My plan →
+          </a>
           <button
             onClick={signOut}
             className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors"
@@ -258,12 +322,13 @@ export default function AdminClient({
           <p className="text-white/40">Manage gyms, members, plans, abuse and system alerts</p>
         </div>
 
-        <div className="grid grid-cols-3 lg:grid-cols-9 gap-3 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
           {[
             { label: 'Gyms', value: gyms.length },
             { label: 'Active', value: gyms.filter(g => g.status === 'active').length },
             { label: 'Members', value: members.filter(m => m.role === 'member').length },
-            { label: 'Onboarded', value: members.filter(m => m.onboarding_complete).length },
+            { label: 'Free demo', value: members.filter(m => m.role === 'member' && accessInfo(m).tone === 'free').length },
+            { label: 'Paid', value: members.filter(m => accessInfo(m).tone === 'paid').length },
             { label: 'Gym Owners', value: members.filter(m => m.role === 'gym_owner').length },
             { label: 'Generations', value: totalGenerations },
             { label: 'Flagged', value: flaggedCount, danger: flaggedCount > 0 },
@@ -387,7 +452,7 @@ export default function AdminClient({
               <table className="w-full">
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
-                    {['Name', 'Email', 'Role', 'Gym', 'Status', 'Joined', 'Actions'].map((h, i) => (
+                    {['Name', 'Email', 'Role', 'Access', 'Gym', 'Status', 'Joined', 'Actions'].map((h, i) => (
                       <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
                     ))}
                   </tr>
@@ -409,6 +474,20 @@ export default function AdminClient({
                           {m.role}
                         </span>
                       </td>
+                      <td className="px-6 py-4">
+                        {(() => {
+                          const acc = accessInfo(m)
+                          const st = accessStyle[acc.tone]
+                          return (
+                            <span
+                              className="px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap"
+                              style={{ background: st.bg, color: st.color, border: `1px solid ${st.border}` }}
+                            >
+                              {acc.label}
+                            </span>
+                          )
+                        })()}
+                      </td>
                       <td className="px-6 py-4 text-white/40 text-sm">{(m.gyms as any)?.name || '—'}</td>
                       <td className="px-6 py-4">
                         <span className={`text-xs ${m.onboarding_complete ? 'text-green-400' : 'text-white/30'}`}>
@@ -417,7 +496,7 @@ export default function AdminClient({
                       </td>
                       <td className="px-6 py-4 text-white/30 text-sm">{new Date(m.created_at).toLocaleDateString()}</td>
                       <td className="px-6 py-4">
-                        {m.role === 'member' ? (
+                        {m.role !== 'super_admin' ? (
                           <button
                             onClick={() => {
                               if (removingId === m.id) return
@@ -425,7 +504,7 @@ export default function AdminClient({
                               else { setConfirmingId(m.id); setTimeout(() => setConfirmingId(c => (c === m.id ? null : c)), 4000) }
                             }}
                             disabled={removingId === m.id}
-                            title="Remove member"
+                            title={m.role === 'gym_owner' ? 'Remove gym owner (also deletes their gym and its members)' : 'Remove member'}
                             className="px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200"
                             style={{
                               background: confirmingId === m.id ? '#f87171' : 'rgba(248,113,113,0.08)',
@@ -433,7 +512,11 @@ export default function AdminClient({
                               color: confirmingId === m.id ? '#000' : '#f87171',
                             }}
                           >
-                            {removingId === m.id ? '…' : confirmingId === m.id ? 'Confirm?' : 'Remove'}
+                            {removingId === m.id
+                              ? '…'
+                              : confirmingId === m.id
+                                ? (m.role === 'gym_owner' ? 'Delete gym?' : 'Confirm?')
+                                : 'Remove'}
                           </button>
                         ) : (
                           <span className="text-white/20 text-sm">—</span>
@@ -710,14 +793,15 @@ export default function AdminClient({
               <h2 className="font-syne font-bold text-xl text-white mb-6">Create New Gym</h2>
               <div className="space-y-4 mb-6">
                 {[
-                  { label: 'Gym Name', value: gymName, set: setGymName, placeholder: 'Elite Fitness London' },
-                  { label: 'Owner Name', value: ownerName, set: setOwnerName, placeholder: 'John Smith' },
-                  { label: 'Owner Email', value: ownerEmail, set: setOwnerEmail, placeholder: 'john@elitefitness.com' },
+                  { label: 'Gym Name', value: gymName, set: setGymName, placeholder: 'Elite Fitness London', hint: '' },
+                  { label: 'Owner Name', value: ownerName, set: setOwnerName, placeholder: 'John Smith', hint: '' },
+                  { label: 'Owner Email', value: ownerEmail, set: setOwnerEmail, placeholder: 'john@elitefitness.com', hint: '' },
+                  { label: 'Password', value: ownerPassword, set: setOwnerPassword, placeholder: 'Set a password (optional)', hint: 'Leave blank to auto-generate and email a temporary password.' },
                 ].map((f, i) => (
                   <div key={i}>
                     <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">{f.label}</label>
                     <input
-                      type={f.label.includes('Email') ? 'email' : 'text'}
+                      type={f.label.includes('Email') ? 'email' : f.label === 'Password' ? 'text' : 'text'}
                       value={f.value}
                       onChange={e => f.set(e.target.value)}
                       placeholder={f.placeholder}
@@ -726,6 +810,7 @@ export default function AdminClient({
                       onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
                       onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
                     />
+                    {f.hint && <p className="text-white/30 text-xs mt-1.5">{f.hint}</p>}
                   </div>
                 ))}
               </div>

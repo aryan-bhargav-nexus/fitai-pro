@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 
 const VALID = ['gyms', 'trainers', 'academies', 'individuals']
 
 export async function POST(req: NextRequest) {
   try {
+    // Throttle waitlist signups: 10/IP/hour.
+    if (!(await checkRateLimit(`waitlist:${clientIp(req)}`, 10, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
+    }
+
     const { name, email, audience } = await req.json()
 
     if (!email || typeof email !== 'string' || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {

@@ -41,7 +41,7 @@ export default function AudienceNav({ active }: { active?: AudienceKey }) {
 
         {/* Audience toggle */}
         <div
-          className="flex items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar"
+          className="flex items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar min-w-0"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
         >
           {audienceList.map(a => {
@@ -63,7 +63,7 @@ export default function AudienceNav({ active }: { active?: AudienceKey }) {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <Link href="/login" className="text-xs sm:text-sm text-white/60 hover:text-white transition-colors hidden sm:block">
+          <Link href="/login" className="text-xs sm:text-sm text-white/60 hover:text-white transition-colors whitespace-nowrap">
             Login
           </Link>
           <button

@@ -3,6 +3,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getPlan, paymentsEnabledFor } from '@/lib/billing/plans'
 import { createSubscription, isConfigured } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 export const maxDuration = 30
 
@@ -18,6 +19,11 @@ export async function POST(req: NextRequest) {
     const userSupabase = createClient()
     const { data: { user } } = await userSupabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    // Throttle checkout starts: 15/user/hour.
+    if (!(await checkRateLimit(`create-subscription:${user.id}`, 15, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many attempts. Please try again later.' }, { status: 429 })
+    }
 
     const body = await req.json().catch(() => ({}))
     const planKey: string = body.planKey || 'individual_solo'

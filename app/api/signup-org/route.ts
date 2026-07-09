@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 
 // Self-serve signup for organisation owners (gym / academy / trainer).
 // Creates the owner account + the organisation. Payment happens next via
@@ -9,6 +10,12 @@ const VALID = ['gym', 'academy', 'trainer']
 
 export async function POST(req: NextRequest) {
   try {
+    // Throttle account creation: 5 per IP per hour.
+    const allowed = await checkRateLimit(`signup-org:${clientIp(req)}`, 5, 60 * 60 * 1000)
+    if (!allowed) {
+      return NextResponse.json({ error: 'Too many sign-up attempts. Please try again later.' }, { status: 429 })
+    }
+
     const { name, email, password, orgName, audience } = await req.json()
 
     if (!name || !email || !password || !orgName || !audience) {

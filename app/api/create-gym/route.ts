@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 function generateTempPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
@@ -11,16 +12,29 @@ function generateTempPassword(): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const { gymName, ownerName, ownerEmail, type } = await req.json()
+    const { gymName, ownerName, ownerEmail, password, type } = await req.json()
 
     if (!gymName || !ownerName || !ownerEmail) {
       return NextResponse.json({ error: 'gymName, ownerName, ownerEmail required' }, { status: 400 })
     }
     const orgType = ['gym', 'academy', 'trainer'].includes(type) ? type : 'gym'
 
+    // Authenticate the requester. Prefer an explicit Bearer token sent by the
+    // browser client (always freshly refreshed) — this avoids intermittent
+    // "Unauthorized" errors when the cookie-based session token has expired and
+    // hasn't been refreshed in the route handler. Falls back to the cookie.
+    const authHeader = req.headers.get('authorization') || ''
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : null
     const userSupabase = createClient()
-    const { data: { user: requestingUser } } = await userSupabase.auth.getUser()
+    const { data: { user: requestingUser } } = bearer
+      ? await userSupabase.auth.getUser(bearer)
+      : await userSupabase.auth.getUser()
     if (!requestingUser) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    // Throttle org creation: 20/user/hour.
+    if (!(await checkRateLimit(`create-gym:${requestingUser.id}`, 20, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
+    }
 
     const supabase = createServiceClient()
 
@@ -34,7 +48,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Super admin only' }, { status: 403 })
     }
 
-    const tempPassword = generateTempPassword()
+    // Use the password the admin typed (if any), otherwise generate one.
+    const customPassword = typeof password === 'string' ? password.trim() : ''
+    if (customPassword && customPassword.length < 6) {
+      return NextResponse.json({ error: 'Password must be at least 6 characters.' }, { status: 400 })
+    }
+    const tempPassword = customPassword || generateTempPassword()
 
     const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
       email: ownerEmail,
@@ -73,13 +92,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to create profile: ' + profileError.message }, { status: 500 })
     }
 
-    try {
-      await sendWelcomeEmail(ownerEmail, ownerName, tempPassword, gymName)
-    } catch (e) {
-      await logError('create-gym:welcome-email', e, { severity: 'warning', context: { ownerEmail } })
+    // Only email a welcome/credentials message when we generated the password.
+    // If the admin set the password themselves, they'll share it directly.
+    if (!customPassword) {
+      try {
+        await sendWelcomeEmail(ownerEmail, ownerName, tempPassword, gymName)
+      } catch (e) {
+        await logError('create-gym:welcome-email', e, { severity: 'warning', context: { ownerEmail } })
+      }
     }
 
-    return NextResponse.json({ success: true, gymId: gym.id })
+    return NextResponse.json({ success: true, gymId: gym.id, password: tempPassword })
   } catch (err) {
     await logError('create-gym', err, { severity: 'error' })
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })

@@ -1,13 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 
-// Self-serve signup for individual (consumer) users. Creates an org-less
-// member profile with audience 'individual'. The visitor sets their own
-// password in the form; we never see or store it in plaintext.
+// A small set of throwaway / disposable email domains. Signups from these are
+// rejected outright — they're the most common source of junk "random" accounts.
+const DISPOSABLE_DOMAINS = new Set([
+  'mailinator.com', 'guerrillamail.com', 'guerrillamail.info', '10minutemail.com',
+  'tempmail.com', 'temp-mail.org', 'throwawaymail.com', 'trashmail.com', 'yopmail.com',
+  'getnada.com', 'dispostable.com', 'maildrop.cc', 'fakeinbox.com', 'sharklasers.com',
+  'mailnesia.com', 'mohmal.com', 'emailondeck.com', 'moakt.com', 'tempinbox.com',
+])
+
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+
+// Self-serve signup for individual (consumer) users. Creates an org-less member
+// profile with audience 'individual' and sends an email-confirmation link via
+// Supabase Auth. The account cannot sign in until the email is verified
+// (provided "Confirm email" is enabled in the Supabase project).
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password } = await req.json()
+    // Throttle account creation: 5 per IP per hour.
+    const allowed = await checkRateLimit(`signup:${clientIp(req)}`, 5, 60 * 60 * 1000)
+    if (!allowed) {
+      return NextResponse.json({ error: 'Too many sign-up attempts. Please try again later.' }, { status: 429 })
+    }
+
+    const { name, email, password, next } = await req.json()
 
     if (!name || !email || !password) {
       return NextResponse.json({ error: 'Name, email and password are required.' }, { status: 400 })
@@ -19,29 +38,47 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 })
     }
 
-    const supabase = createServiceClient()
+    const domain = String(email).toLowerCase().split('@')[1] || ''
+    if (DISPOSABLE_DOMAINS.has(domain)) {
+      return NextResponse.json({ error: 'Please use a permanent, non-disposable email address.' }, { status: 400 })
+    }
+
+    // Where the confirmation link should land the user after verifying. Restrict
+    // to a same-origin relative path so we can't be used as an open redirect.
+    const safeNext = typeof next === 'string' && next.startsWith('/') ? next : '/onboard'
+
+    const service = createServiceClient()
 
     // Reject if this email already has an account.
-    const { data: existing } = await supabase.from('profiles').select('id').eq('email', email).maybeSingle()
+    const { data: existing } = await service.from('profiles').select('id').eq('email', email).maybeSingle()
     if (existing) {
       return NextResponse.json({ error: 'An account with this email already exists. Try signing in.' }, { status: 409 })
     }
 
-    const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+    // Use the standard signUp so Supabase sends its confirmation email. When
+    // "Confirm email" is enabled, no session is returned until the link is
+    // clicked; when it's disabled, a session is returned and we let them proceed.
+    const anon = createClient()
+    const { data: signUpData, error: signUpErr } = await anon.auth.signUp({
       email,
       password,
-      email_confirm: true,
-      user_metadata: { name, role: 'member' },
+      options: {
+        data: { name, role: 'member' },
+        emailRedirectTo: `${APP_URL}${safeNext}`,
+      },
     })
-    if (createErr || !created.user) {
-      if (createErr?.message?.toLowerCase().includes('already')) {
+
+    if (signUpErr || !signUpData.user) {
+      if (signUpErr?.message?.toLowerCase().includes('already') || signUpErr?.message?.toLowerCase().includes('registered')) {
         return NextResponse.json({ error: 'An account with this email already exists. Try signing in.' }, { status: 409 })
       }
-      return NextResponse.json({ error: createErr?.message || 'Could not create account.' }, { status: 400 })
+      return NextResponse.json({ error: signUpErr?.message || 'Could not create account.' }, { status: 400 })
     }
 
-    const { error: profileErr } = await supabase.from('profiles').upsert({
-      user_id: created.user.id,
+    // Create/complete the profile row with the correct audience + tier. A DB
+    // trigger may have already inserted a bare row, so upsert on user_id.
+    const { error: profileErr } = await service.from('profiles').upsert({
+      user_id: signUpData.user.id,
       gym_id: null,
       role: 'member',
       name,
@@ -52,11 +89,14 @@ export async function POST(req: NextRequest) {
     }, { onConflict: 'user_id' })
 
     if (profileErr) {
-      await supabase.auth.admin.deleteUser(created.user.id)
+      await service.auth.admin.deleteUser(signUpData.user.id)
       return NextResponse.json({ error: 'Could not set up your profile: ' + profileErr.message }, { status: 500 })
     }
 
-    return NextResponse.json({ success: true })
+    // `verified` is true only when Supabase returned a live session, i.e. email
+    // confirmation is turned off. The client uses this to decide whether to show
+    // a "check your email" screen or proceed straight in.
+    return NextResponse.json({ success: true, verified: Boolean(signUpData.session) })
   } catch (err) {
     await logError('signup-individual', err, { severity: 'error' })
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })

@@ -10,6 +10,7 @@ import WorkoutTab from '@/components/member/WorkoutTab'
 import NutritionTab from '@/components/member/NutritionTab'
 import AIChat from '@/components/member/AIChat'
 import ProgressTab from '@/components/member/ProgressTab'
+import MedicalDisclaimer from '@/components/ui/MedicalDisclaimer'
 import type { Profile, InBodyReport, Plans } from '@/types'
 
 interface Props {
@@ -63,9 +64,11 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
   const supabase = createClient()
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut()
-    toast.success('Signed out')
-    router.push('/')
+    // Clear the client session, then do a FULL navigation through the server
+    // sign-out route so the auth cookies are truly cleared and middleware
+    // re-evaluates. A soft router.push left the session alive.
+    try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
+    window.location.href = '/auth/signout'
   }
 
   const firstName = profile?.name?.split(' ')[0] || 'there'
@@ -215,6 +218,7 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
             </div>
 
             <div>
+              <MedicalDisclaimer className="mb-5" />
               {activeTab === 'assessment' && <AssessmentTab assessment={plans.trainer_assessment} />}
               {activeTab === 'workout' && <WorkoutTab workoutPlan={plans.workout_plan} isFree={isFree} />}
               {activeTab === 'nutrition' && (isFree

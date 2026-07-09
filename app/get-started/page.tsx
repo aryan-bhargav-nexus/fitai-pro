@@ -176,7 +176,7 @@ function GetStartedInner() {
                 <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} required
                   className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: meta.accent }} />
                 <span className="text-white/45 text-[11px] leading-relaxed">
-                  I understand Vytal is a <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated plans are <span className="text-white/70">not medical advice</span>. My members and I use it at our own risk and I take <span className="text-white/70">full responsibility for any damage or consequence to health or wellbeing</span>. I agree to the{' '}
+                  I confirm I am <span className="text-white/70 font-semibold">18 years of age or older</span> and that Vytal will only be used by people aged 18 and over. I understand Vytal is a <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated plans are <span className="text-white/70">not medical advice</span>. My members and I use it at our own risk and I take <span className="text-white/70">full responsibility for any damage or consequence to health or wellbeing</span>. I agree to the{' '}
                   <Link href="/terms" className="underline hover:text-white">Terms</Link> and{' '}
                   <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
                 </span>

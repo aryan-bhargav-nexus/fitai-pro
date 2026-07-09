@@ -71,6 +71,8 @@ export default function OnboardPage() {
   const [age, setAge] = useState('')
   const [gender, setGender] = useState<Gender | null>(null)
   const [diet, setDiet] = useState<Diet | null>(null)
+  const [dietBudget, setDietBudget] = useState(3000)
+  const [supplementsOk, setSupplementsOk] = useState<boolean | null>(null)
   const [injuries, setInjuries] = useState('')
   const [medical, setMedical] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
@@ -122,6 +124,8 @@ export default function OnboardPage() {
         if (p.age != null) setAge(String(p.age))
         if (p.gender) setGender(p.gender as Gender)
         if (p.dietary_preference) setDiet(p.dietary_preference as Diet)
+        if (typeof p.diet_budget === 'number') setDietBudget(p.diet_budget)
+        if (typeof p.supplements_ok === 'boolean') setSupplementsOk(p.supplements_ok)
         if (p.injury_history) setInjuries(p.injury_history)
         if (p.medical_considerations) setMedical(p.medical_considerations)
         if (p.sport) setSport(p.sport)
@@ -185,7 +189,7 @@ export default function OnboardPage() {
         const { error } = await uploadRes.json()
         throw new Error(error || 'Failed to upload image')
       }
-      const { publicUrl } = await uploadRes.json()
+      const { path } = await uploadRes.json()
 
       await supabase.from('profiles').update({
         primary_goal: goal,
@@ -196,6 +200,8 @@ export default function OnboardPage() {
         age: age ? parseInt(age) : null,
         gender: gender,
         dietary_preference: diet,
+        diet_budget: dietBudget,
+        supplements_ok: supplementsOk,
         sport: sport || null,
         target_goal: targetGoal || null,
         goal_timeframe: goalTimeframe || null,
@@ -210,7 +216,7 @@ export default function OnboardPage() {
       const extractRes = await fetch('/api/extract-inbody', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl: publicUrl, memberId: user.id }),
+        body: JSON.stringify({ path, memberId: user.id }),
       })
       if (!extractRes.ok) throw new Error('Failed to extract InBody data')
 
@@ -551,9 +557,11 @@ export default function OnboardPage() {
                 <div className="space-y-6 mb-10">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Age</label>
+                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Age (18+)</label>
                       <input
                         type="number"
+                        min={18}
+                        max={120}
                         value={age}
                         onChange={e => setAge(e.target.value)}
                         placeholder="25"
@@ -592,6 +600,51 @@ export default function OnboardPage() {
                         <option key={d.id} value={d.id}>{d.label}</option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Monthly Diet Budget</label>
+                    <input
+                      type="range"
+                      min={3000}
+                      max={6000}
+                      step={250}
+                      value={dietBudget}
+                      onChange={e => setDietBudget(parseInt(e.target.value))}
+                      className="w-full accent-blue-500 cursor-pointer"
+                    />
+                    <div className="flex justify-between items-center text-xs text-white/40 mt-1">
+                      <span>₹3,000</span>
+                      <span className="text-white font-semibold text-sm">₹{dietBudget.toLocaleString('en-IN')}/mo</span>
+                      <span>₹6,000</span>
+                    </div>
+                    <p className="text-white/30 text-xs mt-2">Your meal plan will be tailored to fit roughly this monthly food budget.</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Supplements</label>
+                    <p className="text-white/50 text-sm mb-3">Are you okay with taking whey protein and creatine if recommended?</p>
+                    <div className="flex gap-2">
+                      {[{ v: true, l: 'Yes, open to it' }, { v: false, l: 'No, food only' }].map(o => {
+                        const on = supplementsOk === o.v
+                        return (
+                          <button
+                            key={String(o.v)}
+                            type="button"
+                            onClick={() => setSupplementsOk(o.v)}
+                            className="flex-1 px-4 py-3 rounded-xl text-sm font-medium transition-all"
+                            style={{
+                              background: on ? 'rgba(59,130,246,0.12)' : '#111',
+                              border: on ? '1px solid rgba(59,130,246,0.5)' : '1px solid #1a1a1a',
+                              color: on ? '#3B82F6' : 'rgba(255,255,255,0.6)',
+                            }}
+                          >
+                            {o.l}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <p className="text-white/30 text-xs mt-2">If you say no but we think a supplement would genuinely help, we&apos;ll list it as a suggestion at the bottom of your nutrition plan instead of building it in.</p>
                   </div>
 
                   <div>
@@ -674,6 +727,10 @@ export default function OnboardPage() {
                   </button>
                   <button
                     onClick={() => {
+                      const ageNum = parseInt(age)
+                      if (!age || Number.isNaN(ageNum)) { toast.error('Please enter your age'); return }
+                      if (ageNum < 18) { toast.error('You must be 18 or older to use Vytal.'); return }
+                      if (ageNum > 120) { toast.error('Please enter a valid age'); return }
                       if (!diet) { toast.error('Please select your dietary preference'); return }
                       setStep(3)
                     }}

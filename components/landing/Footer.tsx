@@ -36,6 +36,15 @@ export default function Footer() {
           </div>
         </div>
       </div>
+
+      <div className="max-w-6xl mx-auto mt-8 pt-6" style={{ borderTop: '1px solid #141414' }}>
+        <p className="text-white/30 text-xs leading-relaxed text-center">
+          Vytal is an AI-powered fitness assistant, not a medical service. Nothing here is certified
+          medical, nutritional, or health advice, diagnosis, or treatment. Always consult a qualified
+          doctor or professional before starting any workout, diet, or supplement — especially if you
+          have a medical condition, injury, or take medication.
+        </p>
+      </div>
     </footer>
   )
 }

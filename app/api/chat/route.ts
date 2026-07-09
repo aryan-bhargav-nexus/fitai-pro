@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { chatWithAI } from '@/lib/gemini'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 export const maxDuration = 300
 
@@ -11,6 +12,11 @@ export async function POST(req: NextRequest) {
     const { data: { user: requestingUser } } = await userSupabase.auth.getUser()
     if (!requestingUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Throttle AI chat: 20 messages/user/minute.
+    if (!(await checkRateLimit(`chat:${requestingUser.id}`, 20, 60 * 1000))) {
+      return NextResponse.json({ error: 'You are sending messages too quickly. Please slow down.' }, { status: 429 })
     }
 
     const { message, memberId } = await req.json()

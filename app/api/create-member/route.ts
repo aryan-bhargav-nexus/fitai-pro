@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 function generateTempPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
@@ -21,6 +22,11 @@ export async function POST(req: NextRequest) {
     const { data: { user: requestingUser } } = await userSupabase.auth.getUser()
     if (!requestingUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Throttle member creation: 60/owner/hour.
+    if (!(await checkRateLimit(`create-member:${requestingUser.id}`, 60, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
     }
 
     const supabase = createServiceClient()

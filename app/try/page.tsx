@@ -17,6 +17,7 @@ export default function TryFreePage() {
   const [password, setPassword] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [awaitingVerification, setAwaitingVerification] = useState(false)
 
   const focus = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')
   const blur = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = '#1a1a1a')
@@ -36,7 +37,7 @@ export default function TryFreePage() {
       const res = await fetch('/api/signup-individual', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, password, next: '/onboard' }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -44,18 +45,39 @@ export default function TryFreePage() {
         setLoading(false)
         return
       }
-      const supabase = createClient()
-      const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
-      if (signInErr) {
-        toast.success('Account created! Please sign in.')
-        router.push('/login')
-        return
+
+      // Email confirmation is disabled → a session already exists; go straight in.
+      if (data.verified) {
+        const supabase = createClient()
+        const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
+        if (!signInErr) {
+          toast.success('Welcome to Vytal! Let’s build your free preview.')
+          router.push('/onboard')
+          return
+        }
       }
-      toast.success('Welcome to Vytal! Let’s build your free preview.')
-      router.push('/onboard')
+
+      // Otherwise, they need to verify their email before signing in.
+      setAwaitingVerification(true)
+      setLoading(false)
     } catch {
       toast.error('An unexpected error occurred.')
       setLoading(false)
+    }
+  }
+
+  const resendVerification = async () => {
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/onboard` },
+      })
+      if (error) { toast.error(error.message); return }
+      toast.success('Verification email sent again — check your inbox.')
+    } catch {
+      toast.error('Could not resend. Please try again.')
     }
   }
 
@@ -80,6 +102,27 @@ export default function TryFreePage() {
             style={{ background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.35)', color: '#4ADE80' }}>
             Free · no card needed
           </div>
+          {awaitingVerification ? (
+            <div>
+              <h1 className="font-syne font-black text-3xl text-white mb-3">Check your email</h1>
+              <p className="text-white/50 leading-relaxed mb-2">
+                We’ve sent a verification link to <span className="text-white font-semibold">{email}</span>.
+              </p>
+              <p className="text-white/40 leading-relaxed mb-8">
+                Click it to confirm your account, and you’ll be taken straight to your free preview. The link expires in a little while, so verify soon.
+              </p>
+              <button type="button" onClick={resendVerification}
+                className="w-full py-3.5 rounded-xl font-semibold text-white text-sm transition-all"
+                style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                Resend verification email
+              </button>
+              <p className="text-white/30 text-xs text-center mt-6">
+                Already verified?{' '}
+                <Link href="/login" className="text-white/60 hover:text-white transition-colors">Sign in</Link>
+              </p>
+            </div>
+          ) : (
+          <>
           <h1 className="font-syne font-black text-3xl text-white mb-2">Try Vytal free</h1>
           <p className="text-white/40 mb-8">Create your account and get a free 3-day preview of your personalised plan.</p>
 
@@ -107,7 +150,7 @@ export default function TryFreePage() {
               <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} required
                 className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: '#3B82F6' }} />
               <span className="text-white/45 text-[11px] leading-relaxed">
-                I understand Vytal is a <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated plans are <span className="text-white/70">not medical advice</span>. I use it entirely at my own risk and take <span className="text-white/70">full responsibility for any damage or consequence to my health or wellbeing</span>. I agree to the{' '}
+                I confirm I am <span className="text-white/70 font-semibold">18 years of age or older</span>. I understand Vytal is a <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated plans are <span className="text-white/70">not medical advice</span>. I use it entirely at my own risk and take <span className="text-white/70">full responsibility for any damage or consequence to my health or wellbeing</span>. I agree to the{' '}
                 <Link href="/terms" className="underline hover:text-white">Terms</Link> and{' '}
                 <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
               </span>
@@ -124,6 +167,8 @@ export default function TryFreePage() {
             Already have an account?{' '}
             <Link href="/login" className="text-white/60 hover:text-white transition-colors">Sign in</Link>
           </p>
+          </>
+          )}
         </motion.div>
       </div>
     </div>

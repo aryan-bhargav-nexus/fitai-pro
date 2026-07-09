@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import dynamic from 'next/dynamic'
 import toast from 'react-hot-toast'
+import { createBrowserClient } from '@supabase/ssr'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 
@@ -15,9 +16,26 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  // Legal consent — all three required on every sign-in, unchecked by default.
+  const [agreePrivacy, setAgreePrivacy] = useState(false)
+  const [agreeTerms, setAgreeTerms] = useState(false)
+  const [agreeHealth, setAgreeHealth] = useState(false)
+  const allAgreed = agreePrivacy && agreeTerms && agreeHealth
+
+  // Surface a message if the user arrived from a failed/expired verification link.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('verifyError')) {
+      toast.error('That verification link was invalid or has expired. Please sign in to get a new one.')
+    }
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!allAgreed) {
+      toast.error('Please accept the Privacy Policy, Terms of Service and Health Disclaimer to continue.')
+      return
+    }
     setLoading(true)
 
     try {
@@ -25,7 +43,17 @@ export default function LoginPage() {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
       if (error) {
-        toast.error(error.message)
+        // Unconfirmed email → guide them to verify and offer a fresh link.
+        if (/confirm|not confirmed|verify/i.test(error.message)) {
+          await supabase.auth.resend({
+            type: 'signup',
+            email,
+            options: { emailRedirectTo: `${window.location.origin}/onboard` },
+          })
+          toast.error('Please verify your email first — we’ve sent you a new link.')
+        } else {
+          toast.error(error.message)
+        }
         setLoading(false)
         return
       }
@@ -71,7 +99,16 @@ export default function LoginPage() {
       return
     }
     try {
-      const supabase = createClient()
+      // Use an implicit-flow client for the reset request so the emailed link
+      // carries the recovery session in the URL fragment instead of a PKCE
+      // `code`. PKCE needs a code_verifier saved in the requesting browser, so
+      // it breaks when the link is opened elsewhere (e.g. Gmail's in-app
+      // browser or a different device) — the usual cause of "link expired".
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        { auth: { flowType: 'implicit' } }
+      )
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
       })
@@ -191,16 +228,48 @@ export default function LoginPage() {
               </button>
             </div>
 
+            <div className="space-y-2.5 pt-1">
+              {[
+                { key: 'privacy', label: 'Privacy Policy', href: '/legal/privacy-policy.pdf', checked: agreePrivacy, set: setAgreePrivacy },
+                { key: 'terms', label: 'Terms of Service', href: '/legal/terms-of-service.pdf', checked: agreeTerms, set: setAgreeTerms },
+                { key: 'health', label: 'Health Disclaimer', href: '/legal/health-disclaimer.pdf', checked: agreeHealth, set: setAgreeHealth },
+              ].map(item => (
+                <label key={item.key} className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={item.checked}
+                    onChange={e => item.set(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-blue-500 cursor-pointer"
+                  />
+                  <span className="text-xs text-white/50 leading-relaxed">
+                    I have read and agree to the{' '}
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={e => e.stopPropagation()}
+                      className="text-blue-400 hover:text-blue-300 underline underline-offset-2"
+                    >
+                      {item.label}
+                    </a>
+                    .
+                  </span>
+                </label>
+              ))}
+            </div>
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !allAgreed}
+              title={!allAgreed ? 'Please accept all three policies to continue' : undefined}
               className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3 mt-2"
               style={{
-                background: loading ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
-                boxShadow: loading ? 'none' : '0 0 30px rgba(59,130,246,0.3)',
+                background: (loading || !allAgreed) ? 'rgba(59,130,246,0.4)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                boxShadow: (loading || !allAgreed) ? 'none' : '0 0 30px rgba(59,130,246,0.3)',
+                cursor: (loading || !allAgreed) ? 'not-allowed' : 'pointer',
               }}
-              onMouseEnter={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 50px rgba(59,130,246,0.6)' }}
-              onMouseLeave={e => { if (!loading) e.currentTarget.style.boxShadow = '0 0 30px rgba(59,130,246,0.3)' }}
+              onMouseEnter={e => { if (!loading && allAgreed) e.currentTarget.style.boxShadow = '0 0 50px rgba(59,130,246,0.6)' }}
+              onMouseLeave={e => { if (!loading && allAgreed) e.currentTarget.style.boxShadow = '0 0 30px rgba(59,130,246,0.3)' }}
             >
               {loading ? (
                 <>

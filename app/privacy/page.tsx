@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           Interim version. This policy is a working draft published for early use and is pending final legal review. A definitive version will replace this page.
         </div>
 
-        <P>This Privacy Policy explains how Vytal, operated by Nexus Intelligence (&quot;Vytal&quot;, &quot;we&quot;, &quot;us&quot;), collects, uses, shares and protects your personal data when you use our Service. We aim to handle your data in line with applicable Indian law, including the Digital Personal Data Protection Act, 2023 (&quot;DPDP Act&quot;). By using the Service you consent to the practices described here.</P>
+        <P>This Privacy Policy explains how Vytal (&quot;Vytal&quot;, &quot;we&quot;, &quot;us&quot;) collects, uses, shares and protects your personal data when you use our Service. We aim to handle your data in line with applicable Indian law, including the Digital Personal Data Protection Act, 2023 (&quot;DPDP Act&quot;). By using the Service you consent to the practices described here.</P>
 
         <H>1. Data we collect</H>
         <ul className="list-disc pl-5 mb-3">
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
         <P>Subject to applicable law, you may request to access, correct or update your data, request deletion of your data, or withdraw your consent. You may also nominate another person to exercise your rights in the event of death or incapacity, and you may raise a grievance. To exercise any of these, contact us using the details below.</P>
 
         <H>8. Children</H>
-        <P>The Service is intended for adults (18+). Where a person under 18 uses the Service, it must be under the supervision of, and with verifiable consent from, a parent or legal guardian. We do not knowingly collect data from children without such consent; if you believe we have, please contact us and we will take appropriate steps.</P>
+        <P>The Service is intended solely for adults aged 18 and over. It is not directed to anyone under 18, and people under 18 are not permitted to create an account or use the Service. We do not knowingly collect or process the personal data of anyone under 18. If we become aware that we have collected such data, we will delete it and close the account. If you believe a person under 18 has provided us data, please contact us and we will take appropriate steps.</P>
 
         <H>9. Cookies</H>
         <P>We use only essential cookies and similar technologies needed to keep you signed in and to operate the Service securely.</P>

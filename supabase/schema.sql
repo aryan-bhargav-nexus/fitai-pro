@@ -230,29 +230,40 @@ create policy "Super admin manages prompts"
   on public.ai_prompts for all
   using (get_my_role() = 'super_admin');
 
+-- System prompts are proprietary. Only super_admin may read them; the chat and
+-- generate-plans routes read them with the service role, which bypasses RLS.
 drop policy if exists "Anyone authenticated can read prompts" on public.ai_prompts;
-create policy "Anyone authenticated can read prompts"
-  on public.ai_prompts for select
-  using (auth.uid() is not null);
 
 -- ============================================================
 -- STORAGE BUCKETS
 -- ============================================================
+-- Private bucket: InBody scans are health data. Reads happen server-side with
+-- the service role (which issues short-lived signed URLs); clients get no public URL.
 insert into storage.buckets (id, name, public)
-values ('inbody-images', 'inbody-images', true)
-on conflict (id) do nothing;
+values ('inbody-images', 'inbody-images', false)
+on conflict (id) do update set public = false;
 
-create policy "Authenticated users can upload inbody images"
+create policy "Users upload own inbody images"
   on storage.objects for insert
-  with check (bucket_id = 'inbody-images' and auth.uid() is not null);
+  with check (
+    bucket_id = 'inbody-images'
+    and auth.uid() is not null
+    and name like 'inbody/' || auth.uid()::text || '-%'
+  );
 
-create policy "Anyone can view inbody images"
+create policy "Users read own inbody images"
   on storage.objects for select
-  using (bucket_id = 'inbody-images');
+  using (
+    bucket_id = 'inbody-images'
+    and name like 'inbody/' || auth.uid()::text || '-%'
+  );
 
-create policy "Users can delete their own inbody images"
+create policy "Users delete own inbody images"
   on storage.objects for delete
-  using (bucket_id = 'inbody-images' and auth.uid() is not null);
+  using (
+    bucket_id = 'inbody-images'
+    and name like 'inbody/' || auth.uid()::text || '-%'
+  );
 
 -- ============================================================
 -- SEED DEFAULT AI PROMPTS

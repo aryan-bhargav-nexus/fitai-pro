@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import AssessmentTab from '@/components/member/AssessmentTab'
+import WorkoutTab from '@/components/member/WorkoutTab'
+import NutritionTab from '@/components/member/NutritionTab'
 import type { Profile } from '@/types'
 import { getLabels } from '@/lib/audience-labels'
 
@@ -58,6 +61,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null)
   const [memberPlans, setMemberPlans] = useState<{ assessment: string; workout: string; nutrition: string } | null>(null)
   const [loadingPlans, setLoadingPlans] = useState(false)
+  const [planTab, setPlanTab] = useState<'assessment' | 'workout' | 'nutrition'>('assessment')
 
   const filtered = members.filter(m =>
     m.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -131,6 +135,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const viewMember = async (member: MemberRow) => {
     setSelectedMember(member)
     setMemberPlans(null)
+    setPlanTab('assessment')
     setLoadingPlans(true)
 
     const { data } = await supabase
@@ -152,8 +157,10 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   }
 
   const signOut = async () => {
-    await supabase.auth.signOut()
-    router.push('/')
+    // Full navigation through the server sign-out route so the auth cookies are
+    // actually cleared (a soft router.push left the session alive).
+    try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
+    window.location.href = '/auth/signout'
   }
 
   return (
@@ -484,7 +491,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="h-full w-full max-w-lg overflow-y-auto"
+              className="h-full w-full max-w-2xl overflow-y-auto"
               style={{ background: '#0a0a0a', borderLeft: '1px solid #1a1a1a' }}
               onClick={e => e.stopPropagation()}
             >
@@ -525,33 +532,26 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                     <LoadingSpinner size={32} />
                   </div>
                 ) : memberPlans ? (
-                  <div className="space-y-5">
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#3B82F6' }}>Trainer Assessment</h3>
-                      <div
-                        className="rounded-xl p-4 text-white/60 text-sm leading-relaxed max-h-48 overflow-y-auto"
-                        style={{ background: '#111', border: '1px solid #1a1a1a' }}
-                      >
-                        {memberPlans.assessment.split('\n').slice(0, 20).join('\n')}
-                      </div>
+                  <div className="space-y-3">
+                    <div className="flex gap-1 p-1 rounded-2xl" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                      {(['assessment', 'workout', 'nutrition'] as const).map(t => (
+                        <button
+                          key={t}
+                          onClick={() => setPlanTab(t)}
+                          className="flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all"
+                          style={{
+                            background: planTab === t ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
+                            color: planTab === t ? '#000' : 'rgba(255,255,255,0.5)',
+                          }}
+                        >
+                          {t === 'assessment' ? 'Assessment' : t === 'workout' ? 'Workout' : 'Nutrition'}
+                        </button>
+                      ))}
                     </div>
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#3B82F6' }}>Workout Plan</h3>
-                      <div
-                        className="rounded-xl p-4 text-white/60 text-xs font-mono leading-relaxed max-h-36 overflow-y-auto"
-                        style={{ background: '#111', border: '1px solid #1a1a1a' }}
-                      >
-                        {memberPlans.workout.substring(0, 400)}...
-                      </div>
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: '#3B82F6' }}>Nutrition Plan</h3>
-                      <div
-                        className="rounded-xl p-4 text-white/60 text-xs font-mono leading-relaxed max-h-36 overflow-y-auto"
-                        style={{ background: '#111', border: '1px solid #1a1a1a' }}
-                      >
-                        {memberPlans.nutrition.substring(0, 400)}...
-                      </div>
+                    <div className="pt-2">
+                      {planTab === 'assessment' && <AssessmentTab assessment={memberPlans.assessment} />}
+                      {planTab === 'workout' && <WorkoutTab workoutPlan={memberPlans.workout} isFree={false} />}
+                      {planTab === 'nutrition' && <NutritionTab nutritionPlan={memberPlans.nutrition} />}
                     </div>
                   </div>
                 ) : (

@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
+import crypto from 'crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 
 export const maxDuration = 60
 
 // One-time demo seeder. Guarded by a secret key in the query string so it
 // can run without a logged-in session. Safe to re-run (idempotent).
-const SEED_KEY = 'vytal-seed-9f3a2b7c'
-const DEMO_PASSWORD = 'VytalDemo!2026'
+// The access key and demo password come from the environment; if either is
+// unset the route is disabled — no hard-coded backdoor lives in source.
+const SEED_KEY = process.env.SEED_KEY
+const DEMO_PASSWORD = process.env.DEMO_SEED_PASSWORD
 
 const DEMO_ASSESSMENT = `## Fitness Status Overview
 An intermediate base — InBody score 79, 34.5 kg skeletal muscle mass, 18.2% body fat. Composition is healthy; priority is lean mass and sport-specific power.
@@ -62,10 +66,10 @@ type SB = ReturnType<typeof createServiceClient>
 async function ensureUser(supabase: SB, email: string, name: string, role: string): Promise<{ userId: string; profileId: string }> {
   const { data: existing } = await supabase.from('profiles').select('id, user_id').eq('email', email).maybeSingle()
   if (existing?.user_id) {
-    await supabase.auth.admin.updateUserById(existing.user_id, { password: DEMO_PASSWORD, email_confirm: true })
+    await supabase.auth.admin.updateUserById(existing.user_id, { password: DEMO_PASSWORD!, email_confirm: true })
     return { userId: existing.user_id, profileId: existing.id }
   }
-  const { data: created, error } = await supabase.auth.admin.createUser({ email, password: DEMO_PASSWORD, email_confirm: true, user_metadata: { name, role } })
+  const { data: created, error } = await supabase.auth.admin.createUser({ email, password: DEMO_PASSWORD!, email_confirm: true, user_metadata: { name, role } })
   if (error || !created.user) throw new Error(`create ${email} failed: ${error?.message}`)
   const { data: prof } = await supabase.from('profiles').select('id').eq('user_id', created.user.id).single()
   if (!prof) throw new Error(`profile not created for ${email}`)
@@ -96,7 +100,19 @@ async function seedMemberData(supabase: SB, profileId: string) {
 
 export async function GET(req: NextRequest) {
   try {
-    if (new URL(req.url).searchParams.get('key') !== SEED_KEY) {
+    // Throttle to slow key brute-forcing: 10 attempts/IP/hour.
+    if (!(await checkRateLimit(`seed-demo:${clientIp(req)}`, 10, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
+    }
+
+    // Disabled unless both env vars are configured — prevents an accidental
+    // publicly-reachable super_admin seeder in production.
+    if (!SEED_KEY || !DEMO_PASSWORD) {
+      return NextResponse.json({ error: 'Seeder disabled' }, { status: 404 })
+    }
+    const providedKey = new URL(req.url).searchParams.get('key') || ''
+    if (providedKey.length !== SEED_KEY.length ||
+        !crypto.timingSafeEqual(Buffer.from(providedKey), Buffer.from(SEED_KEY))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
     const supabase = createServiceClient()

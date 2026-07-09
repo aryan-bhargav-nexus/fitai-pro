@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { extractInBodyFromImage } from '@/lib/gemini'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 export const maxDuration = 60
 
@@ -13,24 +14,48 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { imageUrl, memberId } = await req.json()
+    // Throttle AI extraction: 10/user/10 min.
+    if (!(await checkRateLimit(`extract-inbody:${requestingUser.id}`, 10, 10 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again shortly.' }, { status: 429 })
+    }
 
-    if (!imageUrl || !memberId) {
-      return NextResponse.json({ error: 'imageUrl and memberId are required' }, { status: 400 })
+    // `path` is the private-bucket storage path from /api/upload-inbody.
+    // (Legacy callers may still send `imageUrl`; we derive the path from it.)
+    const body = await req.json()
+    const memberId: string | undefined = body.memberId
+    let path: string | undefined = body.path
+
+    if (!path && typeof body.imageUrl === 'string') {
+      const m = body.imageUrl.match(/inbody\/[^?]+/)
+      if (m) path = m[0]
+    }
+
+    if (!path || !memberId) {
+      return NextResponse.json({ error: 'path and memberId are required' }, { status: 400 })
     }
 
     if (requestingUser.id !== memberId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const imageResponse = await fetch(imageUrl)
-    if (!imageResponse.ok) {
+    // The object must belong to this member (path is 'inbody/<uid>-...').
+    if (!path.startsWith(`inbody/${memberId}-`)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    const supabase = createServiceClient()
+
+    // Download from the private bucket server-side — no public URL is ever exposed.
+    const { data: fileData, error: downloadError } = await supabase.storage
+      .from('inbody-images')
+      .download(path)
+    if (downloadError || !fileData) {
       return NextResponse.json({ error: 'Failed to fetch image from storage' }, { status: 400 })
     }
 
-    const imageBuffer = await imageResponse.arrayBuffer()
+    const imageBuffer = await fileData.arrayBuffer()
     const imageBase64 = Buffer.from(imageBuffer).toString('base64')
-    const contentType = imageResponse.headers.get('content-type') || 'image/jpeg'
+    const contentType = fileData.type || 'image/jpeg'
 
     // Attempt AI extraction — fall back to nulls so the flow never blocks the client
     let metrics: Record<string, number | null> = {
@@ -42,8 +67,6 @@ export async function POST(req: NextRequest) {
     } catch (aiErr) {
       await logError('extract-inbody:gemini', aiErr, { severity: 'warning', context: { memberId } })
     }
-
-    const supabase = createServiceClient()
 
     // DB foreign keys reference profiles.id, so resolve it from the auth user id
     const { data: profile, error: profileError } = await supabase
@@ -59,7 +82,7 @@ export async function POST(req: NextRequest) {
       .from('inbody_reports')
       .insert({
         member_id: profile.id,
-        image_url: imageUrl,
+        image_url: path, // store the private path; sign on read when displaying
         weight_kg: metrics.weight_kg,
         smm_kg: metrics.smm_kg,
         body_fat_percentage: metrics.body_fat_percentage,

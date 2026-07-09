@@ -4,6 +4,7 @@ import { generateTrainerAssessment, generateWorkoutPlan, generateNutritionPlan }
 import { sendPlanReadyEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
 import { getPlan } from '@/lib/billing/plans'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 // Free preview: a 3-day workout taster; nutrition + assessment stay locked.
 const FREE_ASSESSMENT = `## Your free preview
@@ -52,6 +53,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Backstop throttle on top of the per-plan scan caps: 10/user/hour.
+    if (!(await checkRateLimit(`generate-plans:${requestingUser.id}`, 10, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many plan generations. Please try again later.' }, { status: 429 })
+    }
+
     const { memberId } = await req.json()
     if (!memberId) {
       return NextResponse.json({ error: 'memberId is required' }, { status: 400 })
@@ -77,6 +83,16 @@ export async function POST(req: NextRequest) {
     const profile = profileRes.data
     const profileId = profile.id
 
+    // Age gate (DPDP: no processing of under-18s' data). Server-side backstop so
+    // the client age check can't be bypassed by calling the API directly.
+    const ageVal = typeof profile.age === 'number' ? profile.age : parseInt(profile.age)
+    if (Number.isNaN(ageVal) || ageVal < 18) {
+      return NextResponse.json(
+        { error: 'Vytal is only available to users aged 18 and over. Please add a valid age to your profile.', underage: true },
+        { status: 403 },
+      )
+    }
+
     // Rate guard: block rapid repeat generations so the AI cost can't be spammed.
     const { data: lastPlan } = await supabase
       .from('plans')
@@ -89,11 +105,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please wait a minute before regenerating your plans.' }, { status: 429 })
     }
 
+    // Super admins (the founder's own account) get full, uncapped plans.
+    const isAdmin = profile.role === 'super_admin'
+
     // Scan caps by tier. Free = 1 lifetime scan; paid individuals = N per calendar month.
     const memberTier: string | null = profile.plan_tier || null
-    const isFree = memberTier === 'free'
+    const isFree = !isAdmin && memberTier === 'free'
     const paidPlan = getPlan(memberTier)
-    const scanCap: number | null = isFree ? 1 : (paidPlan?.scansPerMonth ?? null)
+    const scanCap: number | null = isAdmin ? null : (isFree ? 1 : (paidPlan?.scansPerMonth ?? null))
     if (scanCap != null) {
       const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
       const q = supabase.from('scan_events').select('*', { count: 'exact', head: true }).eq('member_id', profileId)
@@ -122,8 +141,10 @@ export async function POST(req: NextRequest) {
       ...(profile.other_allergens ? [profile.other_allergens] : []),
     ]
     // Map the paid tier to a plan-depth level the AI can act on.
+    // Super admins get the deepest ('elite') plans.
     const tierLevel =
-      profile.plan_tier === 'individual_elite' ? 'elite'
+      isAdmin ? 'elite'
+      : profile.plan_tier === 'individual_elite' ? 'elite'
       : profile.plan_tier === 'individual_pro' ? 'pro'
       : profile.plan_tier === 'individual_solo' ? 'starter'
       : 'standard'
@@ -150,6 +171,8 @@ export async function POST(req: NextRequest) {
       competition_date: profile.competition_date || 'not specified',
       injury_history: profile.injury_history || 'None reported',
       medical_considerations: profile.medical_considerations || 'None reported',
+      diet_budget: typeof profile.diet_budget === 'number' ? profile.diet_budget : 3000,
+      supplements_ok: profile.supplements_ok === true,
     }
 
     const inbodyForAI = {

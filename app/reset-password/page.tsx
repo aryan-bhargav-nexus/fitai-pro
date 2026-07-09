@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import type { EmailOtpType } from '@supabase/supabase-js'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
@@ -13,33 +14,48 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [saving, setSaving] = useState(false)
+  const ran = useRef(false)
 
   useEffect(() => {
+    // Guard: the recovery token is single-use, so never process it twice
+    // (React strict-mode / re-renders would otherwise burn the token).
+    if (ran.current) return
+    ran.current = true
+
     const supabase = createClient()
+    const expired = 'This reset link is invalid or has expired. Please request a new one.'
+
     ;(async () => {
       try {
         const url = new URL(window.location.href)
-        const errDesc = url.searchParams.get('error_description')
-        if (errDesc) {
-          setErrorMsg(errDesc)
-          setStatus('error')
-          return
-        }
+        // Supabase may deliver the recovery grant in several shapes depending on
+        // project flow/email-template. Handle all of them:
+        const hash = new URLSearchParams(url.hash.replace(/^#/, ''))
+        const errDesc = url.searchParams.get('error_description') || hash.get('error_description')
+        if (errDesc) { setErrorMsg(errDesc); setStatus('error'); return }
+
         const code = url.searchParams.get('code')
+        const tokenHash = url.searchParams.get('token_hash')
+        const type = (url.searchParams.get('type') as EmailOtpType | null) || 'recovery'
+        const accessToken = hash.get('access_token')
+        const refreshToken = hash.get('refresh_token')
+
         if (code) {
+          // PKCE flow
           const { error } = await supabase.auth.exchangeCodeForSession(code)
-          if (error) {
-            setErrorMsg('This reset link is invalid or has expired. Please request a new one.')
-            setStatus('error')
-            return
-          }
+          if (error) { setErrorMsg(expired); setStatus('error'); return }
+        } else if (tokenHash) {
+          // OTP / token_hash flow (most email-scanner resilient)
+          const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
+          if (error) { setErrorMsg(expired); setStatus('error'); return }
+        } else if (accessToken && refreshToken) {
+          // Implicit flow — tokens arrive in the URL hash
+          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+          if (error) { setErrorMsg(expired); setStatus('error'); return }
         }
+
         const { data: { session } } = await supabase.auth.getSession()
-        if (!session) {
-          setErrorMsg('This reset link is invalid or has expired. Please request a new one.')
-          setStatus('error')
-          return
-        }
+        if (!session) { setErrorMsg(expired); setStatus('error'); return }
         setStatus('ready')
       } catch {
         setErrorMsg('Something went wrong opening this link. Please request a new one.')

@@ -20,6 +20,9 @@ const STATUS_MAP: Record<string, SubscriptionStatus> = {
 }
 
 export async function POST(req: NextRequest) {
+  // NOTE: intentionally NOT IP rate-limited. Razorpay must always be able to
+  // deliver billing events, and the HMAC signature check below already rejects
+  // any request that isn't a genuine Razorpay call — that is the throttle here.
   try {
     const rawBody = await req.text()
     const signature = req.headers.get('x-razorpay-signature')
@@ -59,7 +62,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true })
   } catch (err) {
     await logError('razorpay:webhook', err, { severity: 'critical' })
-    // Return 200 so Razorpay doesn't hammer retries on a parse error we logged.
-    return NextResponse.json({ received: true })
+    // The signature was already verified above, so a failure here is a genuine
+    // processing error (e.g. transient DB outage). Return 500 so Razorpay retries
+    // and we don't silently drop a billing state change.
+    return NextResponse.json({ error: 'Processing failed' }, { status: 500 })
   }
 }

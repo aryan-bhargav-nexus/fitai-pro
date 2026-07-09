@@ -292,6 +292,16 @@ Base calories on their BMR and goal. Be specific and practical.`
 - "starter" or "standard": a clear, practical plan with 3–4 meals.
 Always keep everything compliant with the dietary preference and allergens.`
 
+  const budget = Number((profile as { diet_budget?: number }).diet_budget) || 3000
+  const budgetRule = `MONTHLY FOOD BUDGET — CRITICAL: The member's monthly food budget is about ₹${budget.toLocaleString('en-IN')}. Design the ENTIRE plan (every meal and every option) to realistically fit within this monthly budget using affordable, locally-available Indian foods and cost-effective protein/staple sources. Do NOT suggest expensive or imported ingredients that would exceed the budget. Give each option a realistic "approx_cost".`
+
+  const optionsRule = `MEAL OPTIONS — For EVERY meal in "meal_plan", you MUST provide an "options" array with exactly THREE (3) distinct, interchangeable choices — the member picks one. Each option object: { "name": "string", "foods": ["string"], "calories": number, "protein_g": number, "carbs_g": number, "fats_g": number, "approx_cost": "string e.g. ₹60" }. All 3 options for a meal should hit similar calories/macros so they are freely swappable, comply with the dietary preference and allergens, and fit the monthly budget. Still include the meal-level "meal", "time" and target "calories"/"protein_g"/"carbs_g"/"fats_g".`
+
+  const okWithSupps = (profile as { supplements_ok?: boolean }).supplements_ok === true
+  const supplementRule = okWithSupps
+    ? `SUPPLEMENTS — The member is OPEN to whey protein and creatine. If they would genuinely help the member's goal, include them in "supplements" with simple dosing and timing. Keep "supplement_suggestions" as an empty array.`
+    : `SUPPLEMENTS — The member does NOT want supplements and prefers a food-only plan. Leave "supplements" as an EMPTY array — do not build any supplement into the plan. HOWEVER, if you genuinely believe a specific supplement (e.g. whey protein or creatine) would meaningfully help them reach their goal, add it to a separate "supplement_suggestions" array. Each item: { "name": "string", "why": "one short sentence", "optional": true }. Make clear (in "why") these are optional and that whole-food alternatives are already in the plan. If no supplement is truly needed, leave "supplement_suggestions" empty.`
+
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
@@ -304,7 +314,13 @@ ${allergenRule}
 
 ${tierRule}
 
-Generate the nutrition plan JSON now:`
+${budgetRule}
+
+${optionsRule}
+
+${supplementRule}
+
+Also include a top-level "supplement_suggestions" array (empty if none). Generate the nutrition plan JSON now:`
 
   const result = await withRetry(() => model.generateContent([basePrompt, userPrompt]))
   const text = result.response.text().trim()

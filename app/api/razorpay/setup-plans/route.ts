@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import crypto from 'crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { BILLING_PLANS } from '@/lib/billing/plans'
+import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 import { createPlan, isConfigured, isLiveMode } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
 
@@ -9,13 +11,22 @@ export const maxDuration = 60
 // One-time setup: creates a Razorpay Plan for each billing tier and stores the
 // resulting plan_id in billing_plan_map. Idempotent — tiers already mapped are
 // skipped, so re-running never creates duplicates.
-// Guarded by a secret key in the query string.
-const SETUP_KEY = 'vytal-rzp-setup-6d1f8a'
+// Guarded by a secret key supplied via the environment (no key in source).
+const SETUP_KEY = process.env.RAZORPAY_SETUP_KEY
 
 export async function GET(req: NextRequest) {
   try {
+    // Throttle to slow key brute-forcing: 10 attempts/IP/hour.
+    if (!(await checkRateLimit(`setup-plans:${clientIp(req)}`, 10, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
+    }
+    if (!SETUP_KEY) {
+      return NextResponse.json({ error: 'Setup route disabled' }, { status: 404 })
+    }
     const url = new URL(req.url)
-    if (url.searchParams.get('key') !== SETUP_KEY) {
+    const providedKey = url.searchParams.get('key') || ''
+    if (providedKey.length !== SETUP_KEY.length ||
+        !crypto.timingSafeEqual(Buffer.from(providedKey), Buffer.from(SETUP_KEY))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
     // ?force=1 recreates every plan — needed when switching test → live, since

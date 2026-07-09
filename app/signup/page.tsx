@@ -36,6 +36,7 @@ function SignupInner() {
   const [password, setPassword] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [awaitingVerification, setAwaitingVerification] = useState(false)
 
   useEffect(() => {
     if (!paymentsEnabledFor('individual')) router.replace('/individuals')
@@ -59,7 +60,8 @@ function SignupInner() {
       const res = await fetch('/api/signup-individual', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        // After verifying, land on /upgrade to complete payment.
+        body: JSON.stringify({ name, email, password, next: '/upgrade' }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -68,18 +70,37 @@ function SignupInner() {
         return
       }
 
-      const supabase = createClient()
-      const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
-      if (signInErr) {
-        toast.success('Account created! Please sign in.')
-        router.push('/login')
-        return
+      // Email confirmation disabled → already signed in; go straight to payment.
+      if (data.verified) {
+        const supabase = createClient()
+        const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
+        if (!signInErr) {
+          await startCheckout()
+          return
+        }
       }
 
-      await startCheckout()
+      // Otherwise they must verify their email before they can pay.
+      setAwaitingVerification(true)
+      setLoading(false)
     } catch {
       toast.error('An unexpected error occurred.')
       setLoading(false)
+    }
+  }
+
+  const resendVerification = async () => {
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/upgrade` },
+      })
+      if (error) { toast.error(error.message); return }
+      toast.success('Verification email sent again — check your inbox.')
+    } catch {
+      toast.error('Could not resend. Please try again.')
     }
   }
 
@@ -168,6 +189,27 @@ function SignupInner() {
             </div>
           </div>
 
+          {awaitingVerification ? (
+            <div>
+              <h1 className="font-syne font-black text-3xl text-white mb-3">Check your email</h1>
+              <p className="text-white/50 leading-relaxed mb-2">
+                We’ve sent a verification link to <span className="text-white font-semibold">{email}</span>.
+              </p>
+              <p className="text-white/40 leading-relaxed mb-8">
+                Confirm your account and you’ll be brought back to complete your {plan.label} payment. Nothing is charged until you do.
+              </p>
+              <button type="button" onClick={resendVerification}
+                className="w-full py-3.5 rounded-xl font-semibold text-white text-sm transition-all"
+                style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                Resend verification email
+              </button>
+              <p className="text-white/30 text-xs text-center mt-6">
+                Already verified?{' '}
+                <Link href="/login" className="text-white/60 hover:text-white transition-colors">Sign in</Link>
+              </p>
+            </div>
+          ) : (
+          <>
           <div className="mb-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
             style={{ background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.35)', color: '#60A5FA' }}>
             {plan.label} plan · {inr(plan.priceInr)}/mo
@@ -199,7 +241,7 @@ function SignupInner() {
               <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} required
                 className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: '#3B82F6' }} />
               <span className="text-white/45 text-[11px] leading-relaxed">
-                I understand Vytal is a <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated plans are <span className="text-white/70">not medical advice</span>. I use it entirely at my own risk and take <span className="text-white/70">full responsibility for any damage or consequence to my health or wellbeing</span>. I agree to the{' '}
+                I confirm I am <span className="text-white/70 font-semibold">18 years of age or older</span>. I understand Vytal is a <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated plans are <span className="text-white/70">not medical advice</span>. I use it entirely at my own risk and take <span className="text-white/70">full responsibility for any damage or consequence to my health or wellbeing</span>. I agree to the{' '}
                 <Link href="/terms" className="underline hover:text-white">Terms</Link> and{' '}
                 <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
               </span>
@@ -222,6 +264,8 @@ function SignupInner() {
             Already have an account?{' '}
             <Link href="/login" className="text-white/60 hover:text-white transition-colors">Sign in</Link>
           </p>
+          </>
+          )}
         </motion.div>
       </div>
     </div>

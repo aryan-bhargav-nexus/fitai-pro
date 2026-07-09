@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,10 +11,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'profileId is required' }, { status: 400 })
     }
 
+    // Authenticate — prefer an explicit Bearer token from the browser client
+    // (freshly refreshed) so a momentarily-stale cookie can't cause a 401.
+    const authHeader = req.headers.get('authorization') || ''
+    const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : null
     const userSupabase = createClient()
-    const { data: { user: requestingUser } } = await userSupabase.auth.getUser()
+    const { data: { user: requestingUser } } = bearer
+      ? await userSupabase.auth.getUser(bearer)
+      : await userSupabase.auth.getUser()
     if (!requestingUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Throttle deletions: 60/user/hour.
+    if (!(await checkRateLimit(`delete-member:${requestingUser.id}`, 60, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
     }
 
     const supabase = createServiceClient()
@@ -37,21 +49,47 @@ export async function POST(req: NextRequest) {
     if (!member) {
       return NextResponse.json({ error: 'Member not found' }, { status: 404 })
     }
-    if (member.role !== 'member') {
-      return NextResponse.json({ error: 'Cannot delete non-member accounts' }, { status: 403 })
+
+    const isSuperAdmin = requester.role === 'super_admin'
+
+    // Never allow deleting a super admin through this route.
+    if (member.role === 'super_admin') {
+      return NextResponse.json({ error: 'Cannot delete a super admin account' }, { status: 403 })
     }
-    if (requester.role === 'gym_owner' && member.gym_id !== requester.gym_id) {
+    // Only a super admin may remove a gym owner (which cascades their gym).
+    if (member.role === 'gym_owner' && !isSuperAdmin) {
+      return NextResponse.json({ error: 'Only a super admin can remove a gym owner' }, { status: 403 })
+    }
+    // A gym owner may only remove members of their own gym.
+    if (member.role === 'member' && requester.role === 'gym_owner' && member.gym_id !== requester.gym_id) {
       return NextResponse.json({ error: 'You can only remove members of your own gym' }, { status: 403 })
     }
 
-    // Remove dependent data first, then the profile, then the auth user.
-    await supabase.from('chat_messages').delete().eq('member_id', profileId)
-    await supabase.from('plans').delete().eq('member_id', profileId)
-    await supabase.from('inbody_reports').delete().eq('member_id', profileId)
-    await supabase.from('profiles').delete().eq('id', profileId)
-    if (member.user_id) {
-      await supabase.auth.admin.deleteUser(member.user_id)
+    // Helper: wipe a single account's dependent data + profile + auth user.
+    const purgeAccount = async (id: string, userId: string | null) => {
+      await supabase.from('chat_messages').delete().eq('member_id', id)
+      await supabase.from('plans').delete().eq('member_id', id)
+      await supabase.from('inbody_reports').delete().eq('member_id', id)
+      await supabase.from('profiles').delete().eq('id', id)
+      if (userId) await supabase.auth.admin.deleteUser(userId)
     }
+
+    // Removing a gym owner also removes their gym and every member in it,
+    // otherwise those members would be orphaned with no owner.
+    if (member.role === 'gym_owner' && member.gym_id) {
+      const { data: gymMembers } = await supabase
+        .from('profiles')
+        .select('id, user_id')
+        .eq('gym_id', member.gym_id)
+        .neq('id', profileId)
+      for (const gm of gymMembers || []) {
+        await purgeAccount(gm.id, gm.user_id)
+      }
+      await supabase.from('gyms').delete().eq('id', member.gym_id)
+    }
+
+    // Finally remove the target account itself.
+    await purgeAccount(member.id, member.user_id)
 
     return NextResponse.json({ success: true })
   } catch (err) {

@@ -1,0 +1,24 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#e7edf4"/>
+      <stop offset="1" stop-color="#a9b4c4"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#63cbff"/>
+      <stop offset="0.5" stop-color="#2b8bf1"/>
+      <stop offset="1" stop-color="#1a5cd8"/>
+    </linearGradient>
+    <linearGradient id="tri" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8bd8ff"/>
+      <stop offset="1" stop-color="#2f8cf0"/>
+    </linearGradient>
+  </defs>
+  <!-- left arm (silver) -->
+  <path d="M120 150 L196 150 L286 372 L256 392 Z" fill="url(#silver)"/>
+  <!-- right arm (blue) -->
+  <path d="M392 150 L316 150 L226 372 L256 392 Z" fill="url(#blue)"/>
+  <!-- triangle accent in the notch -->
+  <path d="M222 172 L290 172 L256 240 Z" fill="url(#tri)"/>
+</svg>
