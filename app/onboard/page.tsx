@@ -191,7 +191,10 @@ export default function OnboardPage() {
       }
       const { path } = await uploadRes.json()
 
-      await supabase.from('profiles').update({
+      // Fields every profile row is guaranteed to have. Kept separate so that an
+      // optional newer column (diet_budget / supplements_ok) that may be missing in
+      // the DB can never cause this whole update — including age — to fail silently.
+      const coreProfile: Record<string, unknown> = {
         primary_goal: goal,
         training_experience: experience,
         days_available: daysPerWeek,
@@ -200,8 +203,6 @@ export default function OnboardPage() {
         age: age ? parseInt(age) : null,
         gender: gender,
         dietary_preference: diet,
-        diet_budget: dietBudget,
-        supplements_ok: supplementsOk,
         sport: sport || null,
         target_goal: targetGoal || null,
         goal_timeframe: goalTimeframe || null,
@@ -211,21 +212,42 @@ export default function OnboardPage() {
         position: position || null,
         team_name: teamName || null,
         competition_date: competitionDate || null,
-      }).eq('user_id', user.id)
+      }
+
+      const { error: coreErr } = await supabase.from('profiles')
+        .update({ ...coreProfile, diet_budget: dietBudget, supplements_ok: supplementsOk })
+        .eq('user_id', user.id)
+
+      // If the newer columns don't exist yet, retry with just the core fields so
+      // that age/goal etc. still persist and plan generation isn't blocked.
+      if (coreErr) {
+        const { error: retryErr } = await supabase.from('profiles')
+          .update(coreProfile)
+          .eq('user_id', user.id)
+        if (retryErr) throw new Error('Could not save your details: ' + retryErr.message)
+      }
 
       const extractRes = await fetch('/api/extract-inbody', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path, memberId: user.id }),
       })
-      if (!extractRes.ok) throw new Error('Failed to extract InBody data')
+      if (!extractRes.ok) {
+        let msg = 'Failed to read your report. Please upload a clear photo and try again.'
+        try { const j = await extractRes.json(); if (j?.error) msg = j.error } catch {}
+        throw new Error(msg)
+      }
 
       const generateRes = await fetch('/api/generate-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ memberId: user.id }),
       })
-      if (!generateRes.ok) throw new Error('Failed to generate plans')
+      if (!generateRes.ok) {
+        let msg = 'Failed to generate plans'
+        try { const j = await generateRes.json(); if (j?.error) msg = j.error } catch {}
+        throw new Error(msg)
+      }
 
       clearInterval(interval)
       setProgress(100)
