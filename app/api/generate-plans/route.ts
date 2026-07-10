@@ -5,6 +5,7 @@ import { sendPlanReadyEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
 import { getPlan } from '@/lib/billing/plans'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { createPlanVersion } from '@/lib/services/plans'
 
 // Free preview: a 3-day workout taster; nutrition + assessment stay locked.
 const FREE_ASSESSMENT = `## Your free preview
@@ -227,6 +228,17 @@ export async function POST(req: NextRequest) {
       await logError('generate-plans:save', saveError.message, { severity: 'critical', context: { member: profile.name, profileId } })
       return NextResponse.json({ error: 'Failed to save plans: ' + saveError.message }, { status: 500 })
     }
+
+    // Snapshot this AI generation as version 1 for this plan (non-blocking)
+    await createPlanVersion(
+      supabase,
+      savedPlan.id,
+      profileId,
+      { trainer_assessment: assessment, workout_plan: workout, nutrition_plan: nutrition },
+      'ai_generation',
+      null,
+      null,
+    )
 
     await supabase.from('profiles').update({ onboarding_complete: true }).eq('user_id', memberId)
 

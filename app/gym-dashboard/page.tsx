@@ -13,7 +13,7 @@ export default async function GymDashboardPage() {
     .eq('user_id', user.id)
     .single()
 
-  if (!profile || profile.role !== 'gym_owner') redirect('/login')
+  if (!profile || !['gym_owner', 'trainer'].includes(profile.role)) redirect('/login')
 
   const { data: members } = await supabase
     .from('profiles')

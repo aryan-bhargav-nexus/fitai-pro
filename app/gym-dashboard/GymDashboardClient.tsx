@@ -25,6 +25,22 @@ interface MemberRow {
   plans: Array<{ generated_at: string }>
 }
 
+interface PlanVersionSummary {
+  id: string
+  version_number: number
+  change_source: string
+  change_reason: string | null
+  creator_name: string | null
+  created_at: string
+}
+
+interface PlanData {
+  id: string
+  trainer_assessment: string
+  workout_plan: string
+  nutrition_plan: string
+}
+
 interface Props {
   ownerProfile: Profile
   gymName: string
@@ -45,23 +61,58 @@ const expLabels: Record<string, string> = {
   advanced: 'Advanced',
 }
 
+const sourceLabels: Record<string, string> = {
+  ai_generation: 'AI Generated',
+  gym_owner: 'Owner Edit',
+  trainer: 'Trainer Edit',
+  super_admin: 'Admin Edit',
+  ai_recommendation: 'AI Recommendation',
+}
+
 export default function GymDashboardClient({ ownerProfile, gymName, audience = 'gym', initialMembers }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const L = getLabels(audience)
+  const isOwner = ownerProfile.role === 'gym_owner'
+
+  // --- member list state ---
   const [members, setMembers] = useState(initialMembers)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+
+  // --- add member modal ---
   const [showModal, setShowModal] = useState(false)
   const [newName, setNewName] = useState('')
   const [newEmail, setNewEmail] = useState('')
   const [creating, setCreating] = useState(false)
   const [createdCreds, setCreatedCreds] = useState<{ email: string; password: string } | null>(null)
+
+  // --- add trainer modal ---
+  const [showTrainerModal, setShowTrainerModal] = useState(false)
+  const [trainerName, setTrainerName] = useState('')
+  const [trainerEmail, setTrainerEmail] = useState('')
+  const [creatingTrainer, setCreatingTrainer] = useState(false)
+  const [trainerCreds, setTrainerCreds] = useState<{ email: string; password: string } | null>(null)
+
+  // --- member plan drawer ---
   const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null)
   const [memberPlans, setMemberPlans] = useState<{ assessment: string; workout: string; nutrition: string } | null>(null)
   const [loadingPlans, setLoadingPlans] = useState(false)
   const [planTab, setPlanTab] = useState<'assessment' | 'workout' | 'nutrition'>('assessment')
+  const [planId, setPlanId] = useState<string | null>(null)
+
+  // --- plan edit state ---
+  const [isEditingPlan, setIsEditingPlan] = useState(false)
+  const [editAssessment, setEditAssessment] = useState('')
+  const [editWorkout, setEditWorkout] = useState('')
+  const [editNutrition, setEditNutrition] = useState('')
+  const [savingPlan, setSavingPlan] = useState(false)
+
+  // --- plan history state ---
+  const [showHistory, setShowHistory] = useState(false)
+  const [planHistory, setPlanHistory] = useState<PlanVersionSummary[]>([])
+  const [loadingHistory, setLoadingHistory] = useState(false)
 
   const filtered = members.filter(m =>
     m.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -72,24 +123,19 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
     total: members.length,
     plansGenerated: members.filter(m => m.plans?.length > 0).length,
     thisMonth: members.filter(m => {
-      const date = new Date(m.created_at)
-      const now = new Date()
-      return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+      const d = new Date(m.created_at)
+      const n = new Date()
+      return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear()
     }).length,
     avgScore: Math.round(
-      (members
-        .map(m => m.inbody_reports?.[0]?.inbody_score)
-        .filter((s): s is number => s != null) as number[])
-        .reduce((a: number, b: number) => a + b, 0) /
-      Math.max(members.filter(m => m.inbody_reports?.[0]?.inbody_score != null).length, 1)
+      (members.map(m => m.inbody_reports?.[0]?.inbody_score).filter((s): s is number => s != null) as number[])
+        .reduce((a, b) => a + b, 0) /
+        Math.max(members.filter(m => m.inbody_reports?.[0]?.inbody_score != null).length, 1)
     ),
   }
 
   const createMember = async () => {
-    if (!newName.trim() || !newEmail.trim()) {
-      toast.error('Please enter name and email')
-      return
-    }
+    if (!newName.trim() || !newEmail.trim()) { toast.error('Please enter name and email'); return }
     setCreating(true)
     try {
       const res = await fetch('/api/create-member', {
@@ -99,22 +145,36 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to create member')
-
       toast.success('Member account created')
       setCreatedCreds({ email: newEmail, password: data.tempPassword })
-      setNewName('')
-      setNewEmail('')
+      setNewName(''); setNewEmail('')
       router.refresh()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to create member')
-    } finally {
-      setCreating(false)
-    }
+    } finally { setCreating(false) }
+  }
+
+  const createTrainer = async () => {
+    if (!trainerName.trim() || !trainerEmail.trim()) { toast.error('Please enter name and email'); return }
+    setCreatingTrainer(true)
+    try {
+      const res = await fetch('/api/create-trainer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: trainerName, email: trainerEmail, gymId: ownerProfile.gym_id }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to create trainer')
+      toast.success('Trainer account created')
+      setTrainerCreds({ email: trainerEmail, password: data.tempPassword })
+      setTrainerName(''); setTrainerEmail('')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create trainer')
+    } finally { setCreatingTrainer(false) }
   }
 
   const deleteMember = async (member: MemberRow) => {
-    setConfirmingId(null)
-    setRemovingId(member.id)
+    setConfirmingId(null); setRemovingId(member.id)
     try {
       const res = await fetch('/api/delete-member', {
         method: 'POST',
@@ -127,61 +187,102 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       toast.success(`${member.name} removed`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to remove member')
-    } finally {
-      setRemovingId(null)
-    }
+    } finally { setRemovingId(null) }
+  }
+
+  const closeDrawer = () => {
+    setSelectedMember(null); setMemberPlans(null); setPlanId(null)
+    setIsEditingPlan(false); setEditAssessment(''); setEditWorkout(''); setEditNutrition('')
+    setShowHistory(false); setPlanHistory([])
   }
 
   const viewMember = async (member: MemberRow) => {
-    setSelectedMember(member)
-    setMemberPlans(null)
-    setPlanTab('assessment')
+    setSelectedMember(member); setMemberPlans(null); setPlanId(null)
+    setPlanTab('assessment'); setIsEditingPlan(false); setShowHistory(false); setPlanHistory([])
     setLoadingPlans(true)
-
     const { data } = await supabase
       .from('plans')
-      .select('trainer_assessment, workout_plan, nutrition_plan')
+      .select('id, trainer_assessment, workout_plan, nutrition_plan')
       .eq('member_id', member.id)
       .order('generated_at', { ascending: false })
       .limit(1)
       .single()
-
     if (data) {
-      setMemberPlans({
-        assessment: data.trainer_assessment,
-        workout: data.workout_plan,
-        nutrition: data.nutrition_plan,
-      })
+      const p = data as PlanData
+      setPlanId(p.id)
+      setMemberPlans({ assessment: p.trainer_assessment, workout: p.workout_plan, nutrition: p.nutrition_plan })
     }
     setLoadingPlans(false)
   }
 
+  const startEditing = () => {
+    if (!memberPlans) return
+    setEditAssessment(memberPlans.assessment || '')
+    setEditWorkout(memberPlans.workout || '')
+    setEditNutrition(memberPlans.nutrition || '')
+    setIsEditingPlan(true); setShowHistory(false)
+  }
+
+  const cancelEditing = () => {
+    setIsEditingPlan(false); setEditAssessment(''); setEditWorkout(''); setEditNutrition('')
+  }
+
+  const savePlanChanges = async () => {
+    if (!planId) return
+    setSavingPlan(true)
+    try {
+      const res = await fetch(`/api/plans/${planId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          trainer_assessment: editAssessment,
+          workout_plan: editWorkout,
+          nutrition_plan: editNutrition,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to save plan')
+      setMemberPlans({ assessment: editAssessment, workout: editWorkout, nutrition: editNutrition })
+      setIsEditingPlan(false)
+      toast.success('Plan saved')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save plan')
+    } finally { setSavingPlan(false) }
+  }
+
+  const loadPlanHistory = async () => {
+    if (!planId) return
+    setShowHistory(true); setIsEditingPlan(false); setLoadingHistory(true)
+    try {
+      const res = await fetch(`/api/plans/${planId}/history`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to load history')
+      setPlanHistory(data.versions || [])
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load history')
+      setShowHistory(false)
+    } finally { setLoadingHistory(false) }
+  }
+
   const signOut = async () => {
-    // Full navigation through the server sign-out route so the auth cookies are
-    // actually cleared (a soft router.push left the session alive).
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
     window.location.href = '/auth/signout'
   }
 
   return (
     <div className="min-h-screen" style={{ background: '#000' }}>
+      {/* ── HEADER ── */}
       <header
         className="sticky top-0 z-40 px-4 md:px-6 py-4"
         style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}
       >
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex flex-col leading-tight">
-              <div
-                className="font-syne font-black text-2xl"
-                style={{
-                  background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-              >
-                Vytal
-              </div>
+            <div
+              className="font-syne font-black text-2xl"
+              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+            >
+              Vytal
             </div>
             <span
               className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
@@ -206,9 +307,12 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       <main className="max-w-6xl mx-auto px-4 md:px-6 py-8">
         <div className="mb-8">
           <h1 className="font-syne font-black text-3xl text-white mb-1">{gymName}</h1>
-          <p className="text-white/40">View-only dashboard · {members.length} {L.members.toLowerCase()}</p>
+          <p className="text-white/40">
+            {isOwner ? 'Owner dashboard' : 'Trainer dashboard'} · {members.length} {L.members.toLowerCase()}
+          </p>
         </div>
 
+        {/* ── STATS ── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
             { label: `Total ${L.members}`, value: stats.total, icon: '👥' },
@@ -216,11 +320,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
             { label: 'This Month', value: stats.thisMonth, icon: '📅' },
             { label: 'Avg InBody Score', value: stats.avgScore || '—', icon: '🏆' },
           ].map((s, i) => (
-            <div
-              key={i}
-              className="rounded-2xl p-5"
-              style={{ background: '#111', border: '1px solid #1a1a1a' }}
-            >
+            <div key={i} className="rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
               <div className="text-xl mb-2">{s.icon}</div>
               <div className="font-mono font-black text-2xl" style={{ color: '#3B82F6' }}>{s.value}</div>
               <div className="text-white/40 text-sm mt-1">{s.label}</div>
@@ -228,8 +328,12 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           ))}
         </div>
 
+        {/* ── MEMBER TABLE ── */}
         <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-          <div className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style={{ borderBottom: '1px solid #1a1a1a' }}>
+          <div
+            className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+            style={{ borderBottom: '1px solid #1a1a1a' }}
+          >
             <h2 className="font-syne font-bold text-white text-lg">{L.members}</h2>
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <div
@@ -248,13 +352,24 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   className="bg-transparent text-white text-sm outline-none placeholder:text-white/20 w-40"
                 />
               </div>
-              <button
-                onClick={() => { setCreatedCreds(null); setShowModal(true) }}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-black whitespace-nowrap"
-                style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 16px rgba(59,130,246,0.3)' }}
-              >
-                + {L.addMember}
-              </button>
+              {isOwner && (
+                <button
+                  onClick={() => { setTrainerCreds(null); setShowTrainerModal(true) }}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap"
+                  style={{ background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.25)', color: '#22D3EE' }}
+                >
+                  + Trainer
+                </button>
+              )}
+              {isOwner && (
+                <button
+                  onClick={() => { setCreatedCreds(null); setShowModal(true) }}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-black whitespace-nowrap"
+                  style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 16px rgba(59,130,246,0.3)' }}
+                >
+                  + {L.addMember}
+                </button>
+              )}
             </div>
           </div>
 
@@ -277,14 +392,15 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-white/30">
-                      {search ? `No ${L.members.toLowerCase()} found` : `No ${L.members.toLowerCase()} yet. ${L.addMember} to get started!`}
+                      {search
+                        ? `No ${L.members.toLowerCase()} found`
+                        : `No ${L.members.toLowerCase()} yet. ${L.addMember} to get started!`}
                     </td>
                   </tr>
                 ) : (
                   filtered.map((member, i) => {
                     const score = member.inbody_reports?.[0]?.inbody_score
                     const hasPlan = member.plans?.length > 0
-
                     return (
                       <tr
                         key={member.id}
@@ -306,10 +422,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                         </td>
                         <td className="px-6 py-4">
                           {score ? (
-                            <span
-                              className="font-mono font-bold text-sm"
-                              style={{ color: score >= 80 ? '#4ade80' : score >= 60 ? '#3B82F6' : '#f87171' }}
-                            >
+                            <span className="font-mono font-bold text-sm" style={{ color: score >= 80 ? '#4ade80' : score >= 60 ? '#3B82F6' : '#f87171' }}>
                               {score}
                             </span>
                           ) : (
@@ -362,20 +475,17 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         </div>
       </main>
 
+      {/* ── ADD MEMBER MODAL ── */}
       <AnimatePresence>
         {showModal && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }}
             onClick={() => setShowModal(false)}
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
               transition={{ duration: 0.2 }}
               className="w-full max-w-md rounded-2xl p-6"
               style={{ background: '#111', border: '1px solid #1a1a1a' }}
@@ -384,8 +494,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
               {createdCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Member created ✅</h2>
-                  <p className="text-white/40 text-sm mb-6">Share these login details with the member. They can change the password anytime via &ldquo;Forgot password&rdquo; on the login page.</p>
-
+                  <p className="text-white/40 text-sm mb-6">Share these login details. They can change the password via &ldquo;Forgot password&rdquo; on the login page.</p>
                   <div className="space-y-3 mb-6">
                     <div>
                       <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div>
@@ -396,77 +505,46 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                       <div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.password}</div>
                     </div>
                   </div>
-
                   <div className="flex gap-3">
                     <button
                       onClick={() => { navigator.clipboard.writeText(`Email: ${createdCreds.email}\nPassword: ${createdCreds.password}`); toast.success('Copied') }}
-                      className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium"
-                      style={{ border: '1px solid #1a1a1a' }}
-                    >
-                      Copy
-                    </button>
+                      className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}
+                    >Copy</button>
                     <button
                       onClick={() => { setCreatedCreds(null); setShowModal(false) }}
                       className="flex-[2] py-3 rounded-xl font-bold text-black text-sm"
                       style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
-                    >
-                      Done
-                    </button>
+                    >Done</button>
                   </div>
                 </>
               ) : (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Add New Member</h2>
-                  <p className="text-white/40 text-sm mb-6">We'll create their account and show you their login details to share.</p>
-
+                  <p className="text-white/40 text-sm mb-6">We&apos;ll create their account and show you login details to share.</p>
                   <div className="space-y-4 mb-6">
                     <div>
                       <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label>
-                      <input
-                        type="text"
-                        value={newName}
-                        onChange={e => setNewName(e.target.value)}
-                        placeholder="Alex Johnson"
+                      <input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Alex Johnson"
                         className="w-full px-4 py-3 rounded-xl text-white text-sm"
                         style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
                         onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
-                      />
+                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')} />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label>
-                      <input
-                        type="email"
-                        value={newEmail}
-                        onChange={e => setNewEmail(e.target.value)}
-                        placeholder="alex@example.com"
+                      <input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="alex@example.com"
                         className="w-full px-4 py-3 rounded-xl text-white text-sm"
                         style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
                         onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
-                      />
+                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')} />
                     </div>
                   </div>
-
                   <div className="flex gap-3">
-                    <button
-                      onClick={() => setShowModal(false)}
-                      className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium"
-                      style={{ border: '1px solid #1a1a1a' }}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={createMember}
-                      disabled={creating}
+                    <button onClick={() => setShowModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Cancel</button>
+                    <button onClick={createMember} disabled={creating}
                       className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
-                    >
-                      {creating ? (
-                        <><LoadingSpinner size={16} /> Creating...</>
-                      ) : (
-                        'Create Member →'
-                      )}
+                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+                      {creating ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Member →'}
                     </button>
                   </div>
                 </>
@@ -476,25 +554,100 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         )}
       </AnimatePresence>
 
+      {/* ── ADD TRAINER MODAL ── */}
+      <AnimatePresence>
+        {showTrainerModal && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }}
+            onClick={() => setShowTrainerModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="w-full max-w-md rounded-2xl p-6"
+              style={{ background: '#111', border: '1px solid #1a1a1a' }}
+              onClick={e => e.stopPropagation()}
+            >
+              {trainerCreds ? (
+                <>
+                  <h2 className="font-syne font-bold text-xl text-white mb-2">Trainer created ✅</h2>
+                  <p className="text-white/40 text-sm mb-6">Share these login details. They can change the password via &ldquo;Forgot password&rdquo; on the login page.</p>
+                  <div className="space-y-3 mb-6">
+                    <div>
+                      <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div>
+                      <div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#22D3EE' }}>{trainerCreds.email}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div>
+                      <div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#22D3EE' }}>{trainerCreds.password}</div>
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(`Email: ${trainerCreds.email}\nPassword: ${trainerCreds.password}`); toast.success('Copied') }}
+                      className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}
+                    >Copy</button>
+                    <button onClick={() => { setTrainerCreds(null); setShowTrainerModal(false) }}
+                      className="flex-[2] py-3 rounded-xl font-bold text-black text-sm"
+                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Done</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-syne font-bold text-xl text-white mb-2">Add Trainer</h2>
+                  <p className="text-white/40 text-sm mb-6">Trainers can view and edit member plans. They cannot add or remove members.</p>
+                  <div className="space-y-4 mb-6">
+                    <div>
+                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label>
+                      <input type="text" value={trainerName} onChange={e => setTrainerName(e.target.value)} placeholder="Sam Trainer"
+                        className="w-full px-4 py-3 rounded-xl text-white text-sm"
+                        style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
+                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label>
+                      <input type="email" value={trainerEmail} onChange={e => setTrainerEmail(e.target.value)} placeholder="sam@gym.com"
+                        className="w-full px-4 py-3 rounded-xl text-white text-sm"
+                        style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
+                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')} />
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <button onClick={() => setShowTrainerModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Cancel</button>
+                    <button onClick={createTrainer} disabled={creatingTrainer}
+                      className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
+                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+                      {creatingTrainer ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Trainer →'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── MEMBER PLAN DRAWER ── */}
       <AnimatePresence>
         {selectedMember && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-start justify-end"
             style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-            onClick={() => { setSelectedMember(null); setMemberPlans(null) }}
+            onClick={closeDrawer}
           >
             <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
+              initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
               className="h-full w-full max-w-2xl overflow-y-auto"
               style={{ background: '#0a0a0a', borderLeft: '1px solid #1a1a1a' }}
               onClick={e => e.stopPropagation()}
             >
+              {/* Drawer header */}
               <div
                 className="sticky top-0 px-6 py-4 flex items-center justify-between"
                 style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(10,10,10,0.95)', backdropFilter: 'blur(12px)' }}
@@ -504,15 +657,14 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   <p className="text-white/30 text-xs">{selectedMember.email}</p>
                 </div>
                 <button
-                  onClick={() => { setSelectedMember(null); setMemberPlans(null) }}
+                  onClick={closeDrawer}
                   className="w-8 h-8 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors"
                   style={{ background: '#111' }}
-                >
-                  ✕
-                </button>
+                >✕</button>
               </div>
 
               <div className="p-6">
+                {/* Stats grid */}
                 <div className="grid grid-cols-2 gap-3 mb-6">
                   {[
                     { label: 'Goal', value: selectedMember.primary_goal ? goalLabels[selectedMember.primary_goal] : '—' },
@@ -527,33 +679,150 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   ))}
                 </div>
 
+                {/* Plan content */}
                 {loadingPlans ? (
-                  <div className="flex items-center justify-center py-12">
-                    <LoadingSpinner size={32} />
-                  </div>
+                  <div className="flex items-center justify-center py-12"><LoadingSpinner size={32} /></div>
                 ) : memberPlans ? (
-                  <div className="space-y-3">
-                    <div className="flex gap-1 p-1 rounded-2xl" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-                      {(['assessment', 'workout', 'nutrition'] as const).map(t => (
+                  <>
+                    {/* Action bar — only in normal view mode */}
+                    {!isEditingPlan && !showHistory && (
+                      <div className="flex gap-2 mb-4">
                         <button
-                          key={t}
-                          onClick={() => setPlanTab(t)}
-                          className="flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all"
-                          style={{
-                            background: planTab === t ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
-                            color: planTab === t ? '#000' : 'rgba(255,255,255,0.5)',
-                          }}
+                          onClick={startEditing}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all"
+                          style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}
                         >
-                          {t === 'assessment' ? 'Assessment' : t === 'workout' ? 'Workout' : 'Nutrition'}
+                          ✏️ Edit Plan
                         </button>
-                      ))}
-                    </div>
-                    <div className="pt-2">
-                      {planTab === 'assessment' && <AssessmentTab assessment={memberPlans.assessment} />}
-                      {planTab === 'workout' && <WorkoutTab workoutPlan={memberPlans.workout} isFree={false} />}
-                      {planTab === 'nutrition' && <NutritionTab nutritionPlan={memberPlans.nutrition} />}
-                    </div>
-                  </div>
+                        {planId && (
+                          <button
+                            onClick={loadPlanHistory}
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all"
+                            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
+                          >
+                            🕐 History
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* ── EDIT MODE ── */}
+                    {isEditingPlan && (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-white/50 text-xs font-semibold uppercase tracking-wider">Editing Plan</span>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={cancelEditing}
+                              className="px-3 py-1.5 rounded-xl text-xs font-semibold"
+                              style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.5)' }}
+                            >Cancel</button>
+                            <button
+                              onClick={savePlanChanges}
+                              disabled={savingPlan}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-black flex items-center gap-1.5"
+                              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+                            >
+                              {savingPlan ? <><LoadingSpinner size={12} /> Saving...</> : 'Save Changes'}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex gap-1 p-1 rounded-2xl" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                          {(['assessment', 'workout', 'nutrition'] as const).map(t => (
+                            <button
+                              key={t}
+                              onClick={() => setPlanTab(t)}
+                              className="flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all"
+                              style={{
+                                background: planTab === t ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
+                                color: planTab === t ? '#000' : 'rgba(255,255,255,0.5)',
+                              }}
+                            >{t}</button>
+                          ))}
+                        </div>
+                        <textarea
+                          value={planTab === 'assessment' ? editAssessment : planTab === 'workout' ? editWorkout : editNutrition}
+                          onChange={e => {
+                            if (planTab === 'assessment') setEditAssessment(e.target.value)
+                            else if (planTab === 'workout') setEditWorkout(e.target.value)
+                            else setEditNutrition(e.target.value)
+                          }}
+                          rows={18}
+                          className="w-full text-sm font-mono rounded-xl p-4 resize-none"
+                          style={{ background: '#111', border: '1px solid rgba(59,130,246,0.3)', color: 'rgba(255,255,255,0.85)', outline: 'none' }}
+                          placeholder={planTab === 'assessment' ? 'Trainer assessment in Markdown...' : 'JSON plan object...'}
+                        />
+                        <p className="text-white/20 text-xs">
+                          {planTab === 'workout' || planTab === 'nutrition'
+                            ? 'Must be valid JSON. Each save creates a versioned snapshot.'
+                            : 'Markdown is supported. Each save creates a versioned snapshot.'}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* ── HISTORY MODE ── */}
+                    {showHistory && (
+                      <div>
+                        <button
+                          onClick={() => setShowHistory(false)}
+                          className="flex items-center gap-1.5 text-xs text-white/40 hover:text-white mb-4 transition-colors"
+                        >← Back to Plans</button>
+                        <h3 className="font-syne font-bold text-white text-sm mb-3">Edit History</h3>
+                        {loadingHistory ? (
+                          <div className="flex items-center justify-center py-8"><LoadingSpinner size={24} /></div>
+                        ) : planHistory.length === 0 ? (
+                          <p className="text-white/30 text-sm text-center py-8">No edit history yet.</p>
+                        ) : (
+                          <div className="space-y-2">
+                            {planHistory.map(v => (
+                              <div key={v.id} className="rounded-xl p-4" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                                <div className="flex items-center justify-between mb-1.5">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className="font-mono text-xs font-bold px-2 py-0.5 rounded-full"
+                                      style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6' }}
+                                    >v{v.version_number}</span>
+                                    <span className="text-white/60 text-xs">{sourceLabels[v.change_source] || v.change_source}</span>
+                                  </div>
+                                  <span className="text-white/30 text-xs">
+                                    {new Date(v.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                  </span>
+                                </div>
+                                {v.creator_name && <p className="text-white/30 text-xs">by {v.creator_name}</p>}
+                                {v.change_reason && <p className="text-white/25 text-xs mt-1 italic">&ldquo;{v.change_reason}&rdquo;</p>}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* ── NORMAL PLAN VIEW ── */}
+                    {!isEditingPlan && !showHistory && (
+                      <div className="space-y-3">
+                        <div className="flex gap-1 p-1 rounded-2xl" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                          {(['assessment', 'workout', 'nutrition'] as const).map(t => (
+                            <button
+                              key={t}
+                              onClick={() => setPlanTab(t)}
+                              className="flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all"
+                              style={{
+                                background: planTab === t ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
+                                color: planTab === t ? '#000' : 'rgba(255,255,255,0.5)',
+                              }}
+                            >
+                              {t === 'assessment' ? 'Assessment' : t === 'workout' ? 'Workout' : 'Nutrition'}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="pt-2">
+                          {planTab === 'assessment' && <AssessmentTab assessment={memberPlans.assessment} />}
+                          {planTab === 'workout' && <WorkoutTab workoutPlan={memberPlans.workout} isFree={false} />}
+                          {planTab === 'nutrition' && <NutritionTab nutritionPlan={memberPlans.nutrition} />}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className="py-12 text-center text-white/30">
                     <div className="text-3xl mb-3">📋</div>

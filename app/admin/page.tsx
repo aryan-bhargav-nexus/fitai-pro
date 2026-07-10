@@ -76,6 +76,7 @@ export default async function AdminPage() {
       errors={(errorsRes.data as any) || []}
       totalGenerations={planRows.length}
       flagThreshold={FLAG_THRESHOLD}
+      myOnboardingComplete={!!profile.onboarding_complete}
     />
   )
 }

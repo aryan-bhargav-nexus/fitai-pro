@@ -6,6 +6,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import AssessmentTab from '@/components/member/AssessmentTab'
+import WorkoutTab from '@/components/member/WorkoutTab'
+import NutritionTab from '@/components/member/NutritionTab'
 import { BILLING_PLANS } from '@/lib/billing/plans'
 
 const PLAN_LABEL: Record<string, string> = Object.fromEntries(
@@ -104,6 +107,7 @@ interface Props {
   errors: ErrorLog[]
   totalGenerations: number
   flagThreshold: number
+  myOnboardingComplete: boolean
 }
 
 type Tab = 'gyms' | 'members' | 'plans' | 'abuse' | 'alerts' | 'prompts'
@@ -121,6 +125,7 @@ const severityStyle: Record<string, { bg: string; color: string; border: string 
 export default function AdminClient({
   gyms: initGyms, members, prompts: initPrompts,
   plans, activity, errors: initErrors, totalGenerations, flagThreshold,
+  myOnboardingComplete,
 }: Props) {
   const router = useRouter()
   const supabase = createClient()
@@ -138,6 +143,7 @@ export default function AdminClient({
   const [savingPrompt, setSavingPrompt] = useState(false)
   const [search, setSearch] = useState('')
   const [viewPlan, setViewPlan] = useState<PlanRow | null>(null)
+  const [planTab, setPlanTab] = useState<'assessment' | 'workout' | 'nutrition'>('assessment')
   const [showFlaggedOnly, setShowFlaggedOnly] = useState(false)
   const [hideResolved, setHideResolved] = useState(true)
   const [memberList, setMemberList] = useState(members)
@@ -300,11 +306,11 @@ export default function AdminClient({
             </span>
           </div>
           <a
-            href="/onboard"
+            href={myOnboardingComplete ? '/member-dashboard' : '/onboard'}
             className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors"
             style={{ border: '1px solid #1a1a1a' }}
           >
-            My plan →
+            {myOnboardingComplete ? 'My plan →' : 'Create my plan →'}
           </a>
           <button
             onClick={signOut}
@@ -547,7 +553,7 @@ export default function AdminClient({
                 </thead>
                 <tbody>
                   {plans.map((p, i) => (
-                    <tr key={p.id} className="hover:bg-white/[0.02] cursor-pointer" style={{ borderBottom: i < plans.length - 1 ? '1px solid #1a1a1a' : 'none' }} onClick={() => setViewPlan(p)}>
+                    <tr key={p.id} className="hover:bg-white/[0.02] cursor-pointer" style={{ borderBottom: i < plans.length - 1 ? '1px solid #1a1a1a' : 'none' }} onClick={() => { setPlanTab('assessment'); setViewPlan(p) }}>
                       <td className="px-6 py-4 font-medium text-white">
                         {p.profiles?.name || '—'}
                         <div className="text-white/30 text-xs">{p.profiles?.email}</div>
@@ -753,20 +759,30 @@ export default function AdminClient({
                 <button onClick={() => setViewPlan(null)} className="text-white/40 hover:text-white text-sm px-3 py-1.5 rounded-xl" style={{ border: '1px solid #1a1a1a' }}>Close</button>
               </div>
 
-              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#3B82F6' }}>Trainer Assessment</h3>
-              <pre className="whitespace-pre-wrap text-white/70 text-xs leading-relaxed mb-6 p-4 rounded-xl" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', fontFamily: 'inherit' }}>
-                {viewPlan.trainer_assessment}
-              </pre>
+              {/* Same tabbed view a client sees */}
+              <div className="flex gap-1 mb-5 p-1 rounded-2xl inline-flex" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+                {([
+                  { id: 'assessment' as const, label: 'Assessment', icon: '📋' },
+                  { id: 'workout' as const, label: 'Workout', icon: '🏋️' },
+                  { id: 'nutrition' as const, label: 'Nutrition', icon: '🥗' },
+                ]).map(t => (
+                  <button
+                    key={t.id}
+                    onClick={() => setPlanTab(t.id)}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
+                    style={{
+                      background: planTab === t.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
+                      color: planTab === t.id ? '#000' : 'rgba(255,255,255,0.5)',
+                    }}
+                  >
+                    <span>{t.icon}</span><span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
 
-              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#3B82F6' }}>Workout Plan</h3>
-              <pre className="whitespace-pre-wrap text-white/60 text-xs font-mono leading-relaxed mb-6 p-4 rounded-xl overflow-x-auto" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
-                {prettyJson(viewPlan.workout_plan)}
-              </pre>
-
-              <h3 className="font-syne font-bold text-sm mb-2" style={{ color: '#3B82F6' }}>Nutrition Plan</h3>
-              <pre className="whitespace-pre-wrap text-white/60 text-xs font-mono leading-relaxed p-4 rounded-xl overflow-x-auto" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
-                {prettyJson(viewPlan.nutrition_plan)}
-              </pre>
+              {planTab === 'assessment' && <AssessmentTab assessment={viewPlan.trainer_assessment} />}
+              {planTab === 'workout' && <WorkoutTab workoutPlan={viewPlan.workout_plan} />}
+              {planTab === 'nutrition' && <NutritionTab nutritionPlan={viewPlan.nutrition_plan} />}
             </motion.div>
           </motion.div>
         )}

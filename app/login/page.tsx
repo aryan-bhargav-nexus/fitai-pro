@@ -80,7 +80,7 @@ export default function LoginPage() {
 
       if (profile.role === 'super_admin') {
         router.push('/admin')
-      } else if (profile.role === 'gym_owner') {
+      } else if (profile.role === 'gym_owner' || profile.role === 'trainer') {
         router.push('/gym-dashboard')
       } else if (!profile.onboarding_complete) {
         router.push('/onboard')

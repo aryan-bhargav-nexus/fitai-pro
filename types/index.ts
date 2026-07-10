@@ -1,4 +1,4 @@
-export type UserRole = 'super_admin' | 'gym_owner' | 'member'
+export type UserRole = 'super_admin' | 'gym_owner' | 'trainer' | 'member'
 
 export interface Gym {
   id: string
@@ -73,6 +73,29 @@ export interface MemberWithPlans {
   profile: Profile
   inbody: InBodyReport | null
   plans: Plans | null
+}
+
+export interface PlanVersion {
+  id: string
+  plan_id: string
+  member_id: string
+  version_number: number
+  trainer_assessment: string | null
+  workout_plan: string | null
+  nutrition_plan: string | null
+  change_source: 'ai_generation' | 'gym_owner' | 'trainer' | 'super_admin' | 'ai_recommendation'
+  change_reason: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export interface MemberEvent {
+  id: string
+  member_id: string
+  gym_id: string | null
+  event_type: string
+  event_data: Record<string, unknown> | null
+  created_at: string
 }
 
 export interface OnboardingData {

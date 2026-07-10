@@ -43,7 +43,7 @@ export async function middleware(request: NextRequest) {
       const url = request.nextUrl.clone()
       if (profile.role === 'super_admin') {
         url.pathname = '/admin'
-      } else if (profile.role === 'gym_owner') {
+      } else if (profile.role === 'gym_owner' || profile.role === 'trainer') {
         url.pathname = '/gym-dashboard'
       } else if (!profile.onboarding_complete) {
         url.pathname = '/onboard'
