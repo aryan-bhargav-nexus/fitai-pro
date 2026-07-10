@@ -32,8 +32,8 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
 
   const hasPerPlanFeatures = plans.some(p => p.features && p.features.length)
   const includes = audience.key === 'individuals'
-    ? ['AI workout & nutrition plan', 'InBody-driven personalisation', 'Goal feasibility check', '24/7 AI coach chat']
-    : ['AI workout & nutrition plans', 'InBody analysis & progress tracking', 'Owner dashboard & auto reports', '24/7 AI coach for everyone']
+    ? ['AI workout & nutrition plan', 'Body-composition-driven personalisation', 'Goal feasibility check', '24/7 AI assistant chat']
+    : ['AI workout & nutrition plans', 'Body composition analysis & progress tracking', 'Owner dashboard & auto reports', '24/7 AI assistant for everyone']
 
   const grid =
     plans.length === 1

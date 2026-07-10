@@ -54,6 +54,44 @@ export async function sendErrorAlertEmail(
   return data
 }
 
+// Sends a Founding Partner / demo application to the Vytal inbox.
+export async function sendFoundingPartnerEmail(data: {
+  name: string
+  email: string
+  businessName?: string
+  businessType?: string
+  city?: string
+  count?: string
+  phone?: string
+  message?: string
+}) {
+  const resend = getResend()
+  const rows = ([
+    ['Name', data.name],
+    ['Email', data.email],
+    ['Business', data.businessName],
+    ['Type', data.businessType],
+    ['City', data.city],
+    ['Members / clients', data.count],
+    ['Phone', data.phone],
+    ['Message', data.message],
+  ] as [string, string | undefined][])
+    .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:#888;white-space:nowrap;vertical-align:top">${k}</td><td style="color:#fff">${(v && v.trim()) ? String(v) : '—'}</td></tr>`)
+    .join('')
+  const { data: sent, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: ['get.vital.ai@gmail.com', ADMIN_ALERT_EMAIL],
+    subject: `🚀 Founding Partner application — ${data.businessName || data.name}`,
+    html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
+      <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
+      <h2 style="margin:16px 0 4px">New Founding Partner application</h2>
+      <table style="font-size:14px;margin-top:12px;border-collapse:collapse">${rows}</table>
+    </body></html>`,
+  })
+  if (error) throw new Error(`Failed to send founding-partner email: ${error.message}`)
+  return sent
+}
+
 export async function sendWelcomeEmail(
   to: string,
   name: string,
@@ -93,7 +131,7 @@ export async function sendWelcomeEmail(
     <div class="logo">Vytal</div>
     <div class="card">
       <h1>Welcome, ${name}! 👋</h1>
-      <p>Your ${gymName} trainer has set up your Vytal account. You now have access to AI-powered personalised workout plans, nutrition guides, and your own 24/7 AI trainer.</p>
+      <p>Your ${gymName} trainer has set up your Vytal account. You now have access to AI-powered personalised workout plans, nutrition guides, and your own 24/7 AI assistant.</p>
 
       <p>Here are your login credentials:</p>
 
@@ -105,7 +143,7 @@ export async function sendWelcomeEmail(
 
       <a href="${APP_URL}/login" class="btn">Log In Now →</a>
 
-      <p style="margin-top: 24px; font-size: 13px;">After logging in, you'll be guided through a quick onboarding — upload your InBody report and get your personalised plans generated in under 30 seconds.</p>
+      <p style="margin-top: 24px; font-size: 13px;">After logging in, you'll be guided through a quick onboarding — upload your body composition report and get your personalised plans generated in under 30 seconds.</p>
     </div>
 
     <div class="card">
@@ -121,7 +159,7 @@ export async function sendWelcomeEmail(
         </div>
         <div class="step">
           <div class="step-num">3</div>
-          <div class="step-text"><strong>Upload your InBody report</strong> photo</div>
+          <div class="step-text"><strong>Upload your body composition report</strong> photo</div>
         </div>
         <div class="step">
           <div class="step-num">4</div>

@@ -5,6 +5,11 @@ import { motion } from 'framer-motion'
 import { audienceList } from '@/lib/audiences'
 import HomeJourney from './HomeJourney'
 import NetworkSphere from './NetworkSphere'
+import ProductDemo from '@/components/landing/ProductDemo'
+import WhyVytal from '@/components/landing/WhyVytal'
+import GoalFeasibility from '@/components/landing/GoalFeasibility'
+import Comparison from '@/components/landing/Comparison'
+import FoundingPartner from '@/components/landing/FoundingPartner'
 import Footer from '@/components/landing/Footer'
 
 const taglines: Record<string, string> = {
@@ -49,11 +54,34 @@ export default function HomeHub() {
 
           <motion.p
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.35 }}
-            className="text-white/55 text-base sm:text-lg max-w-2xl mx-auto mb-12"
+            className="text-white/55 text-base sm:text-lg max-w-2xl mx-auto mb-8"
           >
-            AI-personalised training, nutrition and a 24/7 coach — from a single InBody scan. Choose your path to get started.
+            Turn body composition data into personalised workout guidance, nutrition, fitness
+            assessments, goal feasibility insights and 24/7 AI assistance — in seconds. Built for
+            gyms, trainers, sports academies and individuals.
           </motion.p>
 
+          <motion.div
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.42 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12"
+          >
+            <Link
+              href="/signup"
+              className="px-7 py-3.5 rounded-full font-semibold text-black text-sm sm:text-base"
+              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 30px rgba(59,130,246,0.35)' }}
+            >
+              Get Started →
+            </Link>
+            <Link
+              href="/gyms"
+              className="px-7 py-3.5 rounded-full font-semibold text-white text-sm sm:text-base transition-colors"
+              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.15)' }}
+            >
+              Book a Live Demo
+            </Link>
+          </motion.div>
+
+          <p className="text-white/30 text-xs uppercase tracking-widest mb-4">Choose your path</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
             {audienceList.map((a, i) => (
               <motion.div
@@ -86,6 +114,12 @@ export default function HomeHub() {
       </section>
 
       <HomeJourney />
+
+      <ProductDemo />
+      <WhyVytal />
+      <GoalFeasibility />
+      <Comparison />
+      <FoundingPartner />
 
       <Footer />
     </main>

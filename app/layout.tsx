@@ -23,15 +23,41 @@ const dmMono = DM_Mono({
   weight: ["300", "400", "500"],
 });
 
+const SITE_URL = "https://getvytal.in";
+const OG_DESCRIPTION =
+  "Turn body composition data into personalised workout guidance, nutrition guidance, fitness insights, goal feasibility analysis and 24/7 AI assistance with Vytal — the AI-powered fitness platform for gyms, trainers, academies and individuals.";
+
 export const metadata: Metadata = {
-  title: "Vytal — One Scan. Your Entire Plan.",
-  description:
-    "Vytal turns a single InBody scan into a personalised workout plan, nutrition and a 24/7 AI coach. AI-powered fitness for gyms, academies, trainers and individuals.",
-  keywords: ["gym", "fitness", "health", "AI", "workout plan", "nutrition", "InBody", "personal trainer", "AI coach", "Vytal"],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Vytal | AI-Powered Fitness Platform for Gyms, Trainers & Individuals",
+    template: "%s | Vytal",
+  },
+  description: OG_DESCRIPTION,
+  applicationName: "Vytal",
+  keywords: [
+    "AI fitness platform", "AI fitness assistant", "gym software", "personal trainer software",
+    "sports academy software", "body composition", "personalised workout plan", "nutrition guidance",
+    "fitness assessment", "goal feasibility", "AI fitness coach", "Vytal", "fitness personalization",
+  ],
+  authors: [{ name: "Vytal" }],
+  alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
   openGraph: {
-    title: "Vytal — One Scan. Your Entire Plan.",
-    description: "AI-personalised training, nutrition and a 24/7 coach from a single InBody scan.",
     type: "website",
+    url: SITE_URL,
+    siteName: "Vytal",
+    title: "Vytal | AI-Powered Fitness Platform",
+    description: OG_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vytal | AI-Powered Fitness Platform",
+    description: OG_DESCRIPTION,
   },
 };
 

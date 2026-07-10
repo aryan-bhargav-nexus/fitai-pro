@@ -26,7 +26,7 @@ function ScanVisual() {
     { label: 'Body Fat', value: '18.2%' },
     { label: 'Skeletal Muscle', value: '34.5 kg' },
     { label: 'BMR', value: '1,720 kcal' },
-    { label: 'InBody Score', value: '79' },
+    { label: 'Overall Score', value: '79' },
   ]
   return (
     <div className="w-full max-w-sm mx-auto rounded-2xl p-6 relative overflow-hidden" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
@@ -36,7 +36,7 @@ function ScanVisual() {
         animate={{ top: ['-10%', '110%'] }}
         transition={{ duration: 2.4, repeat: Infinity, ease: 'linear' }}
       />
-      <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#3B82F6' }}>InBody Report</div>
+      <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#3B82F6' }}>Body Composition</div>
       <div className="space-y-3 relative z-10">
         {rows.map((r, i) => (
           <div key={i} className="flex items-center justify-between">
@@ -92,9 +92,9 @@ function CoachVisual() {
 }
 
 const STEPS = [
-  { n: '01', title: 'Scan your body', desc: 'Upload one InBody scan. Vytal instantly reads every metric — body fat, muscle, BMR and more.', accent: '#3B82F6', Visual: ScanVisual },
-  { n: '02', title: 'AI builds your entire plan', desc: 'In ~30 seconds you get a personalised workout, allergen-safe nutrition and an honest assessment — from your real numbers.', accent: '#22D3EE', Visual: PlanVisual },
-  { n: '03', title: 'Train with a 24/7 coach', desc: 'Follow your plan and ask your AI coach anything, anytime. Re-scan to track progress and adapt.', accent: '#60A5FA', Visual: CoachVisual },
+  { n: '01', title: 'Upload your report', desc: 'Upload your body composition report. Vytal instantly reads every metric — body fat, muscle, BMR and more.', accent: '#3B82F6', Visual: ScanVisual },
+  { n: '02', title: 'AI builds your entire plan', desc: 'In ~30 seconds you get personalised workout guidance, allergen-safe nutrition and an honest assessment — from your real numbers.', accent: '#22D3EE', Visual: PlanVisual },
+  { n: '03', title: 'Train with a 24/7 AI assistant', desc: 'Follow your plan and ask your AI assistant anything, anytime. Re-upload a new report to track progress.', accent: '#60A5FA', Visual: CoachVisual },
 ]
 
 function InteractiveWalkthrough() {
@@ -174,10 +174,10 @@ function InteractiveWalkthrough() {
 
 const features = [
   { icon: '⚡', title: 'Plans in 30 seconds', desc: 'One scan turns into a full plan — no forms, no waiting.' },
-  { icon: '📊', title: 'Built on your real body', desc: 'Every plan starts from your actual InBody metrics.' },
+  { icon: '📊', title: 'Built on your real body', desc: 'Every plan starts from your actual body composition metrics.' },
   { icon: '🥗', title: 'Allergen-safe nutrition', desc: 'Meals that respect your diet and every allergy you flag.' },
   { icon: '🎯', title: 'Honest goal checks', desc: 'It tells you if a goal and timeline are realistic.' },
-  { icon: '💬', title: '24/7 AI coach', desc: 'Ask about form, swaps or motivation, any time.' },
+  { icon: '💬', title: '24/7 AI assistant', desc: 'Ask about form, swaps or motivation, any time.' },
   { icon: '📈', title: 'Progress tracking', desc: 'Re-scan over time and watch your numbers move.' },
 ]
 
@@ -190,10 +190,10 @@ export default function HomeJourney() {
           <Reveal>
             <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#22D3EE' }}>What is Vytal</div>
             <h2 className="font-syne font-black text-3xl md:text-5xl text-white leading-tight mb-5">
-              A personal trainer, nutritionist and coach — in one app.
+              Personalised workouts, nutrition and guidance — in one app.
             </h2>
             <p className="text-white/50 text-lg leading-relaxed">
-              Vytal reads your InBody scan and uses AI to build a workout plan, nutrition plan and fitness assessment made entirely around your body — then coaches you 24/7. What used to take a trainer hours takes 30 seconds.
+              Vytal reads your body composition report and uses AI to build a workout plan, nutrition plan and fitness assessment made entirely around your body — with a 24/7 AI assistant on hand. What used to take hours takes 30 seconds.
             </p>
           </Reveal>
         </div>
@@ -220,7 +220,7 @@ export default function HomeJourney() {
         <div className="max-w-6xl mx-auto">
           <Reveal>
             <div className="text-center mb-16">
-              <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#22D3EE' }}>Why Vytal</div>
+              <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#22D3EE' }}>Features</div>
               <h2 className="font-syne font-black text-3xl md:text-5xl text-white">Everything, tailored to your body</h2>
             </div>
           </Reveal>

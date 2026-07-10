@@ -7,6 +7,11 @@ import type { Audience } from '@/lib/audiences'
 import AudienceNav from './AudienceNav'
 import AudienceCTA from './AudienceCTA'
 import PricingTiers from './PricingTiers'
+import ProductDemo from '@/components/landing/ProductDemo'
+import WhyVytal from '@/components/landing/WhyVytal'
+import GoalFeasibility from '@/components/landing/GoalFeasibility'
+import Comparison from '@/components/landing/Comparison'
+import FoundingPartner from '@/components/landing/FoundingPartner'
 import Footer from '@/components/landing/Footer'
 import { paymentsEnabledFor, isDemoAudience, whatsappDemoHref, type PlanAudience } from '@/lib/billing/plans'
 
@@ -35,6 +40,8 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
   const paid = paymentsEnabledFor(BILLING_AUD[audience.key])
   const demo = isDemoAudience(BILLING_AUD[audience.key])
   const ctaLabel = paid ? 'Get Started' : demo ? 'Book a Demo' : audience.ctaLabel
+
+  const isBusiness = audience.key !== 'individuals'
 
   const scrollToStart = () => {
     if (demo) { window.open(whatsappDemoHref(), '_blank', 'noopener'); return }
@@ -156,8 +163,16 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
         </div>
       </section>
 
+      <ProductDemo />
+      <WhyVytal />
+      <GoalFeasibility />
+      {isBusiness && <Comparison />}
+
       <PricingTiers audience={audience} />
       <AudienceCTA audience={audience} />
+
+      {isBusiness && <FoundingPartner />}
+
       <Footer />
     </main>
   )

@@ -3,8 +3,14 @@ import AudienceLanding from '@/components/audience/AudienceLanding'
 import { audiences } from '@/lib/audiences'
 
 export const metadata: Metadata = {
-  title: 'Vytal for Gyms — AI member onboarding',
-  description: 'Turn one InBody scan into a personalised workout plan, nutrition guide and trainer assessment in 30 seconds. Built for gyms and studios.',
+  title: 'AI Personalization for Gyms',
+  description: 'Give every member a personalised workout plan, nutrition guidance and fitness assessment from a body composition report — without adding trainer workload. Book a live demo of Vytal.',
+  alternates: { canonical: '/gyms' },
+  openGraph: {
+    title: 'Vytal for Gyms — personalize every member',
+    description: 'Turn body composition data into personalised member plans at scale. Book a live demo.',
+    url: 'https://getvytal.in/gyms',
+  },
 }
 
 export default function GymsPage() {
