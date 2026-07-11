@@ -1,18 +1,6 @@
-import type { Metadata } from 'next'
-import AudienceLanding from '@/components/audience/AudienceLanding'
-import { audiences } from '@/lib/audiences'
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = {
-  title: 'AI Personalization for Sports Academies',
-  description: 'Sport-specific training, body composition screening and season timelines for every athlete on your roster — from plyometrics to endurance blocks.',
-  alternates: { canonical: '/academies' },
-  openGraph: {
-    title: 'Vytal for Sports Academies',
-    description: 'Sport-specific, body-composition-aware guidance for every athlete on your roster.',
-    url: 'https://getvytal.in/academies',
-  },
-}
-
+// Vytal is now a gym-focused B2B product. This audience page has been retired.
 export default function AcademiesPage() {
-  return <AudienceLanding audience={audiences.academies} />
+  redirect('/')
 }

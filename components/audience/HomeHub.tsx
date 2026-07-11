@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { audienceList } from '@/lib/audiences'
 import HomeJourney from './HomeJourney'
 import NetworkSphere from './NetworkSphere'
 import ProductDemo from '@/components/landing/ProductDemo'
@@ -11,13 +10,6 @@ import GoalFeasibility from '@/components/landing/GoalFeasibility'
 import Comparison from '@/components/landing/Comparison'
 import FoundingPartner from '@/components/landing/FoundingPartner'
 import Footer from '@/components/landing/Footer'
-
-const taglines: Record<string, string> = {
-  gyms: 'Onboard every member in 30 seconds.',
-  trainers: 'Scale your coaching without scaling your hours.',
-  academies: 'Sport-specific performance for every athlete.',
-  individuals: 'Your own AI coach, built around your body.',
-}
 
 export default function HomeHub() {
   return (
@@ -56,52 +48,30 @@ export default function HomeHub() {
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.35 }}
             className="text-white/55 text-base sm:text-lg max-w-2xl mx-auto mb-8"
           >
-            Turn body composition data into personalised workout guidance, nutrition, fitness
-            assessments, goal feasibility insights and 24/7 AI assistance — in seconds. Built for
-            gyms, trainers, sports academies and individuals.
+            Turn every member&rsquo;s body composition data into personalised workout guidance,
+            nutrition, fitness assessments and 24/7 AI assistance — in seconds. The AI
+            personalisation platform built for gyms.
           </motion.p>
 
           <motion.div
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.42 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12"
+            className="flex flex-col sm:flex-row items-center justify-center gap-3"
           >
             <Link
-              href="/signup"
+              href="/gyms"
               className="px-7 py-3.5 rounded-full font-semibold text-black text-sm sm:text-base"
               style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 30px rgba(59,130,246,0.35)' }}
             >
-              Get Started →
+              Book a Live Demo →
             </Link>
             <Link
-              href="/gyms"
+              href="#founding-partner"
               className="px-7 py-3.5 rounded-full font-semibold text-white text-sm sm:text-base transition-colors"
               style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.15)' }}
             >
-              Book a Live Demo
+              Become a Founding Partner
             </Link>
           </motion.div>
-
-          <p className="text-white/30 text-xs uppercase tracking-widest mb-4">Choose your path</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
-            {audienceList.map((a, i) => (
-              <motion.div
-                key={a.key}
-                initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.45 + i * 0.1 }}
-              >
-                <Link
-                  href={a.path}
-                  className="group block text-left rounded-2xl p-6 h-full transition-all duration-300"
-                  style={{ background: 'rgba(13,13,13,0.8)', border: '1px solid #1a1a1a' }}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="font-syne font-black text-xl" style={{ color: a.accent }}>{a.label}</span>
-                    <span className="text-white/30 group-hover:translate-x-1 transition-transform" style={{ color: a.accent }}>→</span>
-                  </div>
-                  <p className="text-white/55 text-sm">{taglines[a.key]}</p>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
         </div>
 
         <motion.div

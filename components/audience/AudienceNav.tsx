@@ -39,29 +39,6 @@ export default function AudienceNav({ active }: { active?: AudienceKey }) {
           Vytal
         </Link>
 
-        {/* Audience toggle */}
-        <div
-          className="flex items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar min-w-0"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
-        >
-          {audienceList.map(a => {
-            const isActive = a.key === active
-            return (
-              <Link
-                key={a.key}
-                href={a.path}
-                className="px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200"
-                style={{
-                  background: isActive ? a.accent : 'transparent',
-                  color: isActive ? '#000' : 'rgba(255,255,255,0.55)',
-                }}
-              >
-                {a.label}
-              </Link>
-            )
-          })}
-        </div>
-
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Link href="/login" className="text-xs sm:text-sm text-white/60 hover:text-white transition-colors whitespace-nowrap">
             Login

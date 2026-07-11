@@ -25,20 +25,20 @@ const dmMono = DM_Mono({
 
 const SITE_URL = "https://getvytal.in";
 const OG_DESCRIPTION =
-  "Turn body composition data into personalised workout guidance, nutrition guidance, fitness insights, goal feasibility analysis and 24/7 AI assistance with Vytal — the AI-powered fitness platform for gyms, trainers, academies and individuals.";
+  "Vytal turns each member's body composition data into personalised workout guidance, nutrition, fitness assessments and 24/7 AI assistance — the AI personalisation platform built for gyms.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Vytal | AI-Powered Fitness Platform for Gyms, Trainers & Individuals",
+    default: "Vytal | AI Personalization Platform for Gyms",
     template: "%s | Vytal",
   },
   description: OG_DESCRIPTION,
   applicationName: "Vytal",
   keywords: [
-    "AI fitness platform", "AI fitness assistant", "gym software", "personal trainer software",
-    "sports academy software", "body composition", "personalised workout plan", "nutrition guidance",
-    "fitness assessment", "goal feasibility", "AI fitness coach", "Vytal", "fitness personalization",
+    "AI fitness platform for gyms", "gym software", "gym member onboarding", "AI personalisation for gyms",
+    "body composition", "personalised workout plan", "gym nutrition guidance", "fitness assessment",
+    "member retention software", "AI fitness assistant", "Vytal", "gym management AI",
   ],
   authors: [{ name: "Vytal" }],
   alternates: { canonical: "/" },

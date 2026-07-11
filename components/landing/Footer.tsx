@@ -28,9 +28,8 @@ export default function Footer() {
         <div className="flex flex-col gap-2.5">
           <div className="text-white/40 text-xs font-semibold uppercase tracking-wider mb-1">Platform</div>
           <Link href="/gyms" className="text-white/50 hover:text-white transition-colors text-sm">For Gyms</Link>
-          <Link href="/trainers" className="text-white/50 hover:text-white transition-colors text-sm">For Trainers</Link>
-          <Link href="/academies" className="text-white/50 hover:text-white transition-colors text-sm">For Academies</Link>
-          <Link href="/individuals" className="text-white/50 hover:text-white transition-colors text-sm">For Individuals</Link>
+          <Link href="/demo" className="text-white/50 hover:text-white transition-colors text-sm">Sample Plan</Link>
+          <Link href="/gyms" className="text-white/50 hover:text-white transition-colors text-sm">Book a Demo</Link>
         </div>
 
         <div className="flex flex-col gap-2.5">
