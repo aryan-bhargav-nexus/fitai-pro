@@ -52,6 +52,19 @@ export const AttendanceCheckedInPayload = z.object({
 })
 export type AttendanceCheckedInPayload = z.infer<typeof AttendanceCheckedInPayload>
 
+// Phase 2 — Weekly Check-Ins. Deliberately just a reference id each — the
+// full structured responses live in weekly_checkins/weekly_checkin_responses,
+// never duplicated into the event payload.
+export const CheckinStartedPayload = z.object({
+  weekly_checkin_id: z.string().uuid(),
+})
+export type CheckinStartedPayload = z.infer<typeof CheckinStartedPayload>
+
+export const CheckinCompletedPayload = z.object({
+  weekly_checkin_id: z.string().uuid(),
+})
+export type CheckinCompletedPayload = z.infer<typeof CheckinCompletedPayload>
+
 export const PAYLOAD_SCHEMAS = {
   'member.created': MemberCreatedPayload,
   'profile.completed': ProfileCompletedPayload,
@@ -60,6 +73,8 @@ export const PAYLOAD_SCHEMAS = {
   'plan.generated': PlanGeneratedPayload,
   'plan.edited': PlanEditedPayload,
   'attendance.checked_in': AttendanceCheckedInPayload,
+  'checkin.started': CheckinStartedPayload,
+  'checkin.completed': CheckinCompletedPayload,
 } as const
 
 export type MemberEventType = keyof typeof PAYLOAD_SCHEMAS

@@ -12,6 +12,7 @@ import AIChat from '@/components/member/AIChat'
 import ProgressTab from '@/components/member/ProgressTab'
 import MedicalDisclaimer from '@/components/ui/MedicalDisclaimer'
 import RequestCheckin from '@/components/member/RequestCheckin'
+import WeeklyCheckin from '@/components/member/WeeklyCheckin'
 import type { Profile, InBodyReport, Plans } from '@/types'
 import type { VytalScoreBreakdown } from '@/lib/services/score'
 import type { BadgeRecord } from '@/lib/services/gamification'
@@ -313,6 +314,7 @@ export default function MemberDashboardClient({
 
             {/* InBody quick stats */}
             {profile?.role === 'member' && <RequestCheckin />}
+            {profile?.role === 'member' && <WeeklyCheckin />}
 
         {inbody && (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

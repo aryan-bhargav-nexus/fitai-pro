@@ -27,11 +27,13 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
       let mode: 'select' | 'insert' | 'update' | 'upsert' = 'select'
       let payload: Record<string, unknown> | null = null
       const filters: [string, unknown][] = []
+      const notFilters: [string, unknown][] = []
       let orderCol: string | null = null
       let orderAsc = true
       let limitN: number | null = null
 
-      const matches = (row: Record<string, unknown>) => filters.every(([c, v]) => row[c] === v)
+      const matches = (row: Record<string, unknown>) =>
+        filters.every(([c, v]) => row[c] === v) && notFilters.every(([c, v]) => row[c] !== v)
 
       const resolve = (strict: boolean) => {
         if (mode === 'insert' || mode === 'upsert') {
@@ -86,6 +88,8 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
         update(values: Record<string, unknown>) { mode = 'update'; payload = values; return builder },
         upsert(values: Record<string, unknown>) { mode = 'upsert'; payload = values; return builder },
         eq(col: string, val: unknown) { filters.push([col, val]); return builder },
+        // Only the `.not(col, 'is', null)` shape used by this codebase is modeled.
+        not(col: string, _operator: string, val: unknown) { notFilters.push([col, val]); return builder },
         order(col: string, o?: { ascending?: boolean }) { orderCol = col; orderAsc = o?.ascending !== false; return builder },
         limit(n: number) { limitN = n; return builder },
         maybeSingle: async () => resolve(false),

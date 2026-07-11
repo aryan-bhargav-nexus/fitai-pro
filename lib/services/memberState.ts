@@ -4,8 +4,10 @@ import {
   BcaProcessedPayload,
   PlanGeneratedPayload,
   AttendanceCheckedInPayload,
+  CheckinCompletedPayload,
 } from '@/lib/events/types'
 import type { MemberEventType } from '@/lib/events/types'
+import { computeEligibility, SEVEN_DAYS_MS } from '@/lib/checkins/eligibility'
 
 // member_state is a DERIVED, REBUILDABLE cache — never a source of truth.
 // See docs/architecture/events-and-state.md for the full source-of-truth matrix.
@@ -22,6 +24,18 @@ function laterStage(a: OnboardingStage, b: OnboardingStage): OnboardingStage {
   return STAGE_ORDER.indexOf(a) >= STAGE_ORDER.indexOf(b) ? a : b
 }
 
+// Phase 2 — the 5 latest normalized (0-100) check-in scores, bundled since
+// they're always read/written together as one unit. Never a source of
+// truth: always copied from the weekly_checkins row named by checkin_id.
+export interface RecentFeedback {
+  checkin_id: string
+  energy: number
+  recovery: number
+  soreness: number
+  workout_difficulty: number
+  nutrition_adherence: number
+}
+
 export interface MemberStateRow {
   member_id: string
   gym_id: string | null
@@ -31,6 +45,9 @@ export interface MemberStateRow {
   latest_inbody_id: string | null
   last_active_at: string | null
   last_plan_generated_at: string | null
+  last_checkin_at: string | null
+  next_checkin_due_at: string | null
+  recent_feedback: RecentFeedback | null
   state_version: number
   last_event_id: string | null
   last_event_at: string | null
@@ -50,6 +67,15 @@ interface EventLike {
   occurred_at: string
 }
 
+// Data the caller already has in hand (e.g. from the row it just wrote) that
+// computeStatePatch needs but which is deliberately NOT stored in the event
+// payload itself (per the reference-only payload principle). Optional —
+// only checkin.completed uses it. Keeps computeStatePatch a pure function of
+// its inputs; it just performs no I/O of its own.
+interface StatePatchContext {
+  recentFeedback?: RecentFeedback
+}
+
 /**
  * Pure, deterministic, side-effect-free. Given the member's current state
  * (or null if none exists yet) and an event, returns ONLY the fields that
@@ -61,6 +87,7 @@ interface EventLike {
 export function computeStatePatch(
   current: MemberStateRow | null,
   event: EventLike,
+  context?: StatePatchContext,
 ): Partial<MemberStateRow> | null {
   const currentStage = current?.onboarding_stage ?? 'created'
   const currentLifecycle = current?.lifecycle_status ?? 'onboarding'
@@ -113,6 +140,25 @@ export function computeStatePatch(
       }
     }
 
+    case 'checkin.started':
+      // Metadata-only touch, same reasoning as plan.edited: starting a
+      // check-in doesn't change eligibility or any derived field — only
+      // completing one does.
+      return {}
+
+    case 'checkin.completed': {
+      const parsed = CheckinCompletedPayload.safeParse(event.event_data)
+      if (!parsed.success) return null
+      const feedback = context?.recentFeedback
+      // Can't compute without the scores, and they must be for THIS check-in.
+      if (!feedback || feedback.checkin_id !== parsed.data.weekly_checkin_id) return null
+      return {
+        last_checkin_at: event.occurred_at,
+        next_checkin_due_at: new Date(new Date(event.occurred_at).getTime() + SEVEN_DAYS_MS).toISOString(),
+        recent_feedback: feedback,
+      }
+    }
+
     default:
       return null
   }
@@ -156,6 +202,7 @@ export async function initializeMemberState(
 export async function applyEventToMemberState(
   supabase: SupabaseClient,
   event: EventLike & { gym_id: string | null },
+  context?: StatePatchContext,
 ): Promise<StateResult & { skipped?: boolean; changed?: boolean }> {
   let current = await getMemberState(supabase, event.member_id)
   if (!current) {
@@ -168,7 +215,7 @@ export async function applyEventToMemberState(
     return { ok: true, state: current, skipped: true, changed: false }
   }
 
-  const patch = computeStatePatch(current, event)
+  const patch = computeStatePatch(current, event, context)
   if (patch === null) {
     // Not a Phase 1 state-affecting event type (or an unparseable payload
     // for one that normally is) — the event itself is still recorded in
@@ -234,7 +281,7 @@ export async function rebuildMemberState(supabase: SupabaseClient, memberId: str
     return { ok: false, error: 'member_state only applies to member-role profiles' }
   }
 
-  const [existing, planRes, inbodyRes, attendanceRes, lastEventRes] = await Promise.all([
+  const [existing, planRes, inbodyRes, attendanceRes, lastEventRes, checkinRes] = await Promise.all([
     getMemberState(supabase, memberId),
     supabase.from('plans').select('id, generated_at').eq('member_id', memberId).eq('is_current', true).maybeSingle(),
     supabase.from('inbody_reports').select('id').eq('member_id', memberId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -253,12 +300,25 @@ export async function rebuildMemberState(supabase: SupabaseClient, memberId: str
       .order('occurred_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from('weekly_checkins')
+      .select('id, completed_at, energy_score, recovery_score, soreness_score, workout_difficulty_score, nutrition_adherence_score')
+      .eq('member_id', memberId)
+      .not('completed_at', 'is', null)
+      .order('completed_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ])
 
   const currentPlan = planRes.data as { id: string; generated_at: string } | null
   const latestInbody = inbodyRes.data as { id: string } | null
   const lastAttendance = attendanceRes.data as { check_in_at: string } | null
   const lastEvent = lastEventRes.data as { id: string; occurred_at: string } | null
+  const latestCheckin = checkinRes.data as {
+    id: string; completed_at: string
+    energy_score: number; recovery_score: number; soreness_score: number
+    workout_difficulty_score: number; nutrition_adherence_score: number
+  } | null
 
   let onboardingStage: OnboardingStage = 'created'
   if (currentPlan) onboardingStage = 'plan_generated'
@@ -272,6 +332,13 @@ export async function rebuildMemberState(supabase: SupabaseClient, memberId: str
 
   const nextVersion = (existing?.state_version ?? 0) + 1
 
+  // Reuses the exact same rolling-7-day logic the live eligibility check
+  // uses — never a second, independently-maintained due-date formula.
+  const nextCheckinDueAt = computeEligibility({
+    lastPlanGeneratedAt: currentPlan?.generated_at ?? null,
+    lastCheckinAt: latestCheckin?.completed_at ?? null,
+  }).nextDueAt
+
   const { data, error } = await supabase
     .from('member_state')
     .upsert(
@@ -284,6 +351,18 @@ export async function rebuildMemberState(supabase: SupabaseClient, memberId: str
         latest_inbody_id: latestInbody?.id ?? null,
         last_active_at: lastAttendance?.check_in_at ?? null,
         last_plan_generated_at: currentPlan?.generated_at ?? null,
+        last_checkin_at: latestCheckin?.completed_at ?? null,
+        next_checkin_due_at: nextCheckinDueAt,
+        recent_feedback: latestCheckin
+          ? {
+              checkin_id: latestCheckin.id,
+              energy: latestCheckin.energy_score,
+              recovery: latestCheckin.recovery_score,
+              soreness: latestCheckin.soreness_score,
+              workout_difficulty: latestCheckin.workout_difficulty_score,
+              nutrition_adherence: latestCheckin.nutrition_adherence_score,
+            }
+          : null,
         state_version: nextVersion,
         last_event_id: lastEvent?.id ?? null,
         last_event_at: lastEvent?.occurred_at ?? null,

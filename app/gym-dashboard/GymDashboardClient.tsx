@@ -10,6 +10,7 @@ import AssessmentTab from '@/components/member/AssessmentTab'
 import WorkoutTab from '@/components/member/WorkoutTab'
 import NutritionTab from '@/components/member/NutritionTab'
 import PendingCheckins from '@/components/gym/PendingCheckins'
+import MemberCheckinHistory from '@/components/gym/MemberCheckinHistory'
 import type { Profile } from '@/types'
 import { getLabels } from '@/lib/audience-labels'
 
@@ -804,6 +805,8 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                     </div>
                   ))}
                 </div>
+
+                <MemberCheckinHistory memberId={selectedMember.id} />
 
                 {loadingPlans ? (
                   <div className="flex items-center justify-center py-12"><LoadingSpinner size={32} /></div>

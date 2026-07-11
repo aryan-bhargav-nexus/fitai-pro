@@ -94,7 +94,7 @@ describe('applyEventToMemberState', () => {
 
 describe('rebuildMemberState', () => {
   let db: FakeDB
-  beforeEach(() => { db = { profiles: [], plans: [], inbody_reports: [], attendance_logs: [], member_events: [], member_state: [] }; vi.clearAllMocks() })
+  beforeEach(() => { db = { profiles: [], plans: [], inbody_reports: [], attendance_logs: [], member_events: [], member_state: [], weekly_checkins: [] }; vi.clearAllMocks() })
 
   it('returns a fresh created/onboarding state for a brand-new member with no activity', async () => {
     db.profiles.push({ id: 'member-1', role: 'member', gym_id: 'gym-1', primary_goal: null, training_experience: null, days_available: null, onboarding_complete: false })
@@ -126,6 +126,39 @@ describe('rebuildMemberState', () => {
       expect(result.state.latest_inbody_id).toBe('ib-1')
       expect(result.state.last_active_at).toBe('2026-02-05T09:00:00Z')
       expect(result.state.last_plan_generated_at).toBe('2026-02-01T00:00:00Z')
+    }
+  })
+
+  it('restores feedback state (last_checkin_at, next_checkin_due_at, recent_feedback) from the latest completed weekly_checkins row', async () => {
+    db.profiles.push({ id: 'member-5', role: 'member', gym_id: 'gym-1', primary_goal: 'fat_loss', training_experience: 'beginner', days_available: 4, onboarding_complete: true })
+    db.plans.push({ id: 'plan-5', member_id: 'member-5', is_current: true, generated_at: '2026-01-01T00:00:00Z' })
+    // An in-progress (not yet completed) check-in must be ignored by rebuild.
+    db.weekly_checkins.push({ id: 'chk-in-progress', member_id: 'member-5', completed_at: null })
+    db.weekly_checkins.push({
+      id: 'chk-1', member_id: 'member-5', completed_at: '2026-02-10T09:00:00Z',
+      energy_score: 75, recovery_score: 50, soreness_score: 25, workout_difficulty_score: 100, nutrition_adherence_score: 60,
+    })
+
+    const supabase = makeFakeSupabase(db, { uniqueKeys: { member_state: 'member_id' } })
+    const result = await rebuildMemberState(supabase as any, 'member-5')
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.last_checkin_at).toBe('2026-02-10T09:00:00Z')
+      expect(result.state.next_checkin_due_at).toBe('2026-02-17T09:00:00.000Z')
+      expect(result.state.recent_feedback).toEqual({
+        checkin_id: 'chk-1', energy: 75, recovery: 50, soreness: 25, workout_difficulty: 100, nutrition_adherence: 60,
+      })
+    }
+  })
+
+  it('leaves feedback state null for a member with no completed check-ins yet', async () => {
+    db.profiles.push({ id: 'member-6', role: 'member', gym_id: 'gym-1', primary_goal: null, training_experience: null, days_available: null, onboarding_complete: false })
+    const supabase = makeFakeSupabase(db, { uniqueKeys: { member_state: 'member_id' } })
+    const result = await rebuildMemberState(supabase as any, 'member-6')
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.last_checkin_at).toBeNull()
+      expect(result.state.recent_feedback).toBeNull()
     }
   })
 

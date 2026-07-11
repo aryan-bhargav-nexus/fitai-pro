@@ -8,7 +8,7 @@ import { MemberEventType, PAYLOAD_SCHEMAS, PayloadFor } from './types'
 // Feed asking "what changed for this member") — informational only in Phase 1.
 
 export interface EventTypeDefinition<T extends MemberEventType> {
-  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance'
+  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin'
   description: string
   /** Deterministic idempotency key for this event, or null if one call site
    *  can't reasonably produce a stable key for it. */
@@ -51,6 +51,16 @@ export const EVENT_REGISTRY: { [K in MemberEventType]: EventTypeDefinition<K> } 
     description: 'A member\'s gym check-in request was approved by staff.',
     idempotencyKey: (_memberId, payload) => `attendance.checked_in:${payload.attendance_log_id}`,
   },
+  'checkin.started': {
+    domain: 'checkin',
+    description: 'A member started a weekly check-in cycle.',
+    idempotencyKey: (_memberId, payload) => `checkin.started:${payload.weekly_checkin_id}`,
+  },
+  'checkin.completed': {
+    domain: 'checkin',
+    description: 'A member completed a weekly check-in cycle.',
+    idempotencyKey: (_memberId, payload) => `checkin.completed:${payload.weekly_checkin_id}`,
+  },
 }
 
 export function isKnownEventType(eventType: string): eventType is MemberEventType {
@@ -68,6 +78,7 @@ export const EVENT_SOURCES = [
   'plan-generation',
   'plan-service',
   'attendance-service',
+  'checkin-service',
 ] as const
 export type EventSource = (typeof EVENT_SOURCES)[number]
 

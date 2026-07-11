@@ -3,13 +3,15 @@ import { PAYLOAD_SCHEMAS } from '@/lib/events/types'
 import { EVENT_REGISTRY, isKnownEventType, isKnownSource } from '@/lib/events/registry'
 
 describe('event type registry', () => {
-  it('recognises exactly the 7 approved Phase 1 event types', () => {
+  it('recognises exactly the 7 approved Phase 1 event types plus the 2 approved Phase 2 check-in events', () => {
     const types = Object.keys(PAYLOAD_SCHEMAS).sort()
     expect(types).toEqual(
       [
         'attendance.checked_in',
         'bca.processed',
         'bca.uploaded',
+        'checkin.completed',
+        'checkin.started',
         'member.created',
         'plan.edited',
         'plan.generated',
