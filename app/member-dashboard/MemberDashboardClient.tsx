@@ -100,13 +100,22 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
             </div>
           </div>
           <div className="flex items-center gap-3">
+            {profile?.role === 'super_admin' && (
+              <a
+                href="/admin"
+                className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors"
+                style={{ border: '1px solid #1a1a1a' }}
+              >
+                ← Admin
+              </a>
+            )}
             <div className="hidden md:flex flex-col items-end">
               <span className="text-white text-sm font-medium">{profile?.name}</span>
               <span
                 className="text-xs px-2 py-0.5 rounded-full"
                 style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}
               >
-                Member
+                {profile?.role === 'super_admin' ? 'Super Admin' : 'Member'}
               </span>
             </div>
             <button
