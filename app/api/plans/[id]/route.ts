@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { createPlanVersion, writeMemberEvent } from '@/lib/services/plans'
+import { createPlanVersion } from '@/lib/services/plans'
 import type { PlanChangeSource } from '@/lib/services/plans'
+import { emitMemberEvent } from '@/lib/services/events'
+import { applyEventToMemberState } from '@/lib/services/memberState'
 
 export async function PATCH(
   req: NextRequest,
@@ -67,7 +69,7 @@ export async function PATCH(
       : requesterProfile.role === 'gym_owner' ? 'gym_owner'
       : 'trainer'
 
-    await createPlanVersion(
+    const versionRef = await createPlanVersion(
       supabase,
       planId,
       currentPlan.member_id,
@@ -96,12 +98,33 @@ export async function PATCH(
       return NextResponse.json({ error: 'Failed to update plan: ' + updateError.message }, { status: 500 })
     }
 
-    await writeMemberEvent(supabase, currentPlan.member_id, memberProfile.gym_id, 'plan.edited', {
-      plan_id: planId,
-      edited_by: requesterProfile.id,
-      change_source: changeSource,
-      change_reason: change_reason ?? null,
+    // Non-fatal: event/state bookkeeping must never block a successful edit
+    // from being returned to the staff member who made it.
+    const editorActorType = requesterProfile.role === 'trainer' ? 'trainer' : 'owner' // gym_owner + super_admin both map to 'owner'
+    const emitResult = await emitMemberEvent(supabase, {
+      eventType: 'plan.edited',
+      memberId: currentPlan.member_id,
+      gymId: memberProfile.gym_id,
+      payload: {
+        plan_id: planId,
+        previous_version_id: versionRef?.previous_version_id ?? null,
+        new_version_id: versionRef?.id ?? null,
+        change_source: changeSource,
+      },
+      actorType: editorActorType,
+      actorId: requesterProfile.id,
+      source: 'plan-service',
     })
+    if (emitResult.ok && !emitResult.duplicate) {
+      await applyEventToMemberState(supabase, {
+        id: emitResult.event.id,
+        member_id: currentPlan.member_id,
+        gym_id: memberProfile.gym_id,
+        event_type: 'plan.edited',
+        event_data: emitResult.event.event_data,
+        occurred_at: emitResult.event.occurred_at,
+      })
+    }
 
     return NextResponse.json({ success: true, plan: updated })
   } catch (err) {

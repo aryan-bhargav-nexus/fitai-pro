@@ -3,7 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 import { reviewCheckIn } from '@/lib/services/attendance'
 import { updateStreak, checkAndAwardBadges } from '@/lib/services/gamification'
 import { refreshScoreCache } from '@/lib/services/score'
-import { writeMemberEvent } from '@/lib/services/plans'
+import { emitMemberEvent } from '@/lib/services/events'
+import { applyEventToMemberState } from '@/lib/services/memberState'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -40,15 +41,42 @@ export async function POST(req: NextRequest) {
   const result = await reviewCheckIn(supabase, requestId, profile.id, profile.gym_id, decision)
   if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 })
 
-  // Approved check-ins drive streaks, badges and the Vytal Score (fire-and-forget).
+  // Approved check-ins drive streaks, badges and the Vytal Score (fire-and-forget,
+  // pre-existing behaviour — unchanged by Phase 1). The member event + state
+  // update are awaited (not fire-and-forget) so a genuine failure is logged
+  // via error_logs rather than only ever reaching the server console.
   if (result.approved && result.memberId) {
     const memberId = result.memberId
     Promise.all([
       updateStreak(supabase, memberId),
       checkAndAwardBadges(supabase, memberId, profile.gym_id),
       refreshScoreCache(supabase, memberId),
-      writeMemberEvent(supabase, memberId, profile.gym_id, 'attendance.check_in', { approved_by: profile.id }),
     ]).catch(err => console.error('[attendance/review] side effects failed:', err))
+
+    const editorActorType = profile.role === 'trainer' ? 'trainer' : 'owner'
+    const emitResult = await emitMemberEvent(supabase, {
+      eventType: 'attendance.checked_in',
+      memberId,
+      gymId: profile.gym_id,
+      payload: {
+        attendance_log_id: requestId,
+        check_in_date: result.checkInDate || new Date().toISOString().slice(0, 10),
+        method: (result.method as 'qr' | 'manual' | 'request') || 'request',
+      },
+      actorType: editorActorType,
+      actorId: profile.id,
+      source: 'attendance-service',
+    })
+    if (emitResult.ok && !emitResult.duplicate) {
+      await applyEventToMemberState(supabase, {
+        id: emitResult.event.id,
+        member_id: memberId,
+        gym_id: profile.gym_id,
+        event_type: 'attendance.checked_in',
+        event_data: emitResult.event.event_data,
+        occurred_at: emitResult.event.occurred_at,
+      })
+    }
   }
 
   return NextResponse.json({ success: true, approved: result.approved })

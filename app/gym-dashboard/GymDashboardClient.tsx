@@ -361,9 +361,8 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       .from('plans')
       .select('id, trainer_assessment, workout_plan, nutrition_plan')
       .eq('member_id', member.id)
-      .order('generated_at', { ascending: false })
-      .limit(1)
-      .single()
+      .eq('is_current', true)
+      .maybeSingle()
     if (data) {
       const p = data as PlanData
       setPlanId(p.id)

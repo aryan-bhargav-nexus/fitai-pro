@@ -94,7 +94,10 @@ async function seedMemberData(supabase: SB, profileId: string) {
   }
   const { count: pl } = await supabase.from('plans').select('*', { count: 'exact', head: true }).eq('member_id', profileId)
   if (!pl) {
-    await supabase.from('plans').insert({ member_id: profileId, trainer_assessment: DEMO_ASSESSMENT, workout_plan: DEMO_WORKOUT, nutrition_plan: DEMO_NUTRITION, generated_at: new Date().toISOString() })
+    // is_current: true — required since supabase/phase5-events-state.sql added
+    // a partial unique index on (member_id) where is_current, and every read
+    // that shows "the member's plan" now filters on it.
+    await supabase.from('plans').insert({ member_id: profileId, trainer_assessment: DEMO_ASSESSMENT, workout_plan: DEMO_WORKOUT, nutrition_plan: DEMO_NUTRITION, generated_at: new Date().toISOString(), is_current: true })
   }
 }
 

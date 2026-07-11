@@ -6,6 +6,8 @@ import { logError } from '@/lib/error-logger'
 import { getPlan } from '@/lib/billing/plans'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { createPlanVersion } from '@/lib/services/plans'
+import { emitMemberEvent } from '@/lib/services/events'
+import { applyEventToMemberState } from '@/lib/services/memberState'
 
 // Free preview: a 3-day workout taster; nutrition + assessment stay locked.
 const FREE_ASSESSMENT = `## Your free preview
@@ -98,13 +100,14 @@ export async function POST(req: NextRequest) {
     }
 
     // Rate guard: block rapid repeat generations so the AI cost can't be spammed.
+    // Filters on is_current (not ordering) so this is unambiguous even if a
+    // member somehow has multiple plans rows (see supabase/phase5-events-state.sql).
     const { data: lastPlan } = await supabase
       .from('plans')
       .select('generated_at')
       .eq('member_id', profileId)
-      .order('generated_at', { ascending: false })
-      .limit(1)
-      .single()
+      .eq('is_current', true)
+      .maybeSingle()
     if (lastPlan?.generated_at && Date.now() - new Date(lastPlan.generated_at).getTime() < 60_000) {
       return NextResponse.json({ error: 'Please wait a minute before regenerating your plans.' }, { status: 429 })
     }
@@ -221,25 +224,28 @@ export async function POST(req: NextRequest) {
       } catch (e) { await logError('generate-plans:nutrition', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
     }
 
-    const { data: savedPlan, error: saveError } = await supabase
-      .from('plans')
-      .upsert({
-        member_id: profileId,
-        trainer_assessment: assessment,
-        workout_plan: workout,
-        nutrition_plan: nutrition,
-        generated_at: new Date().toISOString(),
-      })
-      .select()
-      .single()
+    // Atomically flips the previous current plan off and inserts the new one
+    // as a single Postgres function call — see create_current_plan() in
+    // supabase/phase5-events-state.sql. Replaces the old .upsert({member_id})
+    // call, which had no unique constraint to resolve against and was
+    // silently INSERTing a new row on every single generation.
+    const { data: savedPlan, error: saveError } = await supabase.rpc('create_current_plan', {
+      p_member_id: profileId,
+      p_trainer_assessment: assessment,
+      p_workout_plan: workout,
+      p_nutrition_plan: nutrition,
+    })
 
-    if (saveError) {
-      await logError('generate-plans:save', saveError.message, { severity: 'critical', context: { member: profile.name, profileId } })
-      return NextResponse.json({ error: 'Failed to save plans: ' + saveError.message }, { status: 500 })
+    if (saveError || !savedPlan) {
+      await logError('generate-plans:save', saveError?.message || 'create_current_plan returned no row', {
+        severity: 'critical',
+        context: { member: profile.name, profileId },
+      })
+      return NextResponse.json({ error: 'Failed to save plans: ' + (saveError?.message || 'unknown error') }, { status: 500 })
     }
 
     // Snapshot this generation as a new plan version (non-blocking).
-    await createPlanVersion(
+    const versionRef = await createPlanVersion(
       supabase,
       savedPlan.id,
       profileId,
@@ -250,6 +256,32 @@ export async function POST(req: NextRequest) {
     )
 
     await supabase.from('profiles').update({ onboarding_complete: true }).eq('user_id', memberId)
+
+    // Non-fatal: event/state bookkeeping must never block the plan response
+    // the member is waiting on.
+    const emitResult = await emitMemberEvent(supabase, {
+      eventType: 'plan.generated',
+      memberId: profileId,
+      gymId: profile.gym_id,
+      payload: {
+        plan_id: savedPlan.id,
+        plan_version_id: versionRef?.id ?? null,
+        generation_source: isProfileUpdate ? 'profile_update' : 'onboarding',
+      },
+      actorType: 'ai',
+      actorId: null,
+      source: 'plan-generation',
+    })
+    if (emitResult.ok && !emitResult.duplicate) {
+      await applyEventToMemberState(supabase, {
+        id: emitResult.event.id,
+        member_id: profileId,
+        gym_id: profile.gym_id,
+        event_type: 'plan.generated',
+        event_data: emitResult.event.event_data,
+        occurred_at: emitResult.event.occurred_at,
+      })
+    }
 
     // Log this scan against the member's monthly / free allowance — but NOT for a
     // profile-driven refresh, which reuses the existing scan and costs no credit.

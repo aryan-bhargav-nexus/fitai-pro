@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { emitMemberEvent } from '@/lib/services/events'
+import { applyEventToMemberState } from '@/lib/services/memberState'
 
 export async function POST(req: NextRequest) {
   try {
@@ -54,6 +56,32 @@ export async function POST(req: NextRequest) {
 
     if (uploadError) {
       return NextResponse.json({ error: 'Upload failed: ' + uploadError.message }, { status: 500 })
+    }
+
+    // Non-fatal: resolve profiles.id (member_events references profiles.id,
+    // not the auth user id) and emit bca.uploaded. Never blocks the upload
+    // response — the client's next step (extract-inbody) doesn't depend on this.
+    const { data: profile } = await supabase.from('profiles').select('id, gym_id').eq('user_id', memberId).maybeSingle()
+    if (profile) {
+      const emitResult = await emitMemberEvent(supabase, {
+        eventType: 'bca.uploaded',
+        memberId: profile.id,
+        gymId: profile.gym_id,
+        payload: { storage_path: filePath },
+        actorType: 'member',
+        actorId: profile.id,
+        source: 'bca-upload',
+      })
+      if (emitResult.ok && !emitResult.duplicate) {
+        await applyEventToMemberState(supabase, {
+          id: emitResult.event.id,
+          member_id: profile.id,
+          gym_id: profile.gym_id,
+          event_type: 'bca.uploaded',
+          event_data: emitResult.event.event_data,
+          occurred_at: emitResult.event.occurred_at,
+        })
+      }
     }
 
     // The bucket is private — return the storage path, not a public URL. The

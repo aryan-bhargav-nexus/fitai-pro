@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
+import { emitMemberEvent } from '@/lib/services/events'
+import { applyEventToMemberState } from '@/lib/services/memberState'
 
 // A small set of throwaway / disposable email domains. Signups from these are
 // rejected outright — they're the most common source of junk "random" accounts.
@@ -77,20 +79,46 @@ export async function POST(req: NextRequest) {
 
     // Create/complete the profile row with the correct audience + tier. A DB
     // trigger may have already inserted a bare row, so upsert on user_id.
-    const { error: profileErr } = await service.from('profiles').upsert({
-      user_id: signUpData.user.id,
-      gym_id: null,
-      role: 'member',
-      name,
-      email,
-      audience: 'individual',
-      plan_tier: 'free',
-      onboarding_complete: false,
-    }, { onConflict: 'user_id' })
+    const { data: newProfile, error: profileErr } = await service
+      .from('profiles')
+      .upsert({
+        user_id: signUpData.user.id,
+        gym_id: null,
+        role: 'member',
+        name,
+        email,
+        audience: 'individual',
+        plan_tier: 'free',
+        onboarding_complete: false,
+      }, { onConflict: 'user_id' })
+      .select('id, gym_id')
+      .single()
 
-    if (profileErr) {
+    if (profileErr || !newProfile) {
       await service.auth.admin.deleteUser(signUpData.user.id)
-      return NextResponse.json({ error: 'Could not set up your profile: ' + profileErr.message }, { status: 500 })
+      return NextResponse.json({ error: 'Could not set up your profile: ' + (profileErr?.message || 'unknown error') }, { status: 500 })
+    }
+
+    // Non-fatal: the account is already fully created at this point. Event/
+    // state bookkeeping must never block a signup from completing.
+    const emitResult = await emitMemberEvent(service, {
+      eventType: 'member.created',
+      memberId: newProfile.id,
+      gymId: newProfile.gym_id,
+      payload: { creation_method: 'signup_individual' },
+      actorType: 'member',
+      actorId: newProfile.id,
+      source: 'signup-individual',
+    })
+    if (emitResult.ok && !emitResult.duplicate) {
+      await applyEventToMemberState(service, {
+        id: emitResult.event.id,
+        member_id: newProfile.id,
+        gym_id: newProfile.gym_id,
+        event_type: 'member.created',
+        event_data: emitResult.event.event_data,
+        occurred_at: emitResult.event.occurred_at,
+      })
     }
 
     // `verified` is true only when Supabase returned a live session, i.e. email

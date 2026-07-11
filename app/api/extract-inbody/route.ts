@@ -3,6 +3,8 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { extractInBodyFromImage } from '@/lib/gemini'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { emitMemberEvent } from '@/lib/services/events'
+import { applyEventToMemberState } from '@/lib/services/memberState'
 
 export const maxDuration = 60
 
@@ -71,7 +73,7 @@ export async function POST(req: NextRequest) {
     // DB foreign keys reference profiles.id, so resolve it from the auth user id
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('id')
+      .select('id, gym_id')
       .eq('user_id', memberId)
       .single()
     if (profileError || !profile) {
@@ -96,6 +98,28 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       return NextResponse.json({ error: 'Failed to save InBody data: ' + error.message }, { status: 500 })
+    }
+
+    // Non-fatal: "processed" means the pipeline ran and a report row exists —
+    // true even when AI extraction fell back to nulls above.
+    const emitResult = await emitMemberEvent(supabase, {
+      eventType: 'bca.processed',
+      memberId: profile.id,
+      gymId: profile.gym_id,
+      payload: { inbody_report_id: data.id },
+      actorType: 'system',
+      actorId: null,
+      source: 'bca-processing',
+    })
+    if (emitResult.ok && !emitResult.duplicate) {
+      await applyEventToMemberState(supabase, {
+        id: emitResult.event.id,
+        member_id: profile.id,
+        gym_id: profile.gym_id,
+        event_type: 'bca.processed',
+        event_data: emitResult.event.event_data,
+        occurred_at: emitResult.event.occurred_at,
+      })
     }
 
     return NextResponse.json({ success: true, inbody: data })

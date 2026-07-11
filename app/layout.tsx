@@ -59,6 +59,17 @@ export const metadata: Metadata = {
     title: "Vytal | AI-Powered Fitness Platform",
     description: OG_DESCRIPTION,
   },
+  // iOS "Add to Home Screen": use the V-logo tile and name the shortcut "Vytal".
+  appleWebApp: {
+    capable: true,
+    title: "Vytal",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({

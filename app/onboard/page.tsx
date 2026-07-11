@@ -191,18 +191,19 @@ export default function OnboardPage() {
       }
       const { path } = await uploadRes.json()
 
-      // Fields every profile row is guaranteed to have. Kept separate so that an
-      // optional newer column (diet_budget / supplements_ok) that may be missing in
-      // the DB can never cause this whole update — including age — to fail silently.
-      const coreProfile: Record<string, unknown> = {
+      // Saved server-side (POST /api/complete-profile) rather than written
+      // directly to Postgres from the browser, so the save is validated,
+      // authenticated against the caller's own profile only, and emits a
+      // profile.completed member event + member_state update.
+      const profilePayload = {
         primary_goal: goal,
         training_experience: experience,
+        dietary_preference: diet,
         days_available: daysPerWeek,
+        age: age ? parseInt(age) : null,
+        gender,
         injury_history: injuries || null,
         medical_considerations: medical || null,
-        age: age ? parseInt(age) : null,
-        gender: gender,
-        dietary_preference: diet,
         sport: sport || null,
         target_goal: targetGoal || null,
         goal_timeframe: goalTimeframe || null,
@@ -212,19 +213,19 @@ export default function OnboardPage() {
         position: position || null,
         team_name: teamName || null,
         competition_date: competitionDate || null,
+        diet_budget: dietBudget,
+        supplements_ok: supplementsOk,
       }
 
-      const { error: coreErr } = await supabase.from('profiles')
-        .update({ ...coreProfile, diet_budget: dietBudget, supplements_ok: supplementsOk })
-        .eq('user_id', user.id)
-
-      // If the newer columns don't exist yet, retry with just the core fields so
-      // that age/goal etc. still persist and plan generation isn't blocked.
-      if (coreErr) {
-        const { error: retryErr } = await supabase.from('profiles')
-          .update(coreProfile)
-          .eq('user_id', user.id)
-        if (retryErr) throw new Error('Could not save your details: ' + retryErr.message)
+      const profileRes = await fetch('/api/complete-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profilePayload),
+      })
+      if (!profileRes.ok) {
+        let msg = 'Could not save your details'
+        try { const j = await profileRes.json(); if (j?.error) msg = j.error } catch {}
+        throw new Error(msg)
       }
 
       const extractRes = await fetch('/api/extract-inbody', {

@@ -21,7 +21,7 @@ export async function buildMemberContext(
   const [profileRes, inbodyRes, plansRes, attendanceStats, score, snapshotRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', profileId).single(),
     supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: false }).limit(1).single(),
-    supabase.from('plans').select('trainer_assessment, workout_plan, nutrition_plan').eq('member_id', profileId).order('generated_at', { ascending: false }).limit(1).single(),
+    supabase.from('plans').select('trainer_assessment, workout_plan, nutrition_plan').eq('member_id', profileId).eq('is_current', true).maybeSingle(),
     getAttendanceStats(supabase, profileId),
     getOrComputeScore(supabase, profileId).catch(() => null),
     supabase.from('vytal_memory_snapshots').select('snapshot_text, generated_at').eq('member_id', profileId).order('generated_at', { ascending: false }).limit(1).single(),

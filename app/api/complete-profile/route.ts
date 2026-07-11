@@ -1,0 +1,141 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { logError } from '@/lib/error-logger'
+import { checkRateLimit } from '@/lib/rate-limit'
+import { emitMemberEvent } from '@/lib/services/events'
+import { applyEventToMemberState } from '@/lib/services/memberState'
+
+// Server-side replacement for the direct browser -> Postgres write that used
+// to happen in app/onboard/page.tsx. Always operates on the caller's OWN
+// profile (resolved from the authenticated session) — no client-supplied
+// member id, so there is nothing here for a caller to spoof.
+
+const CompleteProfileSchema = z.object({
+  primary_goal: z.enum(['fat_loss', 'muscle_gain', 'strength', 'fitness']),
+  training_experience: z.enum(['beginner', 'intermediate', 'advanced']),
+  dietary_preference: z.enum(['vegetarian', 'vegan', 'eggetarian', 'non_vegetarian']),
+  days_available: z.number().int().min(1).max(7),
+  age: z.number().int().min(18).max(120).nullable(),
+  gender: z.enum(['male', 'female', 'other']).nullable().optional(),
+  injury_history: z.string().max(2000).nullable().optional(),
+  medical_considerations: z.string().max(2000).nullable().optional(),
+  sport: z.string().max(200).nullable().optional(),
+  target_goal: z.string().max(200).nullable().optional(),
+  goal_timeframe: z.string().max(200).nullable().optional(),
+  available_equipment: z.array(z.string().max(100)).max(50).nullable().optional(),
+  allergens: z.array(z.string().max(100)).max(50).nullable().optional(),
+  other_allergens: z.string().max(500).nullable().optional(),
+  position: z.string().max(200).nullable().optional(),
+  team_name: z.string().max(200).nullable().optional(),
+  competition_date: z.string().max(200).nullable().optional(),
+  diet_budget: z.number().int().min(0).max(1000000).nullable().optional(),
+  supplements_ok: z.boolean().nullable().optional(),
+})
+
+export async function POST(req: NextRequest) {
+  try {
+    const userSupabase = createClient()
+    const { data: { user: requestingUser } } = await userSupabase.auth.getUser()
+    if (!requestingUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Backstop throttle: 30/user/hour — generous enough for onboarding + a
+    // handful of rescans, tight enough to not be a spam vector.
+    if (!(await checkRateLimit(`complete-profile:${requestingUser.id}`, 30, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
+    }
+
+    const rawBody = await req.json().catch(() => null)
+    const parsed = CompleteProfileSchema.safeParse(rawBody)
+    if (!parsed.success) {
+      const message = parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')
+      return NextResponse.json({ error: 'Invalid profile data — ' + message }, { status: 400 })
+    }
+    const input = parsed.data
+
+    const supabase = createServiceClient()
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, gym_id')
+      .eq('user_id', requestingUser.id)
+      .single()
+
+    if (profileError || !profile) {
+      return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
+    }
+
+    const { data: updated, error: updateError } = await supabase
+      .from('profiles')
+      .update({
+        primary_goal: input.primary_goal,
+        training_experience: input.training_experience,
+        dietary_preference: input.dietary_preference,
+        days_available: input.days_available,
+        age: input.age,
+        gender: input.gender ?? null,
+        injury_history: input.injury_history || null,
+        medical_considerations: input.medical_considerations || null,
+        sport: input.sport || null,
+        target_goal: input.target_goal || null,
+        goal_timeframe: input.goal_timeframe || null,
+        available_equipment: input.available_equipment?.length ? input.available_equipment : null,
+        allergens: input.allergens?.length ? input.allergens : null,
+        other_allergens: input.other_allergens || null,
+        position: input.position || null,
+        team_name: input.team_name || null,
+        competition_date: input.competition_date || null,
+        diet_budget: input.diet_budget ?? null,
+        supplements_ok: input.supplements_ok ?? null,
+      })
+      .eq('user_id', requestingUser.id)
+      .select('id, gym_id, updated_at')
+      .single()
+
+    if (updateError || !updated) {
+      await logError('complete-profile', updateError?.message || 'update failed', {
+        severity: 'error',
+        context: { profileId: profile.id },
+      })
+      return NextResponse.json(
+        { error: 'Could not save your details: ' + (updateError?.message || 'unknown error') },
+        { status: 500 },
+      )
+    }
+
+    // Event emission + state update are non-fatal to this request: the
+    // profile write already succeeded, and the member must not be blocked
+    // from continuing onboarding (upload/extract/generate come next) because
+    // event bookkeeping failed. Failures are already logged inside these
+    // calls via error_logs.
+    const emitResult = await emitMemberEvent(supabase, {
+      eventType: 'profile.completed',
+      memberId: updated.id,
+      gymId: updated.gym_id,
+      payload: { profile_updated_at: updated.updated_at },
+      actorType: 'member',
+      actorId: updated.id,
+      source: 'onboarding',
+    })
+    if (emitResult.ok && !emitResult.duplicate) {
+      await applyEventToMemberState(supabase, {
+        id: emitResult.event.id,
+        member_id: updated.id,
+        gym_id: updated.gym_id,
+        event_type: 'profile.completed',
+        event_data: emitResult.event.event_data,
+        occurred_at: emitResult.event.occurred_at,
+      })
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (err) {
+    await logError('complete-profile', err, { severity: 'error' })
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Internal server error' },
+      { status: 500 },
+    )
+  }
+}

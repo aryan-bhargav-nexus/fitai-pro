@@ -82,10 +82,17 @@ export async function reviewCheckIn(
   reviewerId: string,
   gymId: string,
   decision: 'approve' | 'reject',
-): Promise<{ success: boolean; approved?: boolean; memberId?: string; error?: string }> {
+): Promise<{
+  success: boolean
+  approved?: boolean
+  memberId?: string
+  checkInDate?: string
+  method?: string
+  error?: string
+}> {
   const { data: reqRow } = await supabase
     .from('attendance_logs')
-    .select('id, member_id, gym_id, status')
+    .select('id, member_id, gym_id, status, check_in_date, method')
     .eq('id', requestId)
     .maybeSingle()
 
@@ -103,11 +110,17 @@ export async function reviewCheckIn(
   if (error) {
     // Member already has an approved check-in today — treat as done.
     if (error.code === '23505' && decision === 'approve') {
-      return { success: true, approved: true, memberId: reqRow.member_id }
+      return { success: true, approved: true, memberId: reqRow.member_id, checkInDate: reqRow.check_in_date, method: reqRow.method }
     }
     return { success: false, error: error.message }
   }
-  return { success: true, approved: decision === 'approve', memberId: reqRow.member_id }
+  return {
+    success: true,
+    approved: decision === 'approve',
+    memberId: reqRow.member_id,
+    checkInDate: reqRow.check_in_date,
+    method: reqRow.method,
+  }
 }
 
 // Stats now count only APPROVED check-ins.

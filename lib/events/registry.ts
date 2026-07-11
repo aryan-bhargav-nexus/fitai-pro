@@ -1,0 +1,80 @@
+import { MemberEventType, PAYLOAD_SCHEMAS, PayloadFor } from './types'
+
+// The complete, approved Phase 1 member event vocabulary. Adding a new event
+// type is a code change here (+ a payload schema in types.ts) — deliberately
+// NOT a database migration (member_events.event_type has no CHECK constraint).
+//
+// "domain" groups events for future querying (e.g. a Trainer Intelligence
+// Feed asking "what changed for this member") — informational only in Phase 1.
+
+export interface EventTypeDefinition<T extends MemberEventType> {
+  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance'
+  description: string
+  /** Deterministic idempotency key for this event, or null if one call site
+   *  can't reasonably produce a stable key for it. */
+  idempotencyKey: (memberId: string, payload: PayloadFor<T>) => string | null
+}
+
+export const EVENT_REGISTRY: { [K in MemberEventType]: EventTypeDefinition<K> } = {
+  'member.created': {
+    domain: 'lifecycle',
+    description: 'A new member profile was created (self-signup or staff-provisioned). Member-role profiles only — not gym owners/trainers/admins.',
+    idempotencyKey: (memberId) => `member.created:${memberId}`,
+  },
+  'profile.completed': {
+    domain: 'lifecycle',
+    description: 'The member submitted their onboarding/profile questionnaire via the server-side profile-completion endpoint.',
+    idempotencyKey: (memberId, payload) => `profile.completed:${memberId}:${payload.profile_updated_at}`,
+  },
+  'bca.uploaded': {
+    domain: 'body_composition',
+    description: 'A BCA/InBody scan image was uploaded to private storage.',
+    idempotencyKey: (_memberId, payload) => `bca.uploaded:${payload.storage_path}`,
+  },
+  'bca.processed': {
+    domain: 'body_composition',
+    description: 'A BCA/InBody scan was processed (AI extraction attempted, successfully or not) and a new inbody_reports row exists.',
+    idempotencyKey: (_memberId, payload) => `bca.processed:${payload.inbody_report_id}`,
+  },
+  'plan.generated': {
+    domain: 'plan',
+    description: 'A new current plan (assessment + workout + nutrition) was generated and became the member\'s current_plan_id.',
+    idempotencyKey: (_memberId, payload) => `plan.generated:${payload.plan_id}`,
+  },
+  'plan.edited': {
+    domain: 'plan',
+    description: 'Staff manually edited a member\'s plan; a new plan_versions row was created.',
+    idempotencyKey: (_memberId, payload) => (payload.new_version_id ? `plan.edited:${payload.new_version_id}` : null),
+  },
+  'attendance.checked_in': {
+    domain: 'attendance',
+    description: 'A member\'s gym check-in request was approved by staff.',
+    idempotencyKey: (_memberId, payload) => `attendance.checked_in:${payload.attendance_log_id}`,
+  },
+}
+
+export function isKnownEventType(eventType: string): eventType is MemberEventType {
+  return Object.prototype.hasOwnProperty.call(PAYLOAD_SCHEMAS, eventType)
+}
+
+// Stable, closed set of emission-site names. Prevents "arbitrary dynamic
+// strings" from becoming de facto source values (per the approved design).
+export const EVENT_SOURCES = [
+  'signup-individual',
+  'create-member',
+  'onboarding',
+  'bca-upload',
+  'bca-processing',
+  'plan-generation',
+  'plan-service',
+  'attendance-service',
+] as const
+export type EventSource = (typeof EVENT_SOURCES)[number]
+
+export function isKnownSource(source: string): source is EventSource {
+  return (EVENT_SOURCES as readonly string[]).includes(source)
+}
+
+// Soft guardrail against a future caller accidentally stuffing a large blob
+// into a payload (payloads should only ever hold references + small deltas).
+export const MAX_PAYLOAD_BYTES = 4096

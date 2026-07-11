@@ -23,7 +23,7 @@ export default async function MemberDashboardPage() {
 
   const [inbodyRes, plansRes, historyRes, attendanceStats, score, badges, streakRes] = await Promise.all([
     supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: false }).limit(1).single(),
-    supabase.from('plans').select('*').eq('member_id', profileId).order('generated_at', { ascending: false }).limit(1).single(),
+    supabase.from('plans').select('*').eq('member_id', profileId).eq('is_current', true).maybeSingle(),
     supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: true }),
     getAttendanceStats(serviceClient, profileId).catch(() => ({ totalCheckins: 0, checkinDates: [] as string[] })),
     getOrComputeScore(serviceClient, profileId).catch(() => null),

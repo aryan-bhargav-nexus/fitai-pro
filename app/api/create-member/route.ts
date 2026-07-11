@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { emitMemberEvent } from '@/lib/services/events'
+import { applyEventToMemberState } from '@/lib/services/memberState'
 
 function generateTempPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
@@ -33,7 +35,7 @@ export async function POST(req: NextRequest) {
 
     const { data: requesterProfile } = await supabase
       .from('profiles')
-      .select('role, gym_id')
+      .select('id, role, gym_id')
       .eq('user_id', requestingUser.id)
       .single()
 
@@ -84,19 +86,45 @@ export async function POST(req: NextRequest) {
 
     // Upsert (not insert): a Supabase trigger may auto-create a profile row when the
     // auth user is created, so we update that row instead of colliding on user_id.
-    const { error: profileError } = await supabase.from('profiles').upsert({
-      user_id: newUser.user.id,
-      gym_id: gymId,
-      role: 'member',
-      name,
-      email,
-      audience: gymAudience,
-      onboarding_complete: false,
-    }, { onConflict: 'user_id' })
+    const { data: newProfile, error: profileError } = await supabase
+      .from('profiles')
+      .upsert({
+        user_id: newUser.user.id,
+        gym_id: gymId,
+        role: 'member',
+        name,
+        email,
+        audience: gymAudience,
+        onboarding_complete: false,
+      }, { onConflict: 'user_id' })
+      .select('id, gym_id')
+      .single()
 
-    if (profileError) {
+    if (profileError || !newProfile) {
       await supabase.auth.admin.deleteUser(newUser.user.id)
-      return NextResponse.json({ error: 'Failed to create profile: ' + profileError.message }, { status: 500 })
+      return NextResponse.json({ error: 'Failed to create profile: ' + (profileError?.message || 'unknown error') }, { status: 500 })
+    }
+
+    // Actor is the gym owner who provisioned this account, not the member
+    // themselves. Non-fatal: the account already exists at this point.
+    const emitResult = await emitMemberEvent(supabase, {
+      eventType: 'member.created',
+      memberId: newProfile.id,
+      gymId: newProfile.gym_id,
+      payload: { creation_method: 'staff_created' },
+      actorType: 'owner',
+      actorId: requesterProfile.id,
+      source: 'create-member',
+    })
+    if (emitResult.ok && !emitResult.duplicate) {
+      await applyEventToMemberState(supabase, {
+        id: emitResult.event.id,
+        member_id: newProfile.id,
+        gym_id: newProfile.gym_id,
+        event_type: 'member.created',
+        event_data: emitResult.event.event_data,
+        occurred_at: emitResult.event.occurred_at,
+      })
     }
 
     try {

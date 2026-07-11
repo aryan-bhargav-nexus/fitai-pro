@@ -1,0 +1,67 @@
+import { z } from 'zod'
+
+// Phase 1 member event payloads.
+//
+// Principle: reference identifiers and minimal deltas only. Never embed a
+// complete profile, BCA report, workout/nutrition plan, or AI conversation
+// here — the full content already lives in its own source-of-truth table
+// (profiles / inbody_reports / plans / plan_versions); the event just points
+// at it. See docs/architecture/events-and-state.md for the full rationale.
+
+export const MemberCreatedPayload = z.object({
+  creation_method: z.enum(['signup_individual', 'staff_created']),
+})
+export type MemberCreatedPayload = z.infer<typeof MemberCreatedPayload>
+
+export const ProfileCompletedPayload = z.object({
+  // The profiles.updated_at value produced by this save — used to build a
+  // deterministic idempotency key and to reason about event ordering.
+  profile_updated_at: z.string(),
+})
+export type ProfileCompletedPayload = z.infer<typeof ProfileCompletedPayload>
+
+export const BcaUploadedPayload = z.object({
+  storage_path: z.string().min(1),
+})
+export type BcaUploadedPayload = z.infer<typeof BcaUploadedPayload>
+
+export const BcaProcessedPayload = z.object({
+  inbody_report_id: z.string().uuid(),
+})
+export type BcaProcessedPayload = z.infer<typeof BcaProcessedPayload>
+
+export const PlanGeneratedPayload = z.object({
+  plan_id: z.string().uuid(),
+  plan_version_id: z.string().uuid().nullable(),
+  generation_source: z.enum(['onboarding', 'profile_update']),
+})
+export type PlanGeneratedPayload = z.infer<typeof PlanGeneratedPayload>
+
+export const PlanEditedPayload = z.object({
+  plan_id: z.string().uuid(),
+  previous_version_id: z.string().uuid().nullable(),
+  new_version_id: z.string().uuid().nullable(),
+  change_source: z.enum(['ai_generation', 'gym_owner', 'trainer', 'super_admin', 'ai_recommendation']),
+})
+export type PlanEditedPayload = z.infer<typeof PlanEditedPayload>
+
+export const AttendanceCheckedInPayload = z.object({
+  attendance_log_id: z.string().uuid(),
+  check_in_date: z.string(),
+  method: z.enum(['qr', 'manual', 'request']),
+})
+export type AttendanceCheckedInPayload = z.infer<typeof AttendanceCheckedInPayload>
+
+export const PAYLOAD_SCHEMAS = {
+  'member.created': MemberCreatedPayload,
+  'profile.completed': ProfileCompletedPayload,
+  'bca.uploaded': BcaUploadedPayload,
+  'bca.processed': BcaProcessedPayload,
+  'plan.generated': PlanGeneratedPayload,
+  'plan.edited': PlanEditedPayload,
+  'attendance.checked_in': AttendanceCheckedInPayload,
+} as const
+
+export type MemberEventType = keyof typeof PAYLOAD_SCHEMAS
+
+export type PayloadFor<T extends MemberEventType> = z.infer<(typeof PAYLOAD_SCHEMAS)[T]>
