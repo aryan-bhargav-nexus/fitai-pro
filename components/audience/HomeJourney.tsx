@@ -188,12 +188,12 @@ export default function HomeJourney() {
       <section className="py-24 px-4" style={{ background: '#060606' }}>
         <div className="max-w-3xl mx-auto text-center">
           <Reveal>
-            <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#22D3EE' }}>What is Vytal</div>
+            <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#22D3EE' }}>The problem</div>
             <h2 className="font-syne font-black text-3xl md:text-5xl text-white leading-tight mb-5">
-              Personalised workouts, nutrition and guidance — in one app.
+              Every member wants a plan built for them. You can&rsquo;t hire enough trainers for that.
             </h2>
             <p className="text-white/50 text-lg leading-relaxed">
-              Vytal reads your body composition report and uses AI to build a workout plan, nutrition plan and fitness assessment made entirely around your body — with a 24/7 AI assistant on hand. What used to take hours takes 30 seconds.
+              So most members get a generic plan, stop seeing results, and cancel. Vytal fixes that: it turns each member&rsquo;s body composition report into a personalised workout, nutrition plan and 24/7 AI assistant in 30 seconds — giving every member the individual attention that keeps them progressing and renewing, without growing your team.
             </p>
           </Reveal>
         </div>

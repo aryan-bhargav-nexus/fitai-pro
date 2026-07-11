@@ -33,24 +33,24 @@ export default function HomeHub() {
             className="mb-5 inline-block px-4 py-2 rounded-full text-sm font-medium"
             style={{ background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.4)', color: '#22D3EE' }}
           >
-            ✦ Powered by Gemini AI
+            ✦ Built for gyms &amp; studios
           </motion.div>
 
           <motion.h1
             initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}
-            className="font-syne font-black text-[2.2rem] sm:text-6xl md:text-7xl leading-[1.05] mb-5"
+            className="font-syne font-black text-[2.4rem] sm:text-6xl md:text-7xl leading-[1.03] mb-5"
             style={{ background: 'linear-gradient(135deg, #ffffff 0%, #3B82F6 130%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
           >
-            One scan. Your entire plan.
+            Personalize every member.<br />Keep every member.
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.35 }}
-            className="text-white/55 text-base sm:text-lg max-w-2xl mx-auto mb-8"
+            className="text-white/60 text-base sm:text-xl max-w-2xl mx-auto mb-8 leading-relaxed"
           >
-            Turn every member&rsquo;s body composition data into personalised workout guidance,
-            nutrition, fitness assessments and 24/7 AI assistance — in seconds. The AI
-            personalisation platform built for gyms.
+            Generic plans lose members. Vytal turns each member&rsquo;s body scan into a personalised
+            workout, nutrition plan and 24/7 AI assistant in <span className="text-white font-semibold">30 seconds</span> — so every member
+            sees progress and renews. <span className="text-white font-semibold">No extra trainers. No extra hours.</span>
           </motion.p>
 
           <motion.div
@@ -71,6 +71,17 @@ export default function HomeHub() {
             >
               Become a Founding Partner
             </Link>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.6 }}
+            className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-white/50 text-sm sm:text-base"
+          >
+            <span>⚡ Onboard a member in 30 seconds</span>
+            <span className="hidden sm:inline text-white/20">•</span>
+            <span>🎯 A personalised plan for every member</span>
+            <span className="hidden sm:inline text-white/20">•</span>
+            <span>📉 No extra trainers, no extra hours</span>
           </motion.div>
         </div>
 
