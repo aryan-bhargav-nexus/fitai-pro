@@ -118,6 +118,13 @@ export default function MemberDashboardClient({ profile, inbody, plans, history,
                 {profile?.role === 'super_admin' ? 'Super Admin' : 'Member'}
               </span>
             </div>
+            <a
+              href="/profile"
+              className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors"
+              style={{ border: '1px solid #1a1a1a' }}
+            >
+              Profile
+            </a>
             <button
               onClick={handleSignOut}
               className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors"
