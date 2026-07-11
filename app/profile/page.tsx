@@ -15,5 +15,10 @@ export default async function ProfilePage() {
 
   if (!profile) redirect('/login')
 
-  return <ProfileClient profile={profile} userId={user.id} />
+  const { count: planCount } = await supabase
+    .from('plans')
+    .select('*', { count: 'exact', head: true })
+    .eq('member_id', profile.id)
+
+  return <ProfileClient profile={profile} userId={user.id} hasPlan={(planCount || 0) > 0} />
 }

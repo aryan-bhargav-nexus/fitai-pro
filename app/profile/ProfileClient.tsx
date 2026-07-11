@@ -78,7 +78,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   )
 }
 
-export default function ProfileClient({ profile, userId }: { profile: any; userId: string }) {
+export default function ProfileClient({ profile, userId, hasPlan = false }: { profile: any; userId: string; hasPlan?: boolean }) {
   const supabase = createClient()
 
   const [name, setName] = useState(profile.name || '')
@@ -106,6 +106,9 @@ export default function ProfileClient({ profile, userId }: { profile: any; userI
   const [newPass, setNewPass] = useState('')
   const [confirmPass, setConfirmPass] = useState('')
   const [changingPass, setChangingPass] = useState(false)
+
+  const [showRegen, setShowRegen] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
 
   const toggle = (list: string[], set: (v: string[]) => void, item: string) =>
     set(list.includes(item) ? list.filter(i => i !== item) : [...list, item])
@@ -143,10 +146,30 @@ export default function ProfileClient({ profile, userId }: { profile: any; userI
         if (retryErr) throw retryErr
       }
       toast.success('Profile saved')
+      // Offer to re-adapt the plan to the new preferences (only if one exists).
+      if (hasPlan) setShowRegen(true)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not save profile')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleRegenerate() {
+    setRegenerating(true)
+    try {
+      const res = await fetch('/api/generate-plans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ memberId: userId, source: 'profile_update' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not update your plan')
+      toast.success('Your plan has been updated')
+      window.location.href = '/member-dashboard'
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not update your plan')
+      setRegenerating(false)
     }
   }
 
@@ -172,6 +195,21 @@ export default function ProfileClient({ profile, userId }: { profile: any; userI
   }
 
   const backHref = profile.role === 'super_admin' ? '/admin' : '/member-dashboard'
+
+  if (regenerating) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center text-center px-6" style={{ background: '#000' }}>
+        <div
+          className="w-16 h-16 rounded-full mb-6"
+          style={{ border: '3px solid rgba(59,130,246,0.2)', borderTopColor: '#3B82F6', animation: 'spin 1s linear infinite' }}
+        />
+        <h2 className="font-syne font-bold text-xl text-white mb-2">Updating your plan…</h2>
+        <p className="text-white/40 text-sm max-w-sm">
+          Re-adapting your workout, nutrition and assessment to your new preferences. This takes a few seconds.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen" style={{ background: '#000' }}>
@@ -331,6 +369,28 @@ export default function ProfileClient({ profile, userId }: { profile: any; userI
           >
             {saving ? 'Saving…' : 'Save changes'}
           </button>
+
+          {showRegen && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+              className="rounded-2xl p-5 mb-10 -mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.35)' }}
+            >
+              <div>
+                <div className="text-white font-semibold">Preferences saved — adapt your plan?</div>
+                <div className="text-white/50 text-sm">
+                  Re-generate your workout &amp; nutrition to match. Reuses your latest report — no scan credit used.
+                </div>
+              </div>
+              <button
+                onClick={handleRegenerate}
+                className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black"
+                style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+              >
+                Update my plan →
+              </button>
+            </motion.div>
+          )}
 
           {/* PASSWORD */}
           <Card title="Change password">

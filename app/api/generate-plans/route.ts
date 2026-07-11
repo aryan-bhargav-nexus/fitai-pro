@@ -59,10 +59,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many plan generations. Please try again later.' }, { status: 429 })
     }
 
-    const { memberId } = await req.json()
+    const { memberId, source } = await req.json()
     if (!memberId) {
       return NextResponse.json({ error: 'memberId is required' }, { status: 400 })
     }
+    // A profile-driven refresh reuses the existing scan data, so it must NOT consume
+    // a scan credit or be blocked by scan caps. The 10/hour backstop still applies.
+    const isProfileUpdate = source === 'profile_update'
 
     if (requestingUser.id !== memberId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -106,6 +109,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please wait a minute before regenerating your plans.' }, { status: 429 })
     }
 
+    // A profile update can only adapt an EXISTING plan — it can't create the first one
+    // (that path runs through onboarding + a real scan, which enforces the caps).
+    if (isProfileUpdate && !lastPlan) {
+      return NextResponse.json({ error: 'Generate your plan first — then profile changes will adapt it.' }, { status: 400 })
+    }
+
     // Super admins (the founder's own account) get full, uncapped plans.
     const isAdmin = profile.role === 'super_admin'
 
@@ -114,7 +123,7 @@ export async function POST(req: NextRequest) {
     const isFree = !isAdmin && memberTier === 'free'
     const paidPlan = getPlan(memberTier)
     const scanCap: number | null = isAdmin ? null : (isFree ? 1 : (paidPlan?.scansPerMonth ?? null))
-    if (scanCap != null) {
+    if (scanCap != null && !isProfileUpdate) {
       const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
       const q = supabase.from('scan_events').select('*', { count: 'exact', head: true }).eq('member_id', profileId)
       const { count: usedScans } = isFree ? await q : await q.gte('created_at', monthStart.toISOString())
@@ -229,21 +238,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to save plans: ' + saveError.message }, { status: 500 })
     }
 
-    // Snapshot this AI generation as version 1 for this plan (non-blocking)
+    // Snapshot this generation as a new plan version (non-blocking).
     await createPlanVersion(
       supabase,
       savedPlan.id,
       profileId,
       { trainer_assessment: assessment, workout_plan: workout, nutrition_plan: nutrition },
-      'ai_generation',
+      isProfileUpdate ? 'ai_recommendation' : 'ai_generation',
       null,
-      null,
+      isProfileUpdate ? 'Adapted to updated profile preferences' : null,
     )
 
     await supabase.from('profiles').update({ onboarding_complete: true }).eq('user_id', memberId)
 
-    // Log this scan against the member's monthly / free allowance.
-    await supabase.from('scan_events').insert({ member_id: profileId })
+    // Log this scan against the member's monthly / free allowance — but NOT for a
+    // profile-driven refresh, which reuses the existing scan and costs no credit.
+    if (!isProfileUpdate) {
+      await supabase.from('scan_events').insert({ member_id: profileId })
+    }
 
     const gymData = gymRes.data as any
     const gymName = gymData?.gyms?.name || 'Your Gym'
