@@ -10,13 +10,20 @@ create table if not exists public.attendance_logs (
   member_id   uuid not null references public.profiles(id) on delete cascade,
   gym_id      uuid not null references public.gyms(id) on delete cascade,
   check_in_at timestamptz not null default now(),
+  -- Calendar day (UTC) of the check-in, STORED so the daily-dedup unique index
+  -- can be built on plain columns. A timestamptz->date cast is only STABLE (it
+  -- depends on the session TimeZone), so Postgres rejects it inside an index
+  -- expression ("must be marked IMMUTABLE"). A column default has no such rule,
+  -- so we compute the UTC day here at insert time instead.
+  check_in_date date not null default ((now() at time zone 'utc')::date),
   method      text not null default 'qr' check (method in ('qr', 'manual')),
   qr_token_id uuid
 );
 
--- One check-in per member per calendar day
+-- One check-in per member per calendar day (UTC) — indexed on plain columns,
+-- so there is no function in the index expression.
 create unique index if not exists idx_attendance_daily_dedup
-  on public.attendance_logs(member_id, (check_in_at::date));
+  on public.attendance_logs(member_id, check_in_date);
 
 create index if not exists idx_attendance_member
   on public.attendance_logs(member_id, check_in_at desc);
