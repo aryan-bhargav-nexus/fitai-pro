@@ -21,6 +21,7 @@ export async function computeStreak(
     .from('attendance_logs')
     .select('check_in_at')
     .eq('member_id', memberId)
+    .eq('status', 'approved')
     .order('check_in_at', { ascending: false })
 
   if (!data || data.length === 0) return { current: 0, longest: 0 }
@@ -108,6 +109,7 @@ export async function checkAndAwardBadges(
     .from('attendance_logs')
     .select('id', { count: 'exact', head: true })
     .eq('member_id', memberId)
+    .eq('status', 'approved')
 
   const { current: currentStreak } = await computeStreak(supabase, memberId)
 

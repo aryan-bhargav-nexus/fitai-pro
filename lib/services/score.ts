@@ -28,6 +28,7 @@ export async function computeVytalScore(
       .from('attendance_logs')
       .select('check_in_at')
       .eq('member_id', memberId)
+      .eq('status', 'approved')
       .gte('check_in_at', thirtyDaysAgo),
   ])
 

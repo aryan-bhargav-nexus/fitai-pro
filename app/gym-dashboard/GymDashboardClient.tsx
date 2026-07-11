@@ -9,6 +9,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import AssessmentTab from '@/components/member/AssessmentTab'
 import WorkoutTab from '@/components/member/WorkoutTab'
 import NutritionTab from '@/components/member/NutritionTab'
+import PendingCheckins from '@/components/gym/PendingCheckins'
 import type { Profile } from '@/types'
 import { getLabels } from '@/lib/audience-labels'
 
@@ -433,13 +434,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
             <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}>{L.ownerRole}</span>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              onClick={openQRModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-semibold"
-              style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}
-            >
-              📱 QR Check-in
-            </button>
             <span className="hidden md:block text-white/50 text-sm">{gymName}</span>
             <button onClick={signOut} className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors" style={{ border: '1px solid #1a1a1a' }}>Sign out</button>
           </div>
@@ -451,6 +445,8 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           <h1 className="font-syne font-black text-3xl text-white mb-1">{gymName}</h1>
           <p className="text-white/40">{isOwner ? 'Owner dashboard' : 'Trainer dashboard'} · {members.length} {L.members.toLowerCase()}</p>
         </div>
+
+        <PendingCheckins />
 
         {/* ── STATS ── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">

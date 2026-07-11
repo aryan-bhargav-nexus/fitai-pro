@@ -11,6 +11,7 @@ import NutritionTab from '@/components/member/NutritionTab'
 import AIChat from '@/components/member/AIChat'
 import ProgressTab from '@/components/member/ProgressTab'
 import MedicalDisclaimer from '@/components/ui/MedicalDisclaimer'
+import RequestCheckin from '@/components/member/RequestCheckin'
 import type { Profile, InBodyReport, Plans } from '@/types'
 import type { VytalScoreBreakdown } from '@/lib/services/score'
 import type { BadgeRecord } from '@/lib/services/gamification'
@@ -311,7 +312,9 @@ export default function MemberDashboardClient({
             </div>
 
             {/* InBody quick stats */}
-            {inbody && (
+            {profile?.role === 'member' && <RequestCheckin />}
+
+        {inbody && (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <MetricCard label="Body Fat" value={inbody.body_fat_percentage ? `${inbody.body_fat_percentage}%` : '—'} sub="Percentage" icon="💧" />
                 <MetricCard label="Muscle Mass" value={inbody.smm_kg ? `${inbody.smm_kg} kg` : '—'} sub="Skeletal muscle" icon="💪" />

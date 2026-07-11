@@ -1,70 +1,116 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-const QR_TTL_MS = 60_000 // 60 seconds
+const todayUtc = () => new Date().toISOString().slice(0, 10) // YYYY-MM-DD (UTC)
 
-export async function generateQRToken(supabase: SupabaseClient, gymId: string): Promise<string> {
-  const expiresAt = new Date(Date.now() + QR_TTL_MS).toISOString()
-  const { data, error } = await supabase
-    .from('qr_tokens')
-    .insert({ gym_id: gymId, expires_at: expiresAt })
-    .select('id')
-    .single()
-  if (error || !data) throw new Error('Failed to generate QR token: ' + (error?.message ?? 'no data'))
-  return data.id as string
-}
+export type CheckInStatus = 'none' | 'pending' | 'approved'
 
-export async function validateQRToken(
-  supabase: SupabaseClient,
-  tokenId: string,
-): Promise<{ valid: boolean; gymId?: string; reason?: string }> {
-  const { data, error } = await supabase
-    .from('qr_tokens')
-    .select('id, gym_id, expires_at')
-    .eq('id', tokenId)
-    .single()
-
-  if (error || !data) return { valid: false, reason: 'Token not found' }
-  if (new Date(data.expires_at as string) < new Date()) return { valid: false, reason: 'QR code has expired — ask staff to refresh' }
-  return { valid: true, gymId: data.gym_id as string }
-}
-
-export async function recordAttendance(
+// A member asks to check in. Creates a PENDING request unless one already
+// exists (pending or approved) for today.
+export async function requestCheckIn(
   supabase: SupabaseClient,
   memberId: string,
   gymId: string,
-  method: 'qr' | 'manual',
-  qrTokenId?: string,
-): Promise<{ success: boolean; alreadyCheckedIn?: boolean; error?: string }> {
-  const today = new Date().toISOString().slice(0, 10) // YYYY-MM-DD
+): Promise<{ success: boolean; status?: CheckInStatus; error?: string }> {
+  const today = todayUtc()
 
-  // Check if already checked in today
   const { data: existing } = await supabase
     .from('attendance_logs')
-    .select('id')
+    .select('id, status')
     .eq('member_id', memberId)
-    .gte('check_in_at', `${today}T00:00:00Z`)
-    .lt('check_in_at', `${today}T23:59:59Z`)
+    .eq('check_in_date', today)
+    .in('status', ['pending', 'approved'])
+    .order('status', { ascending: true }) // 'approved' < 'pending' alphabetically
     .limit(1)
-    .single()
+    .maybeSingle()
 
-  if (existing) return { success: true, alreadyCheckedIn: true }
+  if (existing?.status === 'approved') return { success: true, status: 'approved' }
+  if (existing?.status === 'pending') return { success: true, status: 'pending' }
 
   const { error } = await supabase.from('attendance_logs').insert({
     member_id: memberId,
     gym_id: gymId,
-    method,
-    qr_token_id: qrTokenId ?? null,
+    method: 'request',
+    status: 'pending',
   })
 
   if (error) {
-    // Unique constraint violation = already checked in (race condition)
-    if (error.code === '23505') return { success: true, alreadyCheckedIn: true }
+    if (error.code === '23505') return { success: true, status: 'approved' } // already approved today
     return { success: false, error: error.message }
   }
-
-  return { success: true }
+  return { success: true, status: 'pending' }
 }
 
+// Today's check-in status for a member.
+export async function getTodayStatus(supabase: SupabaseClient, memberId: string): Promise<CheckInStatus> {
+  const { data } = await supabase
+    .from('attendance_logs')
+    .select('status')
+    .eq('member_id', memberId)
+    .eq('check_in_date', todayUtc())
+    .in('status', ['pending', 'approved'])
+    .order('status', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+  return (data?.status as CheckInStatus) || 'none'
+}
+
+// Staff view: a gym's pending requests, oldest first, with member names.
+export async function listPendingCheckIns(
+  supabase: SupabaseClient,
+  gymId: string,
+): Promise<Array<{ id: string; member_id: string; name: string; requested_at: string }>> {
+  const { data } = await supabase
+    .from('attendance_logs')
+    .select('id, member_id, check_in_at, profiles!attendance_logs_member_id_fkey(name)')
+    .eq('gym_id', gymId)
+    .eq('status', 'pending')
+    .order('check_in_at', { ascending: true })
+
+  return (data || []).map((r: any) => ({
+    id: r.id,
+    member_id: r.member_id,
+    name: r.profiles?.name || 'Member',
+    requested_at: r.check_in_at,
+  }))
+}
+
+// Staff approves/rejects a pending request. On approve, returns member+gym so
+// the caller can run streak/badge/score side effects.
+export async function reviewCheckIn(
+  supabase: SupabaseClient,
+  requestId: string,
+  reviewerId: string,
+  gymId: string,
+  decision: 'approve' | 'reject',
+): Promise<{ success: boolean; approved?: boolean; memberId?: string; error?: string }> {
+  const { data: reqRow } = await supabase
+    .from('attendance_logs')
+    .select('id, member_id, gym_id, status')
+    .eq('id', requestId)
+    .maybeSingle()
+
+  if (!reqRow) return { success: false, error: 'Request not found' }
+  if (reqRow.gym_id !== gymId) return { success: false, error: 'Request is for a different gym' }
+  if (reqRow.status !== 'pending') return { success: false, error: 'This request was already reviewed' }
+
+  const patch = {
+    status: decision === 'approve' ? 'approved' : 'rejected',
+    approved_by: reviewerId,
+    reviewed_at: new Date().toISOString(),
+  }
+  const { error } = await supabase.from('attendance_logs').update(patch).eq('id', requestId)
+
+  if (error) {
+    // Member already has an approved check-in today — treat as done.
+    if (error.code === '23505' && decision === 'approve') {
+      return { success: true, approved: true, memberId: reqRow.member_id }
+    }
+    return { success: false, error: error.message }
+  }
+  return { success: true, approved: decision === 'approve', memberId: reqRow.member_id }
+}
+
+// Stats now count only APPROVED check-ins.
 export async function getAttendanceStats(
   supabase: SupabaseClient,
   memberId: string,
@@ -75,6 +121,7 @@ export async function getAttendanceStats(
     .from('attendance_logs')
     .select('check_in_at')
     .eq('member_id', memberId)
+    .eq('status', 'approved')
     .gte('check_in_at', since)
     .order('check_in_at', { ascending: false })
 
@@ -83,13 +130,13 @@ export async function getAttendanceStats(
 }
 
 export async function checkedInToday(supabase: SupabaseClient, memberId: string): Promise<boolean> {
-  const today = new Date().toISOString().slice(0, 10)
   const { data } = await supabase
     .from('attendance_logs')
     .select('id')
     .eq('member_id', memberId)
-    .gte('check_in_at', `${today}T00:00:00Z`)
+    .eq('status', 'approved')
+    .eq('check_in_date', todayUtc())
     .limit(1)
-    .single()
+    .maybeSingle()
   return !!data
 }
