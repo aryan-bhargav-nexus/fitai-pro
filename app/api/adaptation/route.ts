@@ -1,0 +1,170 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+)
+
+// GET — list pending adaptation requests for gym staff
+export async function GET(req: NextRequest) {
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const token = authHeader.replace('Bearer ', '')
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, role, gym_id')
+    .eq('user_id', user.id)
+    .single()
+
+  if (!profile || !['gym_owner', 'trainer', 'super_admin'].includes(profile.role as string)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const url = new URL(req.url)
+  const status = url.searchParams.get('status') || 'pending'
+  const gymId = profile.role === 'super_admin'
+    ? url.searchParams.get('gymId')
+    : (profile.gym_id as string)
+
+  const query = supabase
+    .from('ai_adaptation_requests')
+    .select(`
+      id, adaptation_level, proposal_text, proposed_changes, status,
+      created_at, reviewed_at,
+      profiles!ai_adaptation_requests_member_id_fkey(id, name),
+      plans(id)
+    `)
+    .eq('status', status)
+    .order('created_at', { ascending: false })
+
+  if (gymId) query.eq('gym_id', gymId)
+
+  const { data, error } = await query
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  return NextResponse.json({ requests: data || [] })
+}
+
+// PATCH — approve or reject an adaptation request
+export async function PATCH(req: NextRequest) {
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const token = authHeader.replace('Bearer ', '')
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, role, gym_id')
+    .eq('user_id', user.id)
+    .single()
+
+  if (!profile || !['gym_owner', 'trainer', 'super_admin'].includes(profile.role as string)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const body = await req.json()
+  const { requestId, action } = body as { requestId: string; action: 'approve' | 'reject' }
+
+  if (!requestId || !['approve', 'reject'].includes(action)) {
+    return NextResponse.json({ error: 'requestId and action (approve|reject) required' }, { status: 400 })
+  }
+
+  // Cross-gym protection
+  const { data: adaptRequest } = await supabase
+    .from('ai_adaptation_requests')
+    .select('id, gym_id, status, plan_id, proposed_changes, member_id')
+    .eq('id', requestId)
+    .single()
+
+  if (!adaptRequest) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
+
+  if (profile.role !== 'super_admin' && adaptRequest.gym_id !== profile.gym_id) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  if (adaptRequest.status !== 'pending') {
+    return NextResponse.json({ error: 'Request is no longer pending' }, { status: 409 })
+  }
+
+  const newStatus = action === 'approve' ? 'approved' : 'rejected'
+  const updatePayload: Record<string, unknown> = {
+    status: newStatus,
+    reviewed_by: profile.id,
+    reviewed_at: new Date().toISOString(),
+  }
+
+  // If approving, apply the proposed_changes to the plan
+  if (action === 'approve' && adaptRequest.plan_id && adaptRequest.proposed_changes) {
+    const changes = adaptRequest.proposed_changes as Record<string, unknown>
+    await supabase.from('plans').update(changes).eq('id', adaptRequest.plan_id)
+    updatePayload.applied_at = new Date().toISOString()
+    updatePayload.status = 'applied'
+  }
+
+  const { error: updateError } = await supabase
+    .from('ai_adaptation_requests')
+    .update(updatePayload)
+    .eq('id', requestId)
+
+  if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 })
+
+  return NextResponse.json({ success: true, status: updatePayload.status })
+}
+
+// POST — create a new adaptation request (from AI chat)
+export async function POST(req: NextRequest) {
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const token = authHeader.replace('Bearer ', '')
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, role, gym_id')
+    .eq('user_id', user.id)
+    .single()
+
+  if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
+
+  const body = await req.json()
+  const { memberId, planId, adaptationLevel, proposalText, proposedChanges } = body as {
+    memberId: string
+    planId: string
+    adaptationLevel: 1 | 2
+    proposalText: string
+    proposedChanges?: Record<string, unknown>
+  }
+
+  if (!memberId || !planId || !adaptationLevel || !proposalText) {
+    return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+  }
+
+  const { data: memberProfile } = await supabase
+    .from('profiles')
+    .select('gym_id')
+    .eq('id', memberId)
+    .single()
+
+  const { error } = await supabase.from('ai_adaptation_requests').insert({
+    member_id: memberId,
+    gym_id: memberProfile?.gym_id ?? null,
+    plan_id: planId,
+    adaptation_level: adaptationLevel,
+    proposal_text: proposalText,
+    proposed_changes: proposedChanges ?? null,
+    status: 'pending',
+  })
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  return NextResponse.json({ success: true })
+}

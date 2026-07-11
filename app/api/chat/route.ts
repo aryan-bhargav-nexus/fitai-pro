@@ -3,6 +3,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { chatWithAI } from '@/lib/gemini'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { buildMemberContext, detectLevel3 } from '@/lib/services/memory'
 
 export const maxDuration = 300
 
@@ -29,6 +30,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
+    // Level 3: block messages containing medical/injury keywords
+    if (detectLevel3(message)) {
+      return NextResponse.json({
+        error: 'Your message contains health-related keywords (injury, medication, pregnancy, etc.). Please consult a qualified medical professional for these matters. I can only assist with general fitness and nutrition questions.',
+        level3Blocked: true,
+      }, { status: 422 })
+    }
+
     const supabase = createServiceClient()
 
     // DB foreign keys reference profiles.id, so resolve it from the auth user id
@@ -36,42 +45,13 @@ export async function POST(req: NextRequest) {
     const profile = profileRes.data
     const profileId = profile?.id
 
-    const [inbodyRes, plansRes, historyRes, promptRes] = await Promise.all([
-      supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: false }).limit(1).single(),
-      supabase.from('plans').select('trainer_assessment, workout_plan, nutrition_plan').eq('member_id', profileId).order('generated_at', { ascending: false }).limit(1).single(),
+    const [memberContext, historyRes, promptRes] = await Promise.all([
+      buildMemberContext(supabase, profileId),
       supabase.from('chat_messages').select('role, content').eq('member_id', profileId).order('created_at', { ascending: true }).limit(20),
       supabase.from('ai_prompts').select('system_prompt').eq('name', 'ai_trainer').single(),
     ])
 
-    const inbody = inbodyRes.data
-    const plans = plansRes.data
-
-    const memberContext = `
-MEMBER: ${profile?.name || 'Unknown'} | Age: ${profile?.age || '?'} | Gender: ${profile?.gender || '?'}
-GOAL: ${profile?.primary_goal || '?'} | Experience: ${profile?.training_experience || '?'} | Days/week: ${profile?.days_available || '?'}
-INJURIES: ${profile?.injury_history || 'None'}
-MEDICAL: ${profile?.medical_considerations || 'None'}
-
-INBODY DATA:
-- Weight: ${inbody?.weight_kg || '?'} kg
-- Skeletal Muscle Mass: ${inbody?.smm_kg || '?'} kg
-- Body Fat: ${inbody?.body_fat_percentage || '?'}%
-- BMI: ${inbody?.bmi || '?'}
-- BMR: ${inbody?.bmr_kcal || '?'} kcal
-- Visceral Fat: ${inbody?.visceral_fat || '?'}
-- InBody Score: ${inbody?.inbody_score || '?'}
-
-TRAINER ASSESSMENT (summary):
-${plans?.trainer_assessment?.substring(0, 500) || 'Not generated yet'}
-
-WORKOUT PLAN (summary):
-${plans?.workout_plan?.substring(0, 300) || 'Not generated yet'}
-
-NUTRITION PLAN (summary):
-${plans?.nutrition_plan?.substring(0, 300) || 'Not generated yet'}
-`
-
-    const history = (historyRes.data || []).map((m: any) => ({
+    const history = (historyRes.data || []).map((m: { role: string; content: string }) => ({
       role: m.role as string,
       content: m.content as string,
     }))

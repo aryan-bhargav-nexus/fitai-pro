@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
@@ -41,6 +41,28 @@ interface PlanData {
   nutrition_plan: string
 }
 
+interface LeaderboardEntry {
+  memberId: string
+  name: string
+  vytalScore: number
+  streak: number
+  badgeCount: number
+  rank: number
+  isCurrentUser: boolean
+}
+
+interface AdaptationRequest {
+  id: string
+  adaptation_level: number
+  proposal_text: string
+  proposed_changes: Record<string, unknown> | null
+  status: string
+  created_at: string
+  reviewed_at: string | null
+  profiles: { id: string; name: string } | null
+  plans: { id: string } | null
+}
+
 interface Props {
   ownerProfile: Profile
   gymName: string
@@ -69,11 +91,16 @@ const sourceLabels: Record<string, string> = {
   ai_recommendation: 'AI Recommendation',
 }
 
+const QR_LIFETIME = 60
+
 export default function GymDashboardClient({ ownerProfile, gymName, audience = 'gym', initialMembers }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const L = getLabels(audience)
   const isOwner = ownerProfile.role === 'gym_owner'
+
+  // --- top-level dashboard tab ---
+  const [dashTab, setDashTab] = useState<'members' | 'leaderboard' | 'ai_queue'>('members')
 
   // --- member list state ---
   const [members, setMembers] = useState(initialMembers)
@@ -95,6 +122,14 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [creatingTrainer, setCreatingTrainer] = useState(false)
   const [trainerCreds, setTrainerCreds] = useState<{ email: string; password: string } | null>(null)
 
+  // --- QR modal ---
+  const [showQRModal, setShowQRModal] = useState(false)
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
+  const [qrCountdown, setQrCountdown] = useState(QR_LIFETIME)
+  const [generatingQR, setGeneratingQR] = useState(false)
+  const qrIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const qrCountdownRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
   // --- member plan drawer ---
   const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null)
   const [memberPlans, setMemberPlans] = useState<{ assessment: string; workout: string; nutrition: string } | null>(null)
@@ -114,6 +149,15 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [planHistory, setPlanHistory] = useState<PlanVersionSummary[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
 
+  // --- leaderboard state ---
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
+  const [loadingLeaderboard, setLoadingLeaderboard] = useState(false)
+
+  // --- AI queue state ---
+  const [adaptationRequests, setAdaptationRequests] = useState<AdaptationRequest[]>([])
+  const [loadingAIQueue, setLoadingAIQueue] = useState(false)
+  const [reviewingId, setReviewingId] = useState<string | null>(null)
+
   const filtered = members.filter(m =>
     m.name?.toLowerCase().includes(search.toLowerCase()) ||
     m.email?.toLowerCase().includes(search.toLowerCase())
@@ -123,15 +167,127 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
     total: members.length,
     plansGenerated: members.filter(m => m.plans?.length > 0).length,
     thisMonth: members.filter(m => {
-      const d = new Date(m.created_at)
-      const n = new Date()
+      const d = new Date(m.created_at); const n = new Date()
       return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear()
     }).length,
     avgScore: Math.round(
       (members.map(m => m.inbody_reports?.[0]?.inbody_score).filter((s): s is number => s != null) as number[])
         .reduce((a, b) => a + b, 0) /
-        Math.max(members.filter(m => m.inbody_reports?.[0]?.inbody_score != null).length, 1)
+      Math.max(members.filter(m => m.inbody_reports?.[0]?.inbody_score != null).length, 1)
     ),
+  }
+
+  // Fetch leaderboard when tab opens
+  useEffect(() => {
+    if (dashTab !== 'leaderboard' || leaderboard.length > 0) return
+    fetchLeaderboard()
+  }, [dashTab]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fetchLeaderboard = async () => {
+    setLoadingLeaderboard(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/leaderboard', {
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      setLeaderboard(data.leaderboard || [])
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load leaderboard')
+    } finally { setLoadingLeaderboard(false) }
+  }
+
+  // Fetch AI queue when tab opens
+  useEffect(() => {
+    if (dashTab !== 'ai_queue') return
+    fetchAIQueue()
+  }, [dashTab]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fetchAIQueue = async () => {
+    setLoadingAIQueue(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/adaptation?status=pending', {
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      setAdaptationRequests(data.requests || [])
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load AI queue')
+    } finally { setLoadingAIQueue(false) }
+  }
+
+  const reviewAdaptation = async (requestId: string, action: 'approve' | 'reject') => {
+    setReviewingId(requestId)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/adaptation', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ requestId, action }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+      toast.success(action === 'approve' ? 'Plan updated!' : 'Rejected')
+      setAdaptationRequests(prev => prev.filter(r => r.id !== requestId))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to review request')
+    } finally { setReviewingId(null) }
+  }
+
+  // QR code generation
+  const generateQR = async () => {
+    setGeneratingQR(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/attendance/qr-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({}),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+
+      // Generate QR image using dynamic import (browser-only)
+      const QRCode = (await import('qrcode')).default
+      const dataUrl = await QRCode.toDataURL(data.checkInUrl, {
+        width: 280,
+        margin: 2,
+        color: { dark: '#000000', light: '#ffffff' },
+      })
+      setQrDataUrl(dataUrl)
+      setQrCountdown(QR_LIFETIME)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to generate QR')
+    } finally { setGeneratingQR(false) }
+  }
+
+  const openQRModal = async () => {
+    setShowQRModal(true)
+    await generateQR()
+
+    // Countdown
+    qrCountdownRef.current = setInterval(() => {
+      setQrCountdown(c => {
+        if (c <= 1) return 0
+        return c - 1
+      })
+    }, 1000)
+
+    // Auto-refresh 5s before expiry
+    qrIntervalRef.current = setInterval(async () => {
+      await generateQR()
+    }, (QR_LIFETIME - 5) * 1000)
+  }
+
+  const closeQRModal = () => {
+    setShowQRModal(false)
+    setQrDataUrl(null)
+    setQrCountdown(QR_LIFETIME)
+    if (qrIntervalRef.current) clearInterval(qrIntervalRef.current)
+    if (qrCountdownRef.current) clearInterval(qrCountdownRef.current)
   }
 
   const createMember = async () => {
@@ -234,11 +390,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       const res = await fetch(`/api/plans/${planId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          trainer_assessment: editAssessment,
-          workout_plan: editWorkout,
-          nutrition_plan: editNutrition,
-        }),
+        body: JSON.stringify({ trainer_assessment: editAssessment, workout_plan: editWorkout, nutrition_plan: editNutrition }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to save plan')
@@ -269,51 +421,39 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
     window.location.href = '/auth/signout'
   }
 
+  const scoreColor = (s: number) => s >= 80 ? '#4ade80' : s >= 60 ? '#3B82F6' : '#f87171'
+
   return (
     <div className="min-h-screen" style={{ background: '#000' }}>
       {/* ── HEADER ── */}
-      <header
-        className="sticky top-0 z-40 px-4 md:px-6 py-4"
-        style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}
-      >
+      <header className="sticky top-0 z-40 px-4 md:px-6 py-4" style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}>
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div
-              className="font-syne font-black text-2xl"
-              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
-            >
-              Vytal
-            </div>
-            <span
-              className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
-              style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}
-            >
-              {L.ownerRole}
-            </span>
+            <div className="font-syne font-black text-2xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</div>
+            <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}>{L.ownerRole}</span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden md:block text-white/50 text-sm">{gymName}</span>
             <button
-              onClick={signOut}
-              className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors"
-              style={{ border: '1px solid #1a1a1a' }}
+              onClick={openQRModal}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-semibold"
+              style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}
             >
-              Sign out
+              📱 QR Check-in
             </button>
+            <span className="hidden md:block text-white/50 text-sm">{gymName}</span>
+            <button onClick={signOut} className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors" style={{ border: '1px solid #1a1a1a' }}>Sign out</button>
           </div>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 md:px-6 py-8">
-        <div className="mb-8">
+        <div className="mb-6">
           <h1 className="font-syne font-black text-3xl text-white mb-1">{gymName}</h1>
-          <p className="text-white/40">
-            {isOwner ? 'Owner dashboard' : 'Trainer dashboard'} · {members.length} {L.members.toLowerCase()}
-          </p>
+          <p className="text-white/40">{isOwner ? 'Owner dashboard' : 'Trainer dashboard'} · {members.length} {L.members.toLowerCase()}</p>
         </div>
 
         {/* ── STATS ── */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           {[
             { label: `Total ${L.members}`, value: stats.total, icon: '👥' },
             { label: 'Plans Generated', value: stats.plansGenerated, icon: '📋' },
@@ -328,193 +468,262 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           ))}
         </div>
 
-        {/* ── MEMBER TABLE ── */}
-        <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-          <div
-            className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-            style={{ borderBottom: '1px solid #1a1a1a' }}
-          >
-            <h2 className="font-syne font-bold text-white text-lg">{L.members}</h2>
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <div
-                className="flex items-center gap-2 flex-1 sm:flex-none px-3 py-2 rounded-xl"
-                style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}
-              >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <circle cx="6" cy="6" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
-                  <path d="M10 10L13 13" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-                <input
-                  type="text"
-                  placeholder={`Search ${L.members.toLowerCase()}...`}
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="bg-transparent text-white text-sm outline-none placeholder:text-white/20 w-40"
-                />
+        {/* ── DASH TAB BAR ── */}
+        <div className="flex gap-1 p-1 rounded-2xl mb-6 w-full sm:w-auto sm:inline-flex" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+          {([
+            { id: 'members', label: `${L.members}`, icon: '👥' },
+            { id: 'leaderboard', label: 'Leaderboard', icon: '🏆' },
+            { id: 'ai_queue', label: 'AI Queue', icon: '🤖' },
+          ] as const).map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setDashTab(tab.id)}
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200"
+              style={{
+                background: dashTab === tab.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
+                color: dashTab === tab.id ? '#000' : 'rgba(255,255,255,0.5)',
+              }}
+            >
+              <span>{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* ── MEMBERS TAB ── */}
+        {dashTab === 'members' && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+            <div className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style={{ borderBottom: '1px solid #1a1a1a' }}>
+              <h2 className="font-syne font-bold text-white text-lg">{L.members}</h2>
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-2 flex-1 sm:flex-none px-3 py-2 rounded-xl" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" /><path d="M10 10L13 13" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                  <input type="text" placeholder={`Search ${L.members.toLowerCase()}...`} value={search} onChange={e => setSearch(e.target.value)} className="bg-transparent text-white text-sm outline-none placeholder:text-white/20 w-40" />
+                </div>
+                {isOwner && (
+                  <button onClick={() => { setTrainerCreds(null); setShowTrainerModal(true) }} className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap" style={{ background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.25)', color: '#22D3EE' }}>+ Trainer</button>
+                )}
+                {isOwner && (
+                  <button onClick={() => { setCreatedCreds(null); setShowModal(true) }} className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-black whitespace-nowrap" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 16px rgba(59,130,246,0.3)' }}>+ {L.addMember}</button>
+                )}
               </div>
-              {isOwner && (
-                <button
-                  onClick={() => { setTrainerCreds(null); setShowTrainerModal(true) }}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap"
-                  style={{ background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.25)', color: '#22D3EE' }}
-                >
-                  + Trainer
-                </button>
-              )}
-              {isOwner && (
-                <button
-                  onClick={() => { setCreatedCreds(null); setShowModal(true) }}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-black whitespace-nowrap"
-                  style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 16px rgba(59,130,246,0.3)' }}
-                >
-                  + {L.addMember}
-                </button>
-              )}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                    {['Name', 'Goal', 'Experience', 'Joined', 'InBody Score', ''].map((h, i) => (
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.length === 0 ? (
+                    <tr><td colSpan={6} className="px-6 py-12 text-center text-white/30">{search ? `No ${L.members.toLowerCase()} found` : `No ${L.members.toLowerCase()} yet.`}</td></tr>
+                  ) : (
+                    filtered.map((member, i) => {
+                      const score = member.inbody_reports?.[0]?.inbody_score
+                      const hasPlan = member.plans?.length > 0
+                      return (
+                        <tr key={member.id} style={{ borderBottom: i < filtered.length - 1 ? '1px solid #1a1a1a' : 'none' }} className="hover:bg-white/[0.02] transition-colors">
+                          <td className="px-6 py-4"><div className="font-medium text-white">{member.name}</div><div className="text-white/30 text-xs mt-0.5">{member.email}</div></td>
+                          <td className="px-6 py-4 text-white/60 text-sm">{member.primary_goal ? goalLabels[member.primary_goal] || member.primary_goal : '—'}</td>
+                          <td className="px-6 py-4 text-white/60 text-sm">{member.training_experience ? expLabels[member.training_experience] || member.training_experience : '—'}</td>
+                          <td className="px-6 py-4 text-white/40 text-sm">{new Date(member.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                          <td className="px-6 py-4">
+                            {score ? <span className="font-mono font-bold text-sm" style={{ color: score >= 80 ? '#4ade80' : score >= 60 ? '#3B82F6' : '#f87171' }}>{score}</span> : <span className="text-white/20 text-sm">—</span>}
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-2">
+                              <button onClick={() => viewMember(member)} className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200" style={{ background: hasPlan ? 'rgba(59,130,246,0.1)' : '#0a0a0a', border: `1px solid ${hasPlan ? 'rgba(59,130,246,0.3)' : '#1a1a1a'}`, color: hasPlan ? '#3B82F6' : 'rgba(255,255,255,0.3)' }}>
+                                {hasPlan ? 'View Plans' : 'No Plans'}
+                              </button>
+                              {isOwner && (
+                                <button
+                                  onClick={() => {
+                                    if (removingId === member.id) return
+                                    if (confirmingId === member.id) deleteMember(member)
+                                    else { setConfirmingId(member.id); setTimeout(() => setConfirmingId(c => (c === member.id ? null : c)), 4000) }
+                                  }}
+                                  disabled={removingId === member.id}
+                                  className="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 whitespace-nowrap"
+                                  style={{ background: confirmingId === member.id ? '#f87171' : 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.4)', color: confirmingId === member.id ? '#000' : '#f87171' }}
+                                >
+                                  {removingId === member.id ? '…' : confirmingId === member.id ? 'Confirm?' : 'Remove'}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
+        )}
 
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
-                  {['Name', 'Goal', 'Experience', 'Joined', 'InBody Score', ''].map((h, i) => (
-                    <th
-                      key={i}
-                      className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider"
-                      style={{ color: 'rgba(255,255,255,0.3)' }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-white/30">
-                      {search
-                        ? `No ${L.members.toLowerCase()} found`
-                        : `No ${L.members.toLowerCase()} yet. ${L.addMember} to get started!`}
-                    </td>
-                  </tr>
-                ) : (
-                  filtered.map((member, i) => {
-                    const score = member.inbody_reports?.[0]?.inbody_score
-                    const hasPlan = member.plans?.length > 0
-                    return (
-                      <tr
-                        key={member.id}
-                        style={{ borderBottom: i < filtered.length - 1 ? '1px solid #1a1a1a' : 'none' }}
-                        className="hover:bg-white/[0.02] transition-colors"
-                      >
+        {/* ── LEADERBOARD TAB ── */}
+        {dashTab === 'leaderboard' && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+            <div className="p-4 md:p-6 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
+              <h2 className="font-syne font-bold text-white text-lg">Gym Leaderboard</h2>
+              <button onClick={fetchLeaderboard} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>↻ Refresh</button>
+            </div>
+            {loadingLeaderboard ? (
+              <div className="flex items-center justify-center py-16"><LoadingSpinner size={32} /></div>
+            ) : leaderboard.length === 0 ? (
+              <div className="py-16 text-center text-white/30">
+                <div className="text-4xl mb-3">🏆</div>
+                <p>No scores yet. Members need to check in first.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                      {['Rank', 'Member', 'Vytal Score', 'Streak', 'Badges'].map((h, i) => (
+                        <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {leaderboard.map((entry, i) => (
+                      <tr key={entry.memberId} style={{ borderBottom: i < leaderboard.length - 1 ? '1px solid #1a1a1a' : 'none' }} className="hover:bg-white/[0.02] transition-colors">
                         <td className="px-6 py-4">
-                          <div className="font-medium text-white">{member.name}</div>
-                          <div className="text-white/30 text-xs mt-0.5">{member.email}</div>
-                        </td>
-                        <td className="px-6 py-4 text-white/60 text-sm">
-                          {member.primary_goal ? goalLabels[member.primary_goal] || member.primary_goal : '—'}
-                        </td>
-                        <td className="px-6 py-4 text-white/60 text-sm">
-                          {member.training_experience ? expLabels[member.training_experience] || member.training_experience : '—'}
-                        </td>
-                        <td className="px-6 py-4 text-white/40 text-sm">
-                          {new Date(member.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          <span className="font-mono font-bold text-sm" style={{ color: entry.rank === 1 ? '#f59e0b' : entry.rank === 2 ? '#94a3b8' : entry.rank === 3 ? '#cd7c41' : 'rgba(255,255,255,0.3)' }}>
+                            {entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : `#${entry.rank}`}
+                          </span>
                         </td>
                         <td className="px-6 py-4">
-                          {score ? (
-                            <span className="font-mono font-bold text-sm" style={{ color: score >= 80 ? '#4ade80' : score >= 60 ? '#3B82F6' : '#f87171' }}>
-                              {score}
-                            </span>
-                          ) : (
-                            <span className="text-white/20 text-sm">—</span>
-                          )}
+                          <span className="text-white font-medium">{entry.name}</span>
                         </td>
                         <td className="px-6 py-4">
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => viewMember(member)}
-                              className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200"
-                              style={{
-                                background: hasPlan ? 'rgba(59,130,246,0.1)' : '#0a0a0a',
-                                border: `1px solid ${hasPlan ? 'rgba(59,130,246,0.3)' : '#1a1a1a'}`,
-                                color: hasPlan ? '#3B82F6' : 'rgba(255,255,255,0.3)',
-                              }}
-                            >
-                              {hasPlan ? 'View Plans' : 'No Plans'}
-                            </button>
-                            <button
-                              onClick={() => {
-                                if (removingId === member.id) return
-                                if (confirmingId === member.id) {
-                                  deleteMember(member)
-                                } else {
-                                  setConfirmingId(member.id)
-                                  setTimeout(() => setConfirmingId(c => (c === member.id ? null : c)), 4000)
-                                }
-                              }}
-                              disabled={removingId === member.id}
-                              title="Remove member"
-                              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 whitespace-nowrap"
-                              style={{
-                                background: confirmingId === member.id ? '#f87171' : 'rgba(248,113,113,0.08)',
-                                border: '1px solid rgba(248,113,113,0.4)',
-                                color: confirmingId === member.id ? '#000' : '#f87171',
-                              }}
-                            >
-                              {removingId === member.id ? '…' : confirmingId === member.id ? 'Confirm?' : 'Remove'}
-                            </button>
-                          </div>
+                          <span className="font-mono font-bold text-lg" style={{ color: scoreColor(entry.vytalScore) }}>{entry.vytalScore}</span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="font-mono text-sm text-white/60">{entry.streak > 0 ? `🔥 ${entry.streak}d` : '—'}</span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="font-mono text-sm text-white/60">{entry.badgeCount > 0 ? `🏅 ${entry.badgeCount}` : '—'}</span>
                         </td>
                       </tr>
-                    )
-                  })
-                )}
-              </tbody>
-            </table>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        </div>
+        )}
+
+        {/* ── AI QUEUE TAB ── */}
+        {dashTab === 'ai_queue' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-syne font-bold text-white text-lg">Trainer Intelligence Feed</h2>
+                <p className="text-white/40 text-sm">AI-proposed plan adaptations awaiting your review</p>
+              </div>
+              <button onClick={fetchAIQueue} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>↻ Refresh</button>
+            </div>
+
+            {loadingAIQueue ? (
+              <div className="flex items-center justify-center py-16"><LoadingSpinner size={32} /></div>
+            ) : adaptationRequests.length === 0 ? (
+              <div className="rounded-2xl py-16 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                <div className="text-4xl mb-3">🤖</div>
+                <p className="text-white/30">No pending AI adaptations. All clear!</p>
+              </div>
+            ) : (
+              adaptationRequests.map(req => (
+                <div key={req.id} className="rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                  <div className="flex items-start justify-between gap-4 mb-3">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-semibold text-white">{req.profiles?.name || 'Unknown member'}</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full font-mono" style={{ background: req.adaptation_level === 2 ? 'rgba(245,158,11,0.15)' : 'rgba(59,130,246,0.1)', color: req.adaptation_level === 2 ? '#f59e0b' : '#3B82F6', border: `1px solid ${req.adaptation_level === 2 ? 'rgba(245,158,11,0.3)' : 'rgba(59,130,246,0.2)'}` }}>
+                          Level {req.adaptation_level}
+                        </span>
+                      </div>
+                      <p className="text-white/40 text-xs">{new Date(req.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button
+                        onClick={() => reviewAdaptation(req.id, 'reject')}
+                        disabled={reviewingId === req.id}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold"
+                        style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.3)', color: '#f87171' }}
+                      >Reject</button>
+                      <button
+                        onClick={() => reviewAdaptation(req.id, 'approve')}
+                        disabled={reviewingId === req.id}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold text-black"
+                        style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+                      >
+                        {reviewingId === req.id ? '…' : '✓ Approve & Apply'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="rounded-xl p-4 text-sm text-white/70 leading-relaxed" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                    {req.proposal_text}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </main>
+
+      {/* ── QR MODAL ── */}
+      <AnimatePresence>
+        {showQRModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)' }} onClick={closeQRModal}>
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ duration: 0.2 }} className="w-full max-w-xs rounded-2xl p-6 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-syne font-bold text-white">QR Check-in</h2>
+                <button onClick={closeQRModal} className="w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-white" style={{ background: '#1a1a1a' }}>✕</button>
+              </div>
+              {generatingQR || !qrDataUrl ? (
+                <div className="w-[280px] h-[280px] mx-auto flex items-center justify-center rounded-xl" style={{ background: '#0a0a0a' }}>
+                  <LoadingSpinner size={40} />
+                </div>
+              ) : (
+                <img src={qrDataUrl} alt="QR Check-in" className="w-[280px] h-[280px] mx-auto rounded-xl" />
+              )}
+              <div className="mt-4">
+                <div className="font-mono font-bold text-2xl mb-1" style={{ color: qrCountdown > 10 ? '#3B82F6' : '#f87171' }}>{qrCountdown}s</div>
+                <p className="text-white/30 text-xs">Auto-refreshes before expiry. Members scan with phone camera.</p>
+              </div>
+              <button
+                onClick={generateQR}
+                disabled={generatingQR}
+                className="mt-4 w-full py-2.5 rounded-xl text-sm font-semibold"
+                style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.5)' }}
+              >
+                ↻ Refresh now
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ── ADD MEMBER MODAL ── */}
       <AnimatePresence>
         {showModal && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }}
-            onClick={() => setShowModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="w-full max-w-md rounded-2xl p-6"
-              style={{ background: '#111', border: '1px solid #1a1a1a' }}
-              onClick={e => e.stopPropagation()}
-            >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }} onClick={() => setShowModal(false)}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }} className="w-full max-w-md rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
               {createdCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Member created ✅</h2>
-                  <p className="text-white/40 text-sm mb-6">Share these login details. They can change the password via &ldquo;Forgot password&rdquo; on the login page.</p>
+                  <p className="text-white/40 text-sm mb-6">Share these login details.</p>
                   <div className="space-y-3 mb-6">
-                    <div>
-                      <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div>
-                      <div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.email}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div>
-                      <div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.password}</div>
-                    </div>
+                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div><div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.email}</div></div>
+                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div><div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.password}</div></div>
                   </div>
                   <div className="flex gap-3">
-                    <button
-                      onClick={() => { navigator.clipboard.writeText(`Email: ${createdCreds.email}\nPassword: ${createdCreds.password}`); toast.success('Copied') }}
-                      className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}
-                    >Copy</button>
-                    <button
-                      onClick={() => { setCreatedCreds(null); setShowModal(false) }}
-                      className="flex-[2] py-3 rounded-xl font-bold text-black text-sm"
-                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
-                    >Done</button>
+                    <button onClick={() => { navigator.clipboard.writeText(`Email: ${createdCreds.email}\nPassword: ${createdCreds.password}`); toast.success('Copied') }} className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Copy</button>
+                    <button onClick={() => { setCreatedCreds(null); setShowModal(false) }} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Done</button>
                   </div>
                 </>
               ) : (
@@ -522,28 +731,12 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Add New Member</h2>
                   <p className="text-white/40 text-sm mb-6">We&apos;ll create their account and show you login details to share.</p>
                   <div className="space-y-4 mb-6">
-                    <div>
-                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label>
-                      <input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Alex Johnson"
-                        className="w-full px-4 py-3 rounded-xl text-white text-sm"
-                        style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')} />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label>
-                      <input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="alex@example.com"
-                        className="w-full px-4 py-3 rounded-xl text-white text-sm"
-                        style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')} />
-                    </div>
+                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label><input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Alex Johnson" className="w-full px-4 py-3 rounded-xl text-white text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
+                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label><input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="alex@example.com" className="w-full px-4 py-3 rounded-xl text-white text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => setShowModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Cancel</button>
-                    <button onClick={createMember} disabled={creating}
-                      className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+                    <button onClick={createMember} disabled={creating} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
                       {creating ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Member →'}
                     </button>
                   </div>
@@ -557,41 +750,19 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       {/* ── ADD TRAINER MODAL ── */}
       <AnimatePresence>
         {showTrainerModal && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }}
-            onClick={() => setShowTrainerModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="w-full max-w-md rounded-2xl p-6"
-              style={{ background: '#111', border: '1px solid #1a1a1a' }}
-              onClick={e => e.stopPropagation()}
-            >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }} onClick={() => setShowTrainerModal(false)}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }} className="w-full max-w-md rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
               {trainerCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Trainer created ✅</h2>
-                  <p className="text-white/40 text-sm mb-6">Share these login details. They can change the password via &ldquo;Forgot password&rdquo; on the login page.</p>
+                  <p className="text-white/40 text-sm mb-6">Share these login details.</p>
                   <div className="space-y-3 mb-6">
-                    <div>
-                      <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div>
-                      <div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#22D3EE' }}>{trainerCreds.email}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div>
-                      <div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#22D3EE' }}>{trainerCreds.password}</div>
-                    </div>
+                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div><div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#22D3EE' }}>{trainerCreds.email}</div></div>
+                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div><div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#22D3EE' }}>{trainerCreds.password}</div></div>
                   </div>
                   <div className="flex gap-3">
-                    <button
-                      onClick={() => { navigator.clipboard.writeText(`Email: ${trainerCreds.email}\nPassword: ${trainerCreds.password}`); toast.success('Copied') }}
-                      className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}
-                    >Copy</button>
-                    <button onClick={() => { setTrainerCreds(null); setShowTrainerModal(false) }}
-                      className="flex-[2] py-3 rounded-xl font-bold text-black text-sm"
-                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Done</button>
+                    <button onClick={() => { navigator.clipboard.writeText(`Email: ${trainerCreds.email}\nPassword: ${trainerCreds.password}`); toast.success('Copied') }} className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Copy</button>
+                    <button onClick={() => { setTrainerCreds(null); setShowTrainerModal(false) }} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Done</button>
                   </div>
                 </>
               ) : (
@@ -599,28 +770,12 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Add Trainer</h2>
                   <p className="text-white/40 text-sm mb-6">Trainers can view and edit member plans. They cannot add or remove members.</p>
                   <div className="space-y-4 mb-6">
-                    <div>
-                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label>
-                      <input type="text" value={trainerName} onChange={e => setTrainerName(e.target.value)} placeholder="Sam Trainer"
-                        className="w-full px-4 py-3 rounded-xl text-white text-sm"
-                        style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')} />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label>
-                      <input type="email" value={trainerEmail} onChange={e => setTrainerEmail(e.target.value)} placeholder="sam@gym.com"
-                        className="w-full px-4 py-3 rounded-xl text-white text-sm"
-                        style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')} />
-                    </div>
+                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label><input type="text" value={trainerName} onChange={e => setTrainerName(e.target.value)} placeholder="Sam Trainer" className="w-full px-4 py-3 rounded-xl text-white text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
+                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label><input type="email" value={trainerEmail} onChange={e => setTrainerEmail(e.target.value)} placeholder="sam@gym.com" className="w-full px-4 py-3 rounded-xl text-white text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => setShowTrainerModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Cancel</button>
-                    <button onClick={createTrainer} disabled={creatingTrainer}
-                      className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+                    <button onClick={createTrainer} disabled={creatingTrainer} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
                       {creatingTrainer ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Trainer →'}
                     </button>
                   </div>
@@ -634,37 +789,13 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       {/* ── MEMBER PLAN DRAWER ── */}
       <AnimatePresence>
         {selectedMember && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-start justify-end"
-            style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-            onClick={closeDrawer}
-          >
-            <motion.div
-              initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="h-full w-full max-w-2xl overflow-y-auto"
-              style={{ background: '#0a0a0a', borderLeft: '1px solid #1a1a1a' }}
-              onClick={e => e.stopPropagation()}
-            >
-              {/* Drawer header */}
-              <div
-                className="sticky top-0 px-6 py-4 flex items-center justify-between"
-                style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(10,10,10,0.95)', backdropFilter: 'blur(12px)' }}
-              >
-                <div>
-                  <h2 className="font-syne font-bold text-white">{selectedMember.name}</h2>
-                  <p className="text-white/30 text-xs">{selectedMember.email}</p>
-                </div>
-                <button
-                  onClick={closeDrawer}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors"
-                  style={{ background: '#111' }}
-                >✕</button>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-start justify-end" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} onClick={closeDrawer}>
+            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="h-full w-full max-w-2xl overflow-y-auto" style={{ background: '#0a0a0a', borderLeft: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+              <div className="sticky top-0 px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(10,10,10,0.95)', backdropFilter: 'blur(12px)' }}>
+                <div><h2 className="font-syne font-bold text-white">{selectedMember.name}</h2><p className="text-white/30 text-xs">{selectedMember.email}</p></div>
+                <button onClick={closeDrawer} className="w-8 h-8 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors" style={{ background: '#111' }}>✕</button>
               </div>
-
               <div className="p-6">
-                {/* Stats grid */}
                 <div className="grid grid-cols-2 gap-3 mb-6">
                   {[
                     { label: 'Goal', value: selectedMember.primary_goal ? goalLabels[selectedMember.primary_goal] : '—' },
@@ -679,114 +810,57 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   ))}
                 </div>
 
-                {/* Plan content */}
                 {loadingPlans ? (
                   <div className="flex items-center justify-center py-12"><LoadingSpinner size={32} /></div>
                 ) : memberPlans ? (
                   <>
-                    {/* Action bar — only in normal view mode */}
                     {!isEditingPlan && !showHistory && (
                       <div className="flex gap-2 mb-4">
-                        <button
-                          onClick={startEditing}
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all"
-                          style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}
-                        >
-                          ✏️ Edit Plan
-                        </button>
-                        {planId && (
-                          <button
-                            onClick={loadPlanHistory}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all"
-                            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
-                          >
-                            🕐 History
-                          </button>
-                        )}
+                        <button onClick={startEditing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}>✏️ Edit Plan</button>
+                        {planId && <button onClick={loadPlanHistory} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>🕐 History</button>}
                       </div>
                     )}
 
-                    {/* ── EDIT MODE ── */}
                     {isEditingPlan && (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-white/50 text-xs font-semibold uppercase tracking-wider">Editing Plan</span>
                           <div className="flex gap-2">
-                            <button
-                              onClick={cancelEditing}
-                              className="px-3 py-1.5 rounded-xl text-xs font-semibold"
-                              style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.5)' }}
-                            >Cancel</button>
-                            <button
-                              onClick={savePlanChanges}
-                              disabled={savingPlan}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-black flex items-center gap-1.5"
-                              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
-                            >
+                            <button onClick={cancelEditing} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.5)' }}>Cancel</button>
+                            <button onClick={savePlanChanges} disabled={savingPlan} className="px-3 py-1.5 rounded-xl text-xs font-bold text-black flex items-center gap-1.5" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
                               {savingPlan ? <><LoadingSpinner size={12} /> Saving...</> : 'Save Changes'}
                             </button>
                           </div>
                         </div>
                         <div className="flex gap-1 p-1 rounded-2xl" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
                           {(['assessment', 'workout', 'nutrition'] as const).map(t => (
-                            <button
-                              key={t}
-                              onClick={() => setPlanTab(t)}
-                              className="flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all"
-                              style={{
-                                background: planTab === t ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
-                                color: planTab === t ? '#000' : 'rgba(255,255,255,0.5)',
-                              }}
-                            >{t}</button>
+                            <button key={t} onClick={() => setPlanTab(t)} className="flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all" style={{ background: planTab === t ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent', color: planTab === t ? '#000' : 'rgba(255,255,255,0.5)' }}>{t}</button>
                           ))}
                         </div>
                         <textarea
                           value={planTab === 'assessment' ? editAssessment : planTab === 'workout' ? editWorkout : editNutrition}
-                          onChange={e => {
-                            if (planTab === 'assessment') setEditAssessment(e.target.value)
-                            else if (planTab === 'workout') setEditWorkout(e.target.value)
-                            else setEditNutrition(e.target.value)
-                          }}
+                          onChange={e => { if (planTab === 'assessment') setEditAssessment(e.target.value); else if (planTab === 'workout') setEditWorkout(e.target.value); else setEditNutrition(e.target.value) }}
                           rows={18}
                           className="w-full text-sm font-mono rounded-xl p-4 resize-none"
                           style={{ background: '#111', border: '1px solid rgba(59,130,246,0.3)', color: 'rgba(255,255,255,0.85)', outline: 'none' }}
-                          placeholder={planTab === 'assessment' ? 'Trainer assessment in Markdown...' : 'JSON plan object...'}
                         />
-                        <p className="text-white/20 text-xs">
-                          {planTab === 'workout' || planTab === 'nutrition'
-                            ? 'Must be valid JSON. Each save creates a versioned snapshot.'
-                            : 'Markdown is supported. Each save creates a versioned snapshot.'}
-                        </p>
                       </div>
                     )}
 
-                    {/* ── HISTORY MODE ── */}
                     {showHistory && (
                       <div>
-                        <button
-                          onClick={() => setShowHistory(false)}
-                          className="flex items-center gap-1.5 text-xs text-white/40 hover:text-white mb-4 transition-colors"
-                        >← Back to Plans</button>
+                        <button onClick={() => setShowHistory(false)} className="flex items-center gap-1.5 text-xs text-white/40 hover:text-white mb-4 transition-colors">← Back to Plans</button>
                         <h3 className="font-syne font-bold text-white text-sm mb-3">Edit History</h3>
-                        {loadingHistory ? (
-                          <div className="flex items-center justify-center py-8"><LoadingSpinner size={24} /></div>
-                        ) : planHistory.length === 0 ? (
-                          <p className="text-white/30 text-sm text-center py-8">No edit history yet.</p>
-                        ) : (
+                        {loadingHistory ? <div className="flex items-center justify-center py-8"><LoadingSpinner size={24} /></div> : planHistory.length === 0 ? <p className="text-white/30 text-sm text-center py-8">No edit history yet.</p> : (
                           <div className="space-y-2">
                             {planHistory.map(v => (
                               <div key={v.id} className="rounded-xl p-4" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
                                 <div className="flex items-center justify-between mb-1.5">
                                   <div className="flex items-center gap-2">
-                                    <span
-                                      className="font-mono text-xs font-bold px-2 py-0.5 rounded-full"
-                                      style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6' }}
-                                    >v{v.version_number}</span>
+                                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6' }}>v{v.version_number}</span>
                                     <span className="text-white/60 text-xs">{sourceLabels[v.change_source] || v.change_source}</span>
                                   </div>
-                                  <span className="text-white/30 text-xs">
-                                    {new Date(v.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                                  </span>
+                                  <span className="text-white/30 text-xs">{new Date(v.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                                 </div>
                                 {v.creator_name && <p className="text-white/30 text-xs">by {v.creator_name}</p>}
                                 {v.change_reason && <p className="text-white/25 text-xs mt-1 italic">&ldquo;{v.change_reason}&rdquo;</p>}
@@ -797,20 +871,11 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                       </div>
                     )}
 
-                    {/* ── NORMAL PLAN VIEW ── */}
                     {!isEditingPlan && !showHistory && (
                       <div className="space-y-3">
                         <div className="flex gap-1 p-1 rounded-2xl" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
                           {(['assessment', 'workout', 'nutrition'] as const).map(t => (
-                            <button
-                              key={t}
-                              onClick={() => setPlanTab(t)}
-                              className="flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all"
-                              style={{
-                                background: planTab === t ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
-                                color: planTab === t ? '#000' : 'rgba(255,255,255,0.5)',
-                              }}
-                            >
+                            <button key={t} onClick={() => setPlanTab(t)} className="flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all" style={{ background: planTab === t ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent', color: planTab === t ? '#000' : 'rgba(255,255,255,0.5)' }}>
                               {t === 'assessment' ? 'Assessment' : t === 'workout' ? 'Workout' : 'Nutrition'}
                             </button>
                           ))}
@@ -824,10 +889,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                     )}
                   </>
                 ) : (
-                  <div className="py-12 text-center text-white/30">
-                    <div className="text-3xl mb-3">📋</div>
-                    <p>No plans generated yet for this member.</p>
-                  </div>
+                  <div className="py-12 text-center text-white/30"><div className="text-3xl mb-3">📋</div><p>No plans generated yet for this member.</p></div>
                 )}
               </div>
             </motion.div>
