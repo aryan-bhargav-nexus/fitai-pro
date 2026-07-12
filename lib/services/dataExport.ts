@@ -12,9 +12,11 @@ import { logError } from '@/lib/error-logger'
  * export form), error_logs (internal operational data), auth credentials,
  * and any other member's or gym's rows.
  *
- * vytal_memory_snapshots is included for forward-compatibility with future
- * Vytal Memory — the table exists today but nothing currently writes to it,
- * so this section will be an empty array until that ships.
+ * vytal_memory_snapshots ("memory_snapshots" below) is a legacy, unrelated
+ * table (a free-text AI-chat context blob nothing currently writes to) —
+ * not to be confused with Phase 5A's structured, evidence-backed Vytal
+ * Memory ("learned_memories"/"learned_memory_evidence" below). See the
+ * Phase 5A report for why these are two separate systems.
  *
  * signals/signal_evidence (Phase 3) are included even though the live UI
  * never shows them to the member (RLS intentionally has no member-read
@@ -29,6 +31,7 @@ export async function exportMemberData(supabase: SupabaseClient, memberId: strin
     weeklyCheckins, weeklyCheckinResponses, chatMessages, adaptationRequests,
     memberEvents, memberState, vytalScore, streaks, badges,
     policyAcceptances, dataRequests, memorySnapshots, signals, signalEvidence, signalActions,
+    learnedMemories, learnedMemoryEvidence,
   ] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', memberId).maybeSingle(),
     supabase.from('inbody_reports').select('*').eq('member_id', memberId).order('created_at', { ascending: false }),
@@ -50,6 +53,8 @@ export async function exportMemberData(supabase: SupabaseClient, memberId: strin
     supabase.from('member_signals').select('*').eq('member_id', memberId).order('first_detected_at', { ascending: false }),
     supabase.from('member_signal_evidence').select('*').eq('member_id', memberId).order('observed_at', { ascending: false }),
     supabase.from('trainer_signal_actions').select('*').eq('member_id', memberId).order('created_at', { ascending: false }),
+    supabase.from('member_memories').select('*').eq('member_id', memberId).order('last_observed_at', { ascending: false }),
+    supabase.from('member_memory_evidence').select('*').eq('member_id', memberId).order('observed_at', { ascending: false }),
   ])
 
   return {
@@ -79,6 +84,13 @@ export async function exportMemberData(supabase: SupabaseClient, memberId: strin
     // for the same transparency reason as detected_signals above, even
     // though the live UI never shows this to the member.
     trainer_signal_actions: signalActions.data ?? [],
+    // Phase 5A — durable, evidence-backed knowledge Vytal has derived about
+    // this member over time (memory-contract rule 8: a member must be able
+    // to see the memories held about them). Includes superseded/retired
+    // history, not just currently-active memories, so this answers "what
+    // has Vytal ever learned about me", the full provenance trail.
+    learned_memories: learnedMemories.data ?? [],
+    learned_memory_evidence: learnedMemoryEvidence.data ?? [],
   }
 }
 

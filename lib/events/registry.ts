@@ -8,7 +8,7 @@ import { MemberEventType, PAYLOAD_SCHEMAS, PayloadFor } from './types'
 // Feed asking "what changed for this member") — informational only in Phase 1.
 
 export interface EventTypeDefinition<T extends MemberEventType> {
-  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin' | 'signal' | 'intelligence'
+  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin' | 'signal' | 'intelligence' | 'memory'
   description: string
   /** Deterministic idempotency key for this event, or null if one call site
    *  can't reasonably produce a stable key for it. */
@@ -106,6 +106,37 @@ export const EVENT_REGISTRY: { [K in MemberEventType]: EventTypeDefinition<K> } 
     description: 'A trainer/gym owner dismissed a signal from the attention queue (does not resolve the underlying signal).',
     idempotencyKey: () => null,
   },
+  'memory.created': {
+    domain: 'memory',
+    description: 'Deterministic memory evaluation created a new active member memory.',
+    idempotencyKey: (_memberId, payload) => `memory.created:${payload.memory_id}`,
+  },
+  // No generically-safe default for reinforced/weakened: member_memories is
+  // "one current row per (member, type, key)", so memory_id stays IDENTICAL
+  // across a memory's later reinforcement/weakening transitions — the same
+  // collision class already fixed for signal.updated/intelligence.*.
+  // lib/services/memberMemory.ts always supplies an explicit key (memory_id
+  // + the reconciliation timestamp) instead of relying on a default.
+  'memory.reinforced': {
+    domain: 'memory',
+    description: 'New, genuinely unique evidence reinforced an existing active/weakened memory.',
+    idempotencyKey: () => null,
+  },
+  'memory.weakened': {
+    domain: 'memory',
+    description: "A memory's confidence dropped below the active threshold (contradiction or staleness) — may recur if later reinforced back to active and weakened again.",
+    idempotencyKey: () => null,
+  },
+  'memory.superseded': {
+    domain: 'memory',
+    description: 'A newer authoritative profile value replaced this memory; a new active memory now holds the current value. Terminal — a memory is only ever superseded once.',
+    idempotencyKey: (_memberId, payload) => `memory.superseded:${payload.memory_id}`,
+  },
+  'memory.retired': {
+    domain: 'memory',
+    description: 'A weakened memory reached zero confidence and is no longer considered current. Terminal.',
+    idempotencyKey: (_memberId, payload) => `memory.retired:${payload.memory_id}`,
+  },
 }
 
 export function isKnownEventType(eventType: string): eventType is MemberEventType {
@@ -126,6 +157,7 @@ export const EVENT_SOURCES = [
   'checkin-service',
   'signal-detection',
   'trainer-intelligence',
+  'memory-evaluation',
 ] as const
 export type EventSource = (typeof EVENT_SOURCES)[number]
 

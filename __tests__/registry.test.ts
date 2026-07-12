@@ -3,7 +3,7 @@ import { PAYLOAD_SCHEMAS } from '@/lib/events/types'
 import { EVENT_REGISTRY, isKnownEventType, isKnownSource } from '@/lib/events/registry'
 
 describe('event type registry', () => {
-  it('recognises exactly the 7 approved Phase 1 event types, the 2 approved Phase 2 check-in events, the 3 approved Phase 3 signal events, and the 3 approved Phase 4 intelligence events', () => {
+  it('recognises exactly the 7 approved Phase 1 event types, the 2 approved Phase 2 check-in events, the 3 approved Phase 3 signal events, the 3 approved Phase 4 intelligence events, and the 5 approved Phase 5A memory events', () => {
     const types = Object.keys(PAYLOAD_SCHEMAS).sort()
     expect(types).toEqual(
       [
@@ -22,6 +22,11 @@ describe('event type registry', () => {
         'intelligence.acknowledged',
         'intelligence.actioned',
         'intelligence.dismissed',
+        'memory.created',
+        'memory.reinforced',
+        'memory.weakened',
+        'memory.superseded',
+        'memory.retired',
       ].sort(),
     )
   })
@@ -142,6 +147,24 @@ describe('event type registry', () => {
         workflow_action_id: 'action-1',
       })
       expect(key).toBeNull()
+    })
+
+    it('memory.reinforced has no registry default — the memory row id is reused across reinforcements', () => {
+      const key = EVENT_REGISTRY['memory.reinforced'].idempotencyKey('member-1', {
+        memory_id: 'memory-1', memory_type: 'recovery_pattern', memory_key: 'recurring_poor_recovery',
+      })
+      expect(key).toBeNull()
+    })
+
+    it('memory.retired has a stable default (terminal — only ever fires once per memory)', () => {
+      const key1 = EVENT_REGISTRY['memory.retired'].idempotencyKey('member-1', {
+        memory_id: 'memory-1', memory_type: 'recovery_pattern', memory_key: 'recurring_poor_recovery',
+      })
+      const key2 = EVENT_REGISTRY['memory.retired'].idempotencyKey('member-1', {
+        memory_id: 'memory-1', memory_type: 'recovery_pattern', memory_key: 'recurring_poor_recovery',
+      })
+      expect(key1).toBe(key2)
+      expect(key1).not.toBeNull()
     })
   })
 })

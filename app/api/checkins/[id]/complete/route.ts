@@ -9,6 +9,7 @@ import { normalizeScore } from '@/lib/checkins/normalize'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState, type RecentFeedback } from '@/lib/services/memberState'
 import { evaluateMemberSignals } from '@/lib/services/signals'
+import { evaluateMemberMemories } from '@/lib/services/memberMemory'
 
 const RULE_KEYS = Object.keys(FOLLOWUP_QUESTIONS) as [FollowUpRuleKey, ...FollowUpRuleKey[]]
 
@@ -166,6 +167,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         'workout.too_difficult', 'workout.too_easy', 'nutrition.adherence_low',
         'consistency.positive',
       ]).catch(err => logError('signals:checkin-trigger', err, { severity: 'warning', memberId: profile.id }))
+      // Runs after signal evaluation so any newly-active/resolved signal is
+      // already reflected — non-fatal, never blocks check-in completion.
+      await evaluateMemberMemories(supabase, profile.id)
+        .catch(err => logError('memory:checkin-trigger', err, { severity: 'warning', memberId: profile.id }))
     }
 
     return NextResponse.json({ success: true, checkin: updated, alreadyCompleted: false })

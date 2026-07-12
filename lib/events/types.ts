@@ -115,6 +115,44 @@ export const IntelligenceDismissedPayload = z.object({
 })
 export type IntelligenceDismissedPayload = z.infer<typeof IntelligenceDismissedPayload>
 
+// Phase 5A — Member Memory lifecycle events. Minimal, reference-only
+// payloads — never the memory's value/label itself, only enough to join
+// back to member_memories for the full row.
+export const MemoryCreatedPayload = z.object({
+  memory_id: z.string().uuid(),
+  memory_type: z.string(),
+  memory_key: z.string(),
+})
+export type MemoryCreatedPayload = z.infer<typeof MemoryCreatedPayload>
+
+export const MemoryReinforcedPayload = z.object({
+  memory_id: z.string().uuid(),
+  memory_type: z.string(),
+  memory_key: z.string(),
+})
+export type MemoryReinforcedPayload = z.infer<typeof MemoryReinforcedPayload>
+
+export const MemoryWeakenedPayload = z.object({
+  memory_id: z.string().uuid(),
+  memory_type: z.string(),
+  memory_key: z.string(),
+})
+export type MemoryWeakenedPayload = z.infer<typeof MemoryWeakenedPayload>
+
+export const MemorySupersededPayload = z.object({
+  memory_id: z.string().uuid(),
+  memory_type: z.string(),
+  memory_key: z.string(),
+})
+export type MemorySupersededPayload = z.infer<typeof MemorySupersededPayload>
+
+export const MemoryRetiredPayload = z.object({
+  memory_id: z.string().uuid(),
+  memory_type: z.string(),
+  memory_key: z.string(),
+})
+export type MemoryRetiredPayload = z.infer<typeof MemoryRetiredPayload>
+
 export const PAYLOAD_SCHEMAS = {
   'member.created': MemberCreatedPayload,
   'profile.completed': ProfileCompletedPayload,
@@ -131,6 +169,11 @@ export const PAYLOAD_SCHEMAS = {
   'intelligence.acknowledged': IntelligenceAcknowledgedPayload,
   'intelligence.actioned': IntelligenceActionedPayload,
   'intelligence.dismissed': IntelligenceDismissedPayload,
+  'memory.created': MemoryCreatedPayload,
+  'memory.reinforced': MemoryReinforcedPayload,
+  'memory.weakened': MemoryWeakenedPayload,
+  'memory.superseded': MemorySupersededPayload,
+  'memory.retired': MemoryRetiredPayload,
 } as const
 
 export type MemberEventType = keyof typeof PAYLOAD_SCHEMAS

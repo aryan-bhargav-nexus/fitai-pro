@@ -17,7 +17,9 @@ export interface FakeDB {
  * models a Postgres *partial* unique index — the conflict only applies
  * between rows that also match `where` (e.g. `member_signals`'s real index
  * is unique on (member_id, signal_type) only WHERE status = 'active', so a
- * resolved row must not block a later active one).
+ * resolved row must not block a later active one). A `where` value may be a
+ * scalar (equality) or an array (membership — e.g. `status in
+ * ('active','weakened')`, matching member_memories' real partial index).
  */
 export type UniqueKeySpec = string | string[] | { columns: string | string[]; where: Record<string, unknown> }
 
@@ -54,10 +56,10 @@ function findByUniqueKey(
   if (cols.some(c => candidate[c] == null)) return undefined
   // The candidate itself must satisfy the partial condition, or it can never
   // conflict (e.g. inserting a non-active row never trips an active-only index).
-  if (where && !Object.entries(where).every(([c, v]) => candidate[c] === v)) return undefined
-  return rows.find(
-    r => cols.every(c => r[c] === candidate[c]) && (!where || Object.entries(where).every(([c, v]) => r[c] === v)),
-  )
+  const matchesWhereClause = (row: Record<string, unknown>) =>
+    !where || Object.entries(where).every(([c, v]) => (Array.isArray(v) ? v.includes(row[c]) : row[c] === v))
+  if (!matchesWhereClause(candidate)) return undefined
+  return rows.find(r => cols.every(c => r[c] === candidate[c]) && matchesWhereClause(r))
 }
 
 export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
@@ -148,7 +150,7 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
               // this codebase's upsert-array call sites actually use).
               continue
             }
-            const newRow = { id: `${table}-${autoId++}`, created_at: new Date().toISOString(), ...v }
+            const newRow = { id: nextFakeId(), created_at: new Date().toISOString(), ...v }
             rows.push(newRow)
             results.push({ ...newRow })
           }

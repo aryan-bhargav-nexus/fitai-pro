@@ -5,6 +5,7 @@ import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
+import { evaluateMemberMemories } from '@/lib/services/memberMemory'
 
 // Server-side replacement for the direct browser -> Postgres write that used
 // to happen in app/onboard/page.tsx. Always operates on the caller's OWN
@@ -128,6 +129,10 @@ export async function POST(req: NextRequest) {
         event_data: emitResult.event.event_data,
         occurred_at: emitResult.event.occurred_at,
       })
+      // Non-fatal, deterministic memory evaluation — a fresh/changed
+      // profile can create or supersede goal_profile_fact memories.
+      await evaluateMemberMemories(supabase, updated.id)
+        .catch(err => logError('memory:profile-trigger', err, { severity: 'warning', memberId: updated.id }))
     }
 
     return NextResponse.json({ success: true })

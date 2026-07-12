@@ -5,6 +5,7 @@ import { logError } from '@/lib/error-logger'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 import { rebuildMemberState } from '@/lib/services/memberState'
 import { rebuildMemberSignals } from '@/lib/services/signals'
+import { rebuildMemberMemories } from '@/lib/services/memberMemory'
 import { INTELLIGENCE_SCENARIOS, checkinRow, attendanceRow, daysAgoIso } from '@/lib/demo/intelligenceScenarios'
 
 export const maxDuration = 90
@@ -155,11 +156,14 @@ async function seedIntelligenceScenarios(supabase: SB, gymId: string): Promise<s
 
     // member_state is a derived cache — rebuild it from the authoritative
     // data just written (the same path a real "rebuild" admin action would
-    // use), then run the real Phase 3 evaluation over it. Both calls are
-    // idempotent: re-running this seeder never duplicates or fabricates a
-    // signal, it only reconfirms or updates what the real data supports.
+    // use), then run the real Phase 3 evaluation over it, then the real
+    // Phase 5A memory evaluation over the resulting active signals + profile
+    // fields. All three calls are idempotent and reconciliation-based:
+    // re-running this seeder never duplicates or fabricates a signal or
+    // memory, it only reconfirms or updates what the real data supports.
     await rebuildMemberState(supabase, user.profileId)
     await rebuildMemberSignals(supabase, user.profileId)
+    await rebuildMemberMemories(supabase, user.profileId)
 
     seeded.push(email)
   }

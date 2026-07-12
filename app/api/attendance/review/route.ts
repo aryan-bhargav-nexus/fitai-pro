@@ -6,6 +6,7 @@ import { refreshScoreCache } from '@/lib/services/score'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
 import { evaluateMemberSignals } from '@/lib/services/signals'
+import { evaluateMemberMemories } from '@/lib/services/memberMemory'
 import { logError } from '@/lib/error-logger'
 
 const supabase = createClient(
@@ -81,6 +82,8 @@ export async function POST(req: NextRequest) {
       await evaluateMemberSignals(supabase, memberId, [
         'attendance.inactive', 'attendance.declining', 'consistency.positive',
       ]).catch(err => logError('signals:attendance-trigger', err, { severity: 'warning', memberId }))
+      await evaluateMemberMemories(supabase, memberId)
+        .catch(err => logError('memory:attendance-trigger', err, { severity: 'warning', memberId }))
     }
   }
 

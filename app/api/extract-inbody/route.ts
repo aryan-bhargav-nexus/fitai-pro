@@ -6,6 +6,7 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
 import { evaluateMemberSignals } from '@/lib/services/signals'
+import { evaluateMemberMemories } from '@/lib/services/memberMemory'
 
 export const maxDuration = 60
 
@@ -126,6 +127,8 @@ export async function POST(req: NextRequest) {
       // rescans, including resolving a previously-active overdue signal.
       await evaluateMemberSignals(supabase, profile.id, ['bca.reassessment_overdue'])
         .catch(err => logError('signals:bca-trigger', err, { severity: 'warning', memberId: profile.id }))
+      await evaluateMemberMemories(supabase, profile.id)
+        .catch(err => logError('memory:bca-trigger', err, { severity: 'warning', memberId: profile.id }))
     }
 
     return NextResponse.json({ success: true, inbody: data })
