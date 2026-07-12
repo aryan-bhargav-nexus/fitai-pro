@@ -28,7 +28,7 @@ export async function exportMemberData(supabase: SupabaseClient, memberId: strin
     profile, inbodyReports, plans, planVersions, attendanceLogs,
     weeklyCheckins, weeklyCheckinResponses, chatMessages, adaptationRequests,
     memberEvents, memberState, vytalScore, streaks, badges,
-    policyAcceptances, dataRequests, memorySnapshots, signals, signalEvidence,
+    policyAcceptances, dataRequests, memorySnapshots, signals, signalEvidence, signalActions,
   ] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', memberId).maybeSingle(),
     supabase.from('inbody_reports').select('*').eq('member_id', memberId).order('created_at', { ascending: false }),
@@ -49,6 +49,7 @@ export async function exportMemberData(supabase: SupabaseClient, memberId: strin
     supabase.from('vytal_memory_snapshots').select('*').eq('member_id', memberId).order('generated_at', { ascending: false }),
     supabase.from('member_signals').select('*').eq('member_id', memberId).order('first_detected_at', { ascending: false }),
     supabase.from('member_signal_evidence').select('*').eq('member_id', memberId).order('observed_at', { ascending: false }),
+    supabase.from('trainer_signal_actions').select('*').eq('member_id', memberId).order('created_at', { ascending: false }),
   ])
 
   return {
@@ -73,6 +74,11 @@ export async function exportMemberData(supabase: SupabaseClient, memberId: strin
     memory_snapshots: memorySnapshots.data ?? [],
     detected_signals: signals.data ?? [],
     signal_evidence: signalEvidence.data ?? [],
+    // Phase 4 — trainer workflow actions taken in response to this member's
+    // signals (acknowledge/actioned/dismiss + any trainer note). Included
+    // for the same transparency reason as detected_signals above, even
+    // though the live UI never shows this to the member.
+    trainer_signal_actions: signalActions.data ?? [],
   }
 }
 

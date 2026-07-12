@@ -11,6 +11,7 @@ import WorkoutTab from '@/components/member/WorkoutTab'
 import NutritionTab from '@/components/member/NutritionTab'
 import PendingCheckins from '@/components/gym/PendingCheckins'
 import MemberCheckinHistory from '@/components/gym/MemberCheckinHistory'
+import IntelligenceFeed from '@/components/gym/IntelligenceFeed'
 import type { Profile } from '@/types'
 import { getLabels } from '@/lib/audience-labels'
 
@@ -102,7 +103,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const isOwner = ownerProfile.role === 'gym_owner'
 
   // --- top-level dashboard tab ---
-  const [dashTab, setDashTab] = useState<'members' | 'leaderboard' | 'ai_queue'>('members')
+  const [dashTab, setDashTab] = useState<'members' | 'intelligence' | 'leaderboard' | 'ai_queue'>('members')
 
   // --- member list state ---
   const [members, setMembers] = useState(initialMembers)
@@ -468,6 +469,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         <div className="flex gap-1 p-1 rounded-2xl mb-6 w-full sm:w-auto sm:inline-flex" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
           {([
             { id: 'members', label: `${L.members}`, icon: '👥' },
+            { id: 'intelligence', label: 'Attention', icon: '🎯' },
             { id: 'leaderboard', label: 'Leaderboard', icon: '🏆' },
             { id: 'ai_queue', label: 'AI Queue', icon: '🤖' },
           ] as const).map(tab => (
@@ -559,6 +561,9 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
             </div>
           </div>
         )}
+
+        {/* ── INTELLIGENCE TAB ── */}
+        {dashTab === 'intelligence' && <IntelligenceFeed />}
 
         {/* ── LEADERBOARD TAB ── */}
         {dashTab === 'leaderboard' && (

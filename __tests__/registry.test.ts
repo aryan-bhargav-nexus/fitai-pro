@@ -3,7 +3,7 @@ import { PAYLOAD_SCHEMAS } from '@/lib/events/types'
 import { EVENT_REGISTRY, isKnownEventType, isKnownSource } from '@/lib/events/registry'
 
 describe('event type registry', () => {
-  it('recognises exactly the 7 approved Phase 1 event types, the 2 approved Phase 2 check-in events, and the 3 approved Phase 3 signal events', () => {
+  it('recognises exactly the 7 approved Phase 1 event types, the 2 approved Phase 2 check-in events, the 3 approved Phase 3 signal events, and the 3 approved Phase 4 intelligence events', () => {
     const types = Object.keys(PAYLOAD_SCHEMAS).sort()
     expect(types).toEqual(
       [
@@ -19,6 +19,9 @@ describe('event type registry', () => {
         'signal.created',
         'signal.updated',
         'signal.resolved',
+        'intelligence.acknowledged',
+        'intelligence.actioned',
+        'intelligence.dismissed',
       ].sort(),
     )
   })
@@ -129,6 +132,14 @@ describe('event type registry', () => {
         signal_type: 'recovery.concern',
         previous_severity: 'medium',
         new_severity: 'high',
+      })
+      expect(key).toBeNull()
+    })
+
+    it('intelligence.acknowledged has no registry default — the workflow row id is reused across transitions', () => {
+      const key = EVENT_REGISTRY['intelligence.acknowledged'].idempotencyKey('member-1', {
+        signal_id: 'signal-1',
+        workflow_action_id: 'action-1',
       })
       expect(key).toBeNull()
     })

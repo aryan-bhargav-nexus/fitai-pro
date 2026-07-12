@@ -93,6 +93,28 @@ export const SignalResolvedPayload = z.object({
 })
 export type SignalResolvedPayload = z.infer<typeof SignalResolvedPayload>
 
+// Phase 4 — Trainer Intelligence workflow actions. Minimal, reference-only
+// payloads, same shape as the signal.* events: a workflow_action_id lets a
+// future reader join back to trainer_signal_actions for the full row
+// without the event payload itself ever holding the trainer's note text.
+export const IntelligenceAcknowledgedPayload = z.object({
+  signal_id: z.string().uuid(),
+  workflow_action_id: z.string().uuid(),
+})
+export type IntelligenceAcknowledgedPayload = z.infer<typeof IntelligenceAcknowledgedPayload>
+
+export const IntelligenceActionedPayload = z.object({
+  signal_id: z.string().uuid(),
+  workflow_action_id: z.string().uuid(),
+})
+export type IntelligenceActionedPayload = z.infer<typeof IntelligenceActionedPayload>
+
+export const IntelligenceDismissedPayload = z.object({
+  signal_id: z.string().uuid(),
+  workflow_action_id: z.string().uuid(),
+})
+export type IntelligenceDismissedPayload = z.infer<typeof IntelligenceDismissedPayload>
+
 export const PAYLOAD_SCHEMAS = {
   'member.created': MemberCreatedPayload,
   'profile.completed': ProfileCompletedPayload,
@@ -106,6 +128,9 @@ export const PAYLOAD_SCHEMAS = {
   'signal.created': SignalCreatedPayload,
   'signal.updated': SignalUpdatedPayload,
   'signal.resolved': SignalResolvedPayload,
+  'intelligence.acknowledged': IntelligenceAcknowledgedPayload,
+  'intelligence.actioned': IntelligenceActionedPayload,
+  'intelligence.dismissed': IntelligenceDismissedPayload,
 } as const
 
 export type MemberEventType = keyof typeof PAYLOAD_SCHEMAS

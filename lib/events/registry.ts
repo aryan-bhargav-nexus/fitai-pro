@@ -8,7 +8,7 @@ import { MemberEventType, PAYLOAD_SCHEMAS, PayloadFor } from './types'
 // Feed asking "what changed for this member") — informational only in Phase 1.
 
 export interface EventTypeDefinition<T extends MemberEventType> {
-  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin' | 'signal'
+  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin' | 'signal' | 'intelligence'
   description: string
   /** Deterministic idempotency key for this event, or null if one call site
    *  can't reasonably produce a stable key for it. */
@@ -82,6 +82,30 @@ export const EVENT_REGISTRY: { [K in MemberEventType]: EventTypeDefinition<K> } 
     description: 'A previously active signal no longer meets its detection rule and was resolved.',
     idempotencyKey: (_memberId, payload) => `signal.resolved:${payload.signal_id}`,
   },
+  // No generically-safe default for any of the three intelligence.* events:
+  // trainer_signal_actions is "one row per signal", so workflow_action_id
+  // (the row id) stays IDENTICAL across a signal's later transitions (e.g.
+  // acknowledged -> actioned -> dismissed all update the same row). A static
+  // key from workflow_action_id alone would make the second transition
+  // collide with the first and be silently dropped as a duplicate — the
+  // same class of bug already fixed for signal.updated in Phase 3.
+  // lib/services/trainerIntelligence.ts always supplies an explicit key
+  // (workflow_action_id + status + timestamp) instead of relying on a default.
+  'intelligence.acknowledged': {
+    domain: 'intelligence',
+    description: 'A trainer/gym owner reviewed a signal in the Trainer Intelligence Feed.',
+    idempotencyKey: () => null,
+  },
+  'intelligence.actioned': {
+    domain: 'intelligence',
+    description: 'A trainer/gym owner reported taking an external action in response to a signal.',
+    idempotencyKey: () => null,
+  },
+  'intelligence.dismissed': {
+    domain: 'intelligence',
+    description: 'A trainer/gym owner dismissed a signal from the attention queue (does not resolve the underlying signal).',
+    idempotencyKey: () => null,
+  },
 }
 
 export function isKnownEventType(eventType: string): eventType is MemberEventType {
@@ -101,6 +125,7 @@ export const EVENT_SOURCES = [
   'attendance-service',
   'checkin-service',
   'signal-detection',
+  'trainer-intelligence',
 ] as const
 export type EventSource = (typeof EVENT_SOURCES)[number]
 
