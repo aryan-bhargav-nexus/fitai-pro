@@ -471,7 +471,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
             { id: 'members', label: `${L.members}`, icon: '👥' },
             { id: 'intelligence', label: 'Attention', icon: '🎯' },
             { id: 'leaderboard', label: 'Leaderboard', icon: '🏆' },
-            { id: 'ai_queue', label: 'AI Queue', icon: '🤖' },
+            { id: 'ai_queue', label: 'Plan Review', icon: '🤖' },
           ] as const).map(tab => (
             <button
               key={tab.id}
@@ -623,7 +623,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="font-syne font-bold text-white text-lg">Trainer Intelligence Feed</h2>
+                <h2 className="font-syne font-bold text-white text-lg">AI Plan Review</h2>
                 <p className="text-white/40 text-sm">AI-proposed plan adaptations awaiting your review</p>
               </div>
               <button onClick={fetchAIQueue} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>↻ Refresh</button>

@@ -3,8 +3,11 @@ import crypto from 'crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
+import { rebuildMemberState } from '@/lib/services/memberState'
+import { rebuildMemberSignals } from '@/lib/services/signals'
+import { INTELLIGENCE_SCENARIOS, checkinRow, attendanceRow, daysAgoIso } from '@/lib/demo/intelligenceScenarios'
 
-export const maxDuration = 60
+export const maxDuration = 90
 
 // One-time demo seeder. Guarded by a secret key in the query string so it
 // can run without a logged-in session. Safe to re-run (idempotent).
@@ -101,6 +104,68 @@ async function seedMemberData(supabase: SB, profileId: string) {
   }
 }
 
+// Scenario data + row builders live in lib/demo/intelligenceScenarios.ts —
+// this route only orchestrates writing them (see the import above).
+async function seedIntelligenceScenarios(supabase: SB, gymId: string): Promise<string[]> {
+  const seeded: string[] = []
+  for (const scenario of INTELLIGENCE_SCENARIOS) {
+    const email = `demo.${scenario.emailSlug}@vytal.app`
+    const user = await ensureUser(supabase, email, scenario.name, 'member')
+    await supabase.from('profiles').update({
+      role: 'member', name: scenario.name, gym_id: gymId, audience: 'gym',
+      age: 27, gender: 'female', primary_goal: scenario.goal, training_experience: scenario.experience,
+      days_available: 4, dietary_preference: 'non_vegetarian', onboarding_complete: true,
+    }).eq('id', user.profileId)
+
+    const { count: ibCount } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
+    if (!ibCount) {
+      await supabase.from('inbody_reports').insert({
+        member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+InBody',
+        weight_kg: 74, smm_kg: 32.8, body_fat_percentage: 17.5, bmi: 23.4, bmr_kcal: 1650, visceral_fat: 7, inbody_score: 76,
+        created_at: daysAgoIso(scenario.inbodyDaysAgo),
+      })
+    }
+
+    const { count: planCount } = await supabase.from('plans').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
+    if (!planCount) {
+      // generated_at is 60 days ago for every scenario except 'inactive',
+      // which needs it recent enough to demo but old enough to itself
+      // exceed the inactivity threshold when there is zero attendance to
+      // fall back on (see evaluateAttendanceInactive's planGeneratedAt fallback).
+      const generatedDaysAgo = scenario.emailSlug === 'inactive' ? 20 : 60
+      await supabase.from('plans').insert({
+        member_id: user.profileId, trainer_assessment: DEMO_ASSESSMENT, workout_plan: DEMO_WORKOUT, nutrition_plan: DEMO_NUTRITION,
+        generated_at: daysAgoIso(generatedDaysAgo), is_current: true,
+      })
+    }
+
+    if (scenario.checkins.length > 0) {
+      const { count: checkinCount } = await supabase.from('weekly_checkins').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
+      if (!checkinCount) {
+        await supabase.from('weekly_checkins').insert(scenario.checkins.map(c => checkinRow(user.profileId, gymId, c.daysAgo, c.raw)))
+      }
+    }
+
+    if (scenario.attendanceDaysAgo.length > 0) {
+      const { count: attCount } = await supabase.from('attendance_logs').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
+      if (!attCount) {
+        await supabase.from('attendance_logs').insert(scenario.attendanceDaysAgo.map(d => attendanceRow(user.profileId, gymId, d)))
+      }
+    }
+
+    // member_state is a derived cache — rebuild it from the authoritative
+    // data just written (the same path a real "rebuild" admin action would
+    // use), then run the real Phase 3 evaluation over it. Both calls are
+    // idempotent: re-running this seeder never duplicates or fabricates a
+    // signal, it only reconfirms or updates what the real data supports.
+    await rebuildMemberState(supabase, user.profileId)
+    await rebuildMemberSignals(supabase, user.profileId)
+
+    seeded.push(email)
+  }
+  return seeded
+}
+
 export async function GET(req: NextRequest) {
   try {
     // Throttle to slow key brute-forcing: 10 attempts/IP/hour.
@@ -136,6 +201,31 @@ export async function GET(req: NextRequest) {
       available_equipment: ['Dumbbells', 'Barbell & plates', 'Bench'], allergens: ['Peanuts'], onboarding_complete: true,
     }).eq('id', member.profileId)
     await seedMemberData(supabase, member.profileId)
+
+    // --- INTELLIGENCE DEMO SCENARIOS (Vytal Demo Gym only) ---
+    // Optional, additive to the single "Demo Member" above — gives the
+    // Trainer Intelligence Feed enough realistic, gym-scoped, real-architecture
+    // signals to demo convincingly. Skipped unless explicitly requested so a
+    // plain re-seed of the 4 existing demo orgs stays fast and unchanged.
+    let intelligenceScenariosSeeded: string[] = []
+    if (new URL(req.url).searchParams.get('scenarios') === '1') {
+      intelligenceScenariosSeeded = await seedIntelligenceScenarios(supabase, gymId)
+    }
+
+    // Optional, explicit, gym-scoped workflow reset — clears any
+    // acknowledge/actioned/dismissed state accumulated during a previous
+    // demo/rehearsal so every intelligence item starts Unreviewed again.
+    // Never touches member_signals/member_signal_evidence (detection truth
+    // is untouched) and is hard-scoped to this one demo gym's signals only.
+    let workflowReset = false
+    if (new URL(req.url).searchParams.get('resetWorkflow') === '1') {
+      const { data: gymSignalIds } = await supabase.from('member_signals').select('id').eq('gym_id', gymId)
+      const ids = (gymSignalIds ?? []).map((s: { id: string }) => s.id)
+      if (ids.length > 0) {
+        await supabase.from('trainer_signal_actions').delete().in('signal_id', ids)
+      }
+      workflowReset = true
+    }
 
     // --- SPORTS ACADEMY ---
     const coach = await ensureUser(supabase, 'demo.coach@vytal.app', 'Demo Coach', 'gym_owner')
@@ -174,6 +264,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       password: DEMO_PASSWORD,
+      intelligenceScenariosSeeded,
+      workflowReset,
       accounts: [
         { audience: '—', role: 'super_admin', email: 'demo.admin@vytal.app' },
         { audience: 'gym', role: 'gym_owner', email: 'demo.owner@vytal.app' },

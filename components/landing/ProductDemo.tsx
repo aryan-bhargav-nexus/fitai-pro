@@ -11,6 +11,10 @@ const DEMO_VIDEO_URL = ''
 export default function ProductDemo() {
   const [playing, setPlaying] = useState(false)
 
+  // No unfinished "coming soon" state on a sales-facing page — until a real
+  // walkthrough video is published, this section simply doesn't render.
+  if (!DEMO_VIDEO_URL) return null
+
   return (
     <section id="demo" className="relative w-full py-24 px-5 bg-black">
       <div className="max-w-5xl mx-auto">
