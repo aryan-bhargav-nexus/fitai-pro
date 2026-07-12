@@ -2,17 +2,18 @@ import type { Metadata } from 'next'
 import HomeNav from '@/components/home-story/navigation/HomeNav'
 import HomeFooter from '@/components/home-story/footer/HomeFooter'
 import SectionBoundary from '@/components/home-story/shared/SectionBoundary'
-import { memberStory } from '@/lib/home-story/memberStory'
+import HeroSection from '@/components/home-story/hero/HeroSection'
+import ProblemSection from '@/components/home-story/problem/ProblemSection'
+import MemberStoryIntro from '@/components/home-story/member/MemberStoryIntro'
 
 export const metadata: Metadata = {
   title: 'Homepage Architecture Preview (Internal)',
   robots: { index: false, follow: false },
 }
 
-const SECTIONS = [
-  { id: 'hero', label: 'Hero — Trainer Intelligence centerpiece', phase: 'Phase 2' },
-  { id: 'problem', label: 'The Problem', phase: 'Phase 2' },
-  { id: 'member-story', label: `Member Story — ${memberStory.member.name}`, phase: 'Phase 2–3' },
+// Sections not yet built as real product storytelling — Website Phase 3+.
+const UPCOMING_SECTIONS = [
+  { id: 'member-experience', label: 'Member Experience — BCA, Assessment, Workout, Nutrition, Check-ins', phase: 'Phase 3' },
   { id: 'intelligence-transition', label: 'Intelligence Engine Transition', phase: 'Phase 4' },
   { id: 'perspective-switch', label: 'Perspective Switch', phase: 'Phase 4' },
   { id: 'gym-owner-story', label: 'Gym Owner Story — Trainer Intelligence Feed', phase: 'Phase 5' },
@@ -24,24 +25,22 @@ const SECTIONS = [
 
 // Internal, unlinked, noindex preview of the NEW homepage's architecture —
 // this is NOT the live homepage. app/page.tsx still renders the current,
-// production-presentable HomeHub unchanged (see the Phase 1 report's
-// "Migration Strategy Chosen"). This route exists so the navigation,
-// footer, and approved section order can be reviewed end-to-end before
-// each section is built as real product storytelling in its own phase.
+// production-presentable HomeHub unchanged. Website Phase 2 adds the real
+// Hero, Problem, and Member Story Introduction sections; everything below
+// them remains a reviewable placeholder for a later phase.
 export default function HomePreviewPage() {
   return (
     <main style={{ background: '#000' }}>
       <HomeNav />
-      <div className="pt-28 pb-6 px-6 text-center">
-        <p className="text-white/30 text-xs uppercase tracking-widest">Internal preview — not linked from production</p>
-        <p className="text-white/50 text-sm mt-3 max-w-xl mx-auto">
-          Website Phase 1 foundation: navigation, footer, and the approved section order below. Each
-          section becomes real product storytelling in its own reviewable phase.
-        </p>
-      </div>
-      {SECTIONS.map(s => (
+
+      <HeroSection />
+      <ProblemSection />
+      <MemberStoryIntro />
+
+      {UPCOMING_SECTIONS.map(s => (
         <SectionBoundary key={s.id} id={s.id} label={s.label} phase={s.phase} />
       ))}
+
       <HomeFooter />
     </main>
   )

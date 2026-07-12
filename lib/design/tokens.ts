@@ -61,3 +61,16 @@ export const spacing = {
   contentWidth: 'max-w-6xl mx-auto px-4 sm:px-6',
   narrowWidth: 'max-w-3xl mx-auto px-4 sm:px-6',
 } as const
+
+// Website Phase 2 extension: priority-level colors, mirroring the real
+// product's PRIORITY_STYLE map in components/gym/IntelligenceFeed.tsx —
+// kept here so the hero mockup (and any future marketing recreation of
+// Trainer Intelligence) draws from one place rather than re-deriving these
+// values per component.
+export const priorityColor = {
+  urgent: { bg: 'rgba(248,113,113,0.12)', border: 'rgba(248,113,113,0.4)', text: '#f87171' },
+  high: { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.4)', text: '#f59e0b' },
+  medium: { bg: 'rgba(59,130,246,0.1)', border: 'rgba(59,130,246,0.3)', text: '#3B82F6' },
+  low: { bg: 'rgba(255,255,255,0.05)', border: '#1a1a1a', text: 'rgba(255,255,255,0.5)' },
+  positive: { bg: 'rgba(74,222,128,0.1)', border: 'rgba(74,222,128,0.3)', text: '#4ade80' },
+} as const
