@@ -61,7 +61,7 @@ function SignupInner() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // After verifying, land on /upgrade to complete payment.
-        body: JSON.stringify({ name, email, password, next: '/upgrade' }),
+        body: JSON.stringify({ name, email, password, next: '/upgrade', agreedToPolicies: agreed }),
       })
       const data = await res.json()
       if (!res.ok) {

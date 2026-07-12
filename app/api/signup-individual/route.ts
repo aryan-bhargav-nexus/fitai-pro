@@ -4,6 +4,7 @@ import { logError } from '@/lib/error-logger'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
+import { recordAcceptance } from '@/lib/services/policyAcceptance'
 
 // A small set of throwaway / disposable email domains. Signups from these are
 // rejected outright — they're the most common source of junk "random" accounts.
@@ -28,10 +29,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many sign-up attempts. Please try again later.' }, { status: 429 })
     }
 
-    const { name, email, password, next } = await req.json()
+    const { name, email, password, next, agreedToPolicies } = await req.json()
 
     if (!name || !email || !password) {
       return NextResponse.json({ error: 'Name, email and password are required.' }, { status: 400 })
+    }
+    // The signup UI already gates its submit button on this checkbox — this
+    // is the server-side enforcement of the same requirement, so acceptance
+    // can never be recorded for a request that didn't actually agree.
+    if (agreedToPolicies !== true) {
+      return NextResponse.json({ error: 'You must accept the Terms and Privacy Policy to continue.' }, { status: 400 })
     }
     if (typeof password !== 'string' || password.length < 8) {
       return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 })
@@ -100,7 +107,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Non-fatal: the account is already fully created at this point. Event/
-    // state bookkeeping must never block a signup from completing.
+    // state/acceptance bookkeeping must never block a signup from completing.
+    // accepted_at and policy_version are resolved server-side inside
+    // recordAcceptance — never taken from the client.
+    await recordAcceptance(service, newProfile.id, 'self_signup')
+
     const emitResult = await emitMemberEvent(service, {
       eventType: 'member.created',
       memberId: newProfile.id,

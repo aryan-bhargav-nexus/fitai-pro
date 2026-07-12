@@ -65,7 +65,7 @@ function GetStartedInner() {
       const res = await fetch('/api/signup-org', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, orgName, audience }),
+        body: JSON.stringify({ name, email, password, orgName, audience, agreedToPolicies: agreed }),
       })
       const data = await res.json()
       if (!res.ok) { toast.error(data.error || 'Could not create your account.'); setLoading(false); return }

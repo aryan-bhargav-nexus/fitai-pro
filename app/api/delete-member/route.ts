@@ -66,13 +66,45 @@ export async function POST(req: NextRequest) {
     }
 
     // Helper: wipe a single account's dependent data + profile + auth user.
-    const purgeAccount = async (id: string, userId: string | null) => {
+    // Returns the count of BCA source files that could not be removed from
+    // Storage, so the caller can surface a real warning rather than a bare
+    // "success" if cleanup was materially incomplete.
+    const purgeAccount = async (id: string, userId: string | null): Promise<{ storageFailures: number }> => {
+      // Storage cleanup runs BEFORE the relational inbody_reports rows are
+      // deleted, deliberately: the row is what tells us which Storage paths
+      // exist, so reading it first (and only deleting the row after) means a
+      // failed/retried call always still has something to read the paths
+      // from, rather than the reference being gone the moment the row is.
+      const { data: reports } = await supabase.from('inbody_reports').select('image_url').eq('member_id', id)
+      const paths = (reports || [])
+        .map(r => r.image_url as string)
+        // Belt-and-suspenders: the member_id filter above already guarantees
+        // these rows (and therefore these paths) belong only to this member —
+        // this just rejects anything malformed rather than passing it to Storage.
+        .filter(p => typeof p === 'string' && p.startsWith('inbody/'))
+
+      let storageFailures = 0
+      if (paths.length > 0) {
+        const { error: storageError } = await supabase.storage.from('inbody-images').remove(paths)
+        if (storageError) {
+          storageFailures = paths.length
+          await logError('delete-member:storage', storageError.message, {
+            severity: 'warning',
+            context: { memberId: id, fileCount: paths.length },
+          })
+        }
+      }
+
       await supabase.from('chat_messages').delete().eq('member_id', id)
       await supabase.from('plans').delete().eq('member_id', id)
       await supabase.from('inbody_reports').delete().eq('member_id', id)
       await supabase.from('profiles').delete().eq('id', id)
       if (userId) await supabase.auth.admin.deleteUser(userId)
+
+      return { storageFailures }
     }
+
+    let totalStorageFailures = 0
 
     // Removing a gym owner also removes their gym and every member in it,
     // otherwise those members would be orphaned with no owner.
@@ -83,15 +115,25 @@ export async function POST(req: NextRequest) {
         .eq('gym_id', member.gym_id)
         .neq('id', profileId)
       for (const gm of gymMembers || []) {
-        await purgeAccount(gm.id, gm.user_id)
+        const result = await purgeAccount(gm.id, gm.user_id)
+        totalStorageFailures += result.storageFailures
       }
       await supabase.from('gyms').delete().eq('id', member.gym_id)
     }
 
     // Finally remove the target account itself.
-    await purgeAccount(member.id, member.user_id)
+    const targetResult = await purgeAccount(member.id, member.user_id)
+    totalStorageFailures += targetResult.storageFailures
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({
+      success: true,
+      // Explicit rather than a silent bare "success" — Part 13's own
+      // requirement: don't claim deletion succeeded if storage cleanup
+      // materially failed. Already logged via error_logs either way.
+      storageWarning: totalStorageFailures > 0
+        ? `${totalStorageFailures} uploaded file(s) could not be removed from storage and may need manual cleanup.`
+        : undefined,
+    })
   } catch (err) {
     await logError('delete-member', err, { severity: 'error' })
     return NextResponse.json(

@@ -6,6 +6,13 @@ type Severity = 'warning' | 'error' | 'critical'
 interface LogOptions {
   severity?: Severity
   context?: Record<string, unknown>
+  // Phase 2.5B: set only when the error is genuinely about one member (not
+  // every error is — most founding-partner/waitlist/webhook errors have no
+  // member at all). Populating this lets a future member-deletion pass find
+  // and scope error_logs rows instead of them surviving as unlinked PII —
+  // see supabase/phase7-privacy-governance.sql. Prefer this over putting a
+  // member's name in `context`.
+  memberId?: string
 }
 
 /**
@@ -23,7 +30,7 @@ export async function logError(source: string, error: unknown, opts: LogOptions 
 
   try {
     const supabase = createServiceClient()
-    await supabase.from('error_logs').insert({ source, message, severity, context })
+    await supabase.from('error_logs').insert({ source, message, severity, context, member_id: opts.memberId ?? null })
   } catch (e) {
     console.error('[logError] failed to write error_logs row:', e)
   }

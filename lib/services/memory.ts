@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getAttendanceStats } from './attendance'
 import { getOrComputeScore } from './score'
+import { firstNameOnly } from '@/lib/privacy/minimize'
 
 // Level 3 blocked keywords — AI refuses to make plan changes when these appear
 export const BLOCKED_KEYWORDS = [
@@ -39,7 +40,7 @@ export async function buildMemberContext(
 
   return `
 MEMBER PROFILE:
-- Name: ${profile?.name || 'Unknown'} | Age: ${profile?.age || '?'} | Gender: ${profile?.gender || '?'}
+- Name: ${firstNameOnly(profile?.name)} | Age: ${profile?.age || '?'} | Gender: ${profile?.gender || '?'}
 - Goal: ${profile?.primary_goal || '?'} | Experience: ${profile?.training_experience || '?'} | Days/week: ${profile?.days_available || '?'}
 - Diet: ${profile?.dietary_preference || 'not specified'} | Allergens: ${allergens.length ? allergens.join(', ') : 'none'}
 - Injuries: ${profile?.injury_history || 'None'} | Medical: ${profile?.medical_considerations || 'None'}

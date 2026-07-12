@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import MyDataSection from '@/components/member/MyDataSection'
 
 // Value sets must match the DB check constraints / onboarding.
 const GOALS = [
@@ -413,6 +414,8 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
               {changingPass ? 'Updating…' : 'Update password'}
             </button>
           </Card>
+
+          <MyDataSection />
 
           <div className="text-center pb-16">
             <button onClick={handleSignOut} className="text-white/40 hover:text-white text-sm transition-colors">

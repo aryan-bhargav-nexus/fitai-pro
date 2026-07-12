@@ -99,3 +99,26 @@ export function verifyPaymentSignature(subscriptionId: string, paymentId: string
     return false
   }
 }
+
+// Phase 2.5B minimization: Razorpay's payment/customer webhook entities can
+// include direct PII (email, contact/phone) that the STATUS_MAP logic in
+// app/api/razorpay/webhook/route.ts never reads — only ids/status/timestamps
+// drive billing state. Strip those keys before the payload is archived to
+// billing_events, recursively (the fields can appear at several nesting
+// levels depending on event type). Never mutates the input.
+const STRIPPED_KEYS = new Set(['email', 'contact', 'phone'])
+
+export function minimizeWebhookPayload<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map(minimizeWebhookPayload) as unknown as T
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      if (STRIPPED_KEYS.has(key)) continue
+      out[key] = minimizeWebhookPayload(val)
+    }
+    return out as T
+  }
+  return value
+}

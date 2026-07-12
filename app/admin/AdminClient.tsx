@@ -9,6 +9,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import AssessmentTab from '@/components/member/AssessmentTab'
 import WorkoutTab from '@/components/member/WorkoutTab'
 import NutritionTab from '@/components/member/NutritionTab'
+import DataRequestsPanel from '@/components/admin/DataRequestsPanel'
 import { BILLING_PLANS } from '@/lib/billing/plans'
 
 const PLAN_LABEL: Record<string, string> = Object.fromEntries(
@@ -110,7 +111,7 @@ interface Props {
   myOnboardingComplete: boolean
 }
 
-type Tab = 'gyms' | 'members' | 'plans' | 'abuse' | 'alerts' | 'prompts'
+type Tab = 'gyms' | 'members' | 'plans' | 'abuse' | 'alerts' | 'prompts' | 'privacy'
 
 const prettyJson = (s: string) => {
   try { return JSON.stringify(JSON.parse(s), null, 2) } catch { return s }
@@ -276,6 +277,7 @@ export default function AdminClient({
     { id: 'abuse', label: 'Abuse Watch', icon: '🛡️', count: flaggedCount, alert: flaggedCount > 0 },
     { id: 'alerts', label: 'Alerts', icon: '🚨', count: unresolvedCount, alert: unresolvedCount > 0 },
     { id: 'prompts', label: 'AI Prompts', icon: '🤖', count: prompts.length },
+    { id: 'privacy', label: 'Privacy Requests', icon: '🔒', count: 0 },
   ]
 
   return (
@@ -734,6 +736,8 @@ export default function AdminClient({
             )}
           </div>
         )}
+
+        {activeTab === 'privacy' && <DataRequestsPanel />}
       </div>
 
       {/* Plan viewer modal */}

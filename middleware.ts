@@ -1,5 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+// Deliberately importing only the pure constants file, not
+// lib/services/policyAcceptance.ts — that file (via lib/error-logger.ts)
+// pulls in lib/supabase/server.ts's next/headers-based cookies(), which is
+// not usable from middleware's edge execution context. The read below is a
+// small, intentional duplication of that service's logic for this reason.
+import { CURRENT_POLICY_VERSIONS } from '@/lib/privacy/policies'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -23,13 +29,41 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const protectedPaths = ['/member-dashboard', '/gym-dashboard', '/admin', '/onboard']
+  const protectedPaths = ['/member-dashboard', '/gym-dashboard', '/admin', '/onboard', '/accept-policies']
   const isProtected = protectedPaths.some(p => request.nextUrl.pathname.startsWith(p))
 
   if (!user && isProtected) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
+  }
+
+  // First-login policy gate (Phase 2.5B): any authenticated user reaching a
+  // protected path without a recorded acceptance of the CURRENT policy
+  // versions is sent to review them first — genuinely server-enforced (this
+  // runs before any page code, not a client-side redirect), and covers
+  // staff-provisioned accounts and pre-existing users equally, since neither
+  // ever saw the self-signup checkbox. Never fabricates historical
+  // acceptance — an existing user with no row on file is treated exactly
+  // like a brand-new one.
+  if (user && isProtected && !request.nextUrl.pathname.startsWith('/accept-policies')) {
+    const { data: memberProfile } = await supabase.from('profiles').select('id').eq('user_id', user.id).maybeSingle()
+    if (memberProfile) {
+      const { count } = await supabase
+        .from('policy_acceptances')
+        .select('id', { count: 'exact', head: true })
+        .eq('member_id', memberProfile.id)
+        .or(
+          `and(policy_type.eq.privacy,policy_version.eq.${CURRENT_POLICY_VERSIONS.privacy.version}),` +
+          `and(policy_type.eq.terms,policy_version.eq.${CURRENT_POLICY_VERSIONS.terms.version})`,
+        )
+      if ((count ?? 0) < 2) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/accept-policies'
+        url.searchParams.set('next', request.nextUrl.pathname)
+        return NextResponse.redirect(url)
+      }
+    }
   }
 
   if (user && request.nextUrl.pathname === '/login') {

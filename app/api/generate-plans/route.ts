@@ -8,6 +8,7 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { createPlanVersion } from '@/lib/services/plans'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
+import { firstNameOnly } from '@/lib/privacy/minimize'
 
 // Free preview: a 3-day workout taster; nutrition + assessment stay locked.
 const FREE_ASSESSMENT = `## Your free preview
@@ -162,7 +163,10 @@ export async function POST(req: NextRequest) {
       : profile.plan_tier === 'individual_solo' ? 'starter'
       : 'standard'
     const profileForAI = {
-      name: profile.name,
+      // First name only, not the full legal name — Gemini doesn't need the
+      // member's complete identity to personalise a plan, and this reduces
+      // what's sent to a third-party AI processor without losing tone.
+      name: firstNameOnly(profile.name),
       age: profile.age,
       gender: profile.gender,
       primary_goal: profile.primary_goal,
@@ -207,21 +211,21 @@ export async function POST(req: NextRequest) {
       // Free preview: generate ONLY a 3-day workout taster. The rest is locked.
       try {
         workout = await generateWorkoutPlan({ ...profileForAI, preview: true }, inbodyForAI, 'Free 3-day workout preview.', getPrompt('workout_plan'))
-      } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+      } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', memberId: profileId }) }
       assessment = FREE_ASSESSMENT
       nutrition = FREE_NUTRITION_LOCKED
     } else {
       try {
         assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
-      } catch (e) { await logError('generate-plans:assessment', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+      } catch (e) { await logError('generate-plans:assessment', e, { severity: 'warning', memberId: profileId }) }
 
       try {
         workout = await generateWorkoutPlan(profileForAI, inbodyForAI, assessment, getPrompt('workout_plan'))
-      } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+      } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', memberId: profileId }) }
 
       try {
         nutrition = await generateNutritionPlan(profileForAI, inbodyForAI, getPrompt('nutrition_plan'))
-      } catch (e) { await logError('generate-plans:nutrition', e, { severity: 'warning', context: { member: profile.name, profileId } }) }
+      } catch (e) { await logError('generate-plans:nutrition', e, { severity: 'warning', memberId: profileId }) }
     }
 
     // Atomically flips the previous current plan off and inserts the new one
@@ -239,7 +243,7 @@ export async function POST(req: NextRequest) {
     if (saveError || !savedPlan) {
       await logError('generate-plans:save', saveError?.message || 'create_current_plan returned no row', {
         severity: 'critical',
-        context: { member: profile.name, profileId },
+        memberId: profileId,
       })
       return NextResponse.json({ error: 'Failed to save plans: ' + (saveError?.message || 'unknown error') }, { status: 500 })
     }

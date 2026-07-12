@@ -59,6 +59,7 @@ export default function PrivacyPage() {
           <LI><strong className="text-white/80">Supabase</strong> — database and authentication.</LI>
           <LI><strong className="text-white/80">Vercel</strong> — application hosting.</LI>
           <LI><strong className="text-white/80">Razorpay</strong> — payment processing.</LI>
+          <LI><strong className="text-white/80">Resend</strong> — sending account, plan-ready and support-related emails on our behalf.</LI>
           <LI><strong className="text-white/80">Your organisation</strong> — if you are added by a gym, academy or trainer, that organisation and its staff can access the plans and data associated with your account with them.</LI>
         </ul>
         <P>We may also disclose data where required by law, to protect our rights, or in connection with a business transfer.</P>

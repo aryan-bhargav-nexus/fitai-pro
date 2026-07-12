@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
+import { recordAcceptance } from '@/lib/services/policyAcceptance'
 
 // Self-serve signup for organisation owners (gym / academy / trainer).
 // Creates the owner account + the organisation. Payment happens next via
@@ -16,10 +17,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many sign-up attempts. Please try again later.' }, { status: 429 })
     }
 
-    const { name, email, password, orgName, audience } = await req.json()
+    const { name, email, password, orgName, audience, agreedToPolicies } = await req.json()
 
     if (!name || !email || !password || !orgName || !audience) {
       return NextResponse.json({ error: 'All fields are required.' }, { status: 400 })
+    }
+    if (agreedToPolicies !== true) {
+      return NextResponse.json({ error: 'You must accept the Terms and Privacy Policy to continue.' }, { status: 400 })
     }
     if (!VALID.includes(audience)) {
       return NextResponse.json({ error: 'Invalid organisation type.' }, { status: 400 })
@@ -61,20 +65,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Could not create organisation: ' + gymErr?.message }, { status: 500 })
     }
 
-    const { error: profErr } = await supabase.from('profiles').upsert({
-      user_id: created.user.id,
-      gym_id: gym.id,
-      role: 'gym_owner',
-      name,
-      email,
-      audience,
-      onboarding_complete: true,
-    }, { onConflict: 'user_id' })
-    if (profErr) {
+    const { data: newProfile, error: profErr } = await supabase
+      .from('profiles')
+      .upsert({
+        user_id: created.user.id,
+        gym_id: gym.id,
+        role: 'gym_owner',
+        name,
+        email,
+        audience,
+        onboarding_complete: true,
+      }, { onConflict: 'user_id' })
+      .select('id')
+      .single()
+    if (profErr || !newProfile) {
       await supabase.auth.admin.deleteUser(created.user.id)
       await supabase.from('gyms').delete().eq('id', gym.id)
-      return NextResponse.json({ error: 'Could not set up your profile: ' + profErr.message }, { status: 500 })
+      return NextResponse.json({ error: 'Could not set up your profile: ' + (profErr?.message || 'unknown error') }, { status: 500 })
     }
+
+    await recordAcceptance(supabase, newProfile.id, 'organisation_signup')
 
     return NextResponse.json({ success: true, gymId: gym.id })
   } catch (err) {

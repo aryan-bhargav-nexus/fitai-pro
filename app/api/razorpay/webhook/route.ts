@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { verifyWebhookSignature } from '@/lib/razorpay'
+import { verifyWebhookSignature, minimizeWebhookPayload } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
 import type { SubscriptionStatus } from '@/lib/billing/plans'
 
@@ -38,11 +38,35 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServiceClient()
 
-    // Audit every verified event.
+    // Resolve the owning profile/gym BEFORE logging, so the audit row can be
+    // scoped to them (Phase 2.5A found billing_events had no member/gym link
+    // at all, so a member's historical rows outlived their account deletion
+    // with no way to find them). Read-only lookups — the actual status
+    // update below is unaffected by this.
+    let matchedMemberId: string | null = null
+    let matchedGymId: string | null = null
+    if (subscriptionId) {
+      const { data: matchedProfile } = await supabase
+        .from('profiles').select('id').eq('razorpay_subscription_id', subscriptionId).maybeSingle()
+      if (matchedProfile) {
+        matchedMemberId = matchedProfile.id
+      } else {
+        const { data: matchedGym } = await supabase
+          .from('gyms').select('id').eq('razorpay_subscription_id', subscriptionId).maybeSingle()
+        if (matchedGym) matchedGymId = matchedGym.id
+      }
+    }
+
+    // Audit every verified event — with obvious PII-bearing fields (email,
+    // contact/phone) stripped from the stored payload first. Nothing that
+    // drives STATUS_MAP or the status update below reads these fields, so
+    // removing them doesn't affect billing operations or webhook idempotency.
     await supabase.from('billing_events').insert({
       event_type: eventType,
       razorpay_id: subscriptionId || event?.payload?.payment?.entity?.id || null,
-      payload: event,
+      payload: minimizeWebhookPayload(event),
+      member_id: matchedMemberId,
+      gym_id: matchedGymId,
     })
 
     const newStatus = STATUS_MAP[eventType]
