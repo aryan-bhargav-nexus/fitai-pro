@@ -74,3 +74,14 @@ export const priorityColor = {
   low: { bg: 'rgba(255,255,255,0.05)', border: '#1a1a1a', text: 'rgba(255,255,255,0.5)' },
   positive: { bg: 'rgba(74,222,128,0.1)', border: 'rgba(74,222,128,0.3)', text: '#4ade80' },
 } as const
+
+// Website Phase 3.5/4 extension: the one score->color mapping used by every
+// check-in-derived visual (Emerging Pattern's bars, the Weekly Check-in
+// mock's recovery figures, Phase 4's pattern recap) — centralized here once
+// 3 components needed the identical thresholds, rather than left as 3
+// near-duplicate local functions.
+export function scoreColor(score: number): string {
+  if (score <= 25) return '#f87171'
+  if (score <= 50) return '#f59e0b'
+  return '#4ade80'
+}

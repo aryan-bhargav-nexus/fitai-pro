@@ -25,8 +25,10 @@ const WORKFLOW_LABEL: Record<MockWorkflowStatus, string> = {
 
 // Subordinate context cards only — clearly fictional, deliberately shallow
 // (Part 13: "do not create additional deep story data"). Never sourced from
-// memberStory.ts, which is reserved for Arjun's continuous story.
-const SECONDARY_MEMBERS: { name: string; priority: 'medium' | 'low' | 'positive'; reason: string }[] = [
+// memberStory.ts, which is reserved for Arjun's continuous story. Exported
+// so Website Phase 4's Perspective Switch can reuse these exact same two
+// names/reasons rather than inventing new secondary demo members.
+export const SECONDARY_MEMBERS: { name: string; priority: 'medium' | 'low' | 'positive'; reason: string }[] = [
   { name: 'Priya Shah', priority: 'medium', reason: 'Attendance Declining' },
   { name: 'Rohan Kulkarni', priority: 'positive', reason: 'Positive Consistency' },
 ]

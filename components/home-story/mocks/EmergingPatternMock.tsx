@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import { memberStory } from '@/lib/home-story/memberStory'
+import { scoreColor as barColor } from '@/lib/design/tokens'
 import DemoMemberBadge from '../shared/DemoMemberBadge'
 
 // The Phase 3 climax — deliberately stops short of the full Trainer
@@ -16,11 +17,6 @@ import DemoMemberBadge from '../shared/DemoMemberBadge'
 // "isolated records -> connected pattern" payoff the whole sequence has
 // been building toward. Still deliberately stops before naming a signal,
 // priority, or recommended action.
-function barColor(score: number): string {
-  if (score <= 25) return '#f87171'
-  if (score <= 50) return '#f59e0b'
-  return '#4ade80'
-}
 
 const BAR_REVEAL_DURATION = 0.6
 const BAR_STAGGER = 0.15

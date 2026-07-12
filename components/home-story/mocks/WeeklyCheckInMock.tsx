@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import { memberStory } from '@/lib/home-story/memberStory'
+import { scoreColor } from '@/lib/design/tokens'
 import DemoMemberBadge from '../shared/DemoMemberBadge'
 import { StaggerGroup, StaggerItem } from '../shared/StaggerReveal'
 
@@ -16,11 +17,6 @@ import { StaggerGroup, StaggerItem } from '../shared/StaggerReveal'
 // longer stagger than the other mocks, and a connecting line grows down the
 // left edge between them as each week lands, visualizing weeks accumulating
 // into a continuous record rather than 3 unrelated cards.
-function scoreColor(score: number): string {
-  if (score <= 25) return '#f87171'
-  if (score <= 50) return '#f59e0b'
-  return '#4ade80'
-}
 
 const DIMENSIONS: { key: 'energyScore' | 'recoveryScore' | 'sorenessScore' | 'workoutDifficultyScore' | 'nutritionAdherenceScore'; label: string }[] = [
   { key: 'energyScore', label: 'Energy' },

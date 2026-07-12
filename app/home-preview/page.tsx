@@ -6,16 +6,20 @@ import HeroSection from '@/components/home-story/hero/HeroSection'
 import ProblemSection from '@/components/home-story/problem/ProblemSection'
 import MemberStoryIntro from '@/components/home-story/member/MemberStoryIntro'
 import MemberExperienceSection from '@/components/home-story/member/MemberExperienceSection'
+import IntelligenceResolutionSection from '@/components/home-story/intelligence/IntelligenceResolutionSection'
+import PerspectiveSwitchSection from '@/components/home-story/intelligence/PerspectiveSwitchSection'
 
 export const metadata: Metadata = {
   title: 'Homepage Architecture Preview (Internal)',
   robots: { index: false, follow: false },
 }
 
-// Sections not yet built as real product storytelling — Website Phase 4+.
+// Sections not yet built as real product storytelling — Website Phase 5+.
+// 'intelligence-transition' and 'perspective-switch' were placeholders for
+// exactly what Website Phase 4 now builds for real (IntelligenceResolution
+// Section / PerspectiveSwitchSection below) — removed from this list since
+// they're no longer placeholders.
 const UPCOMING_SECTIONS = [
-  { id: 'intelligence-transition', label: 'Intelligence Engine Transition', phase: 'Phase 4' },
-  { id: 'perspective-switch', label: 'Perspective Switch', phase: 'Phase 4' },
   { id: 'gym-owner-story', label: 'Gym Owner Story — Trainer Intelligence Feed', phase: 'Phase 5' },
   { id: 'how-it-works', label: 'Complete Intelligence Loop', phase: 'Phase 6' },
   { id: 'features', label: 'Secondary Features', phase: 'Phase 6' },
@@ -25,13 +29,13 @@ const UPCOMING_SECTIONS = [
 
 // Internal, unlinked, noindex preview of the NEW homepage's architecture —
 // this is NOT the live homepage. app/page.tsx still renders the current,
-// production-presentable HomeHub unchanged. Website Phase 3 adds the real
-// Member Experience sequence (BCA -> Assessment -> Workout -> Nutrition ->
-// Check-ins -> Emerging Pattern); everything below it remains a reviewable
-// placeholder for a later phase. This route is also sent with
-// `Cache-Control: no-store` (next.config.mjs) so it can never appear stale
-// to a returning reviewer — see the Website Phase 3 report's desktop/
-// mobile discrepancy investigation.
+// production-presentable HomeHub unchanged. Website Phase 4 adds the
+// Intelligence Resolution (what Vytal does with Arjun's emerging pattern)
+// and the Perspective Switch (one member -> the gym); everything below it
+// remains a reviewable placeholder for a later phase. This route is also
+// sent with `Cache-Control: no-store` (next.config.mjs) so it can never
+// appear stale to a returning reviewer — see the Website Phase 3 report's
+// desktop/mobile discrepancy investigation.
 export default function HomePreviewPage() {
   return (
     <main style={{ background: '#000' }}>
@@ -41,6 +45,8 @@ export default function HomePreviewPage() {
       <ProblemSection />
       <MemberStoryIntro />
       <MemberExperienceSection />
+      <IntelligenceResolutionSection />
+      <PerspectiveSwitchSection />
 
       {UPCOMING_SECTIONS.map(s => (
         <SectionBoundary key={s.id} id={s.id} label={s.label} phase={s.phase} />
