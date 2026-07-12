@@ -24,11 +24,15 @@ export default function MemberStoryIntro() {
           className="text-center md:text-left"
         >
           <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#22D3EE' }}>
-            One member. Continuous understanding.
+            One demo member. Continuous understanding.
           </div>
           <h2 className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5">
             Meet Arjun.
           </h2>
+          <p className="text-white/50 text-base leading-relaxed max-w-md mx-auto md:mx-0 mb-3">
+            Arjun is a fictional member profile created to demonstrate how Vytal works — not a real
+            Vytal customer.
+          </p>
           <p className="text-white/50 text-base leading-relaxed max-w-md mx-auto md:mx-0">
             His goals, body-composition data, plans, attendance and weekly feedback don&rsquo;t live as
             isolated records. Vytal connects them into a structured, evolving understanding of the

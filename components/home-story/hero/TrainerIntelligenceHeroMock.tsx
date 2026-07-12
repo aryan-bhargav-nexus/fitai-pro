@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { memberStory } from '@/lib/home-story/memberStory'
 import { priorityColor } from '@/lib/design/tokens'
+import DemoMemberBadge from '../shared/DemoMemberBadge'
 import type { MockWorkflowStatus } from '../mocks/types'
 
 // First controlled React product recreation (Website Phase 2, Part 10) —
@@ -54,9 +55,16 @@ export default function TrainerIntelligenceHeroMock() {
         style={{ background: '#080808', border: '1px solid #131313' }}
       />
 
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between mb-5 gap-3">
         <div>
-          <div className="font-syne font-bold text-white text-base">Trainer Intelligence</div>
+          <div className="flex items-center gap-2">
+            <span className="font-syne font-bold text-white text-base">Trainer Intelligence</span>
+            {/* Panel-level disclosure covering every card shown below —
+                deliberately once, not repeated per name (Part 5). */}
+            <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold tracking-wide uppercase" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', color: '#22D3EE' }}>
+              Demo Preview
+            </span>
+          </div>
           <div className="text-white/40 text-xs mt-0.5">Members who may need your attention</div>
         </div>
         <div className="text-right shrink-0">
@@ -73,6 +81,7 @@ export default function TrainerIntelligenceHeroMock() {
       >
         <div className="flex items-center flex-wrap gap-2 mb-2">
           <span className="font-semibold text-white text-sm">{memberStory.member.name}</span>
+          <DemoMemberBadge />
           <span
             className="text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wider"
             style={{ background: style.bg, border: `1px solid ${style.border}`, color: style.text }}

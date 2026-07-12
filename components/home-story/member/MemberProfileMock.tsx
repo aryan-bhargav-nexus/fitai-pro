@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import { memberStory } from '@/lib/home-story/memberStory'
+import DemoMemberBadge from '../shared/DemoMemberBadge'
 
 // Controlled React recreation of the member profile + BCA summary (Part
 // 26) — inspired by the real member dashboard's profile/assessment
@@ -53,8 +54,11 @@ export default function MemberProfileMock() {
           {member.name.split(' ').map(n => n[0]).join('')}
         </div>
         <div>
-          <div className="text-white font-semibold">{member.name}</div>
-          <div className="text-white/40 text-xs">Age {member.age}</div>
+          <div className="flex items-center gap-2">
+            <span className="text-white font-semibold">{member.name}</span>
+            <DemoMemberBadge />
+          </div>
+          <div className="text-white/40 text-xs mt-0.5">Age {member.age}</div>
         </div>
       </div>
 

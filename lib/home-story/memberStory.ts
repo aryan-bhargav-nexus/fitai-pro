@@ -9,6 +9,12 @@
 // Fictional member, per the Founder's approved modification: ARJUN MEHTA.
 // Never real member data.
 //
+// Website Phase 3 permanent rule: Arjun must always be presented as a
+// clearly-labeled Demo Member — never as a testimonial, real customer, or
+// case study. See DEMO_LABEL below and components/home-story/shared/
+// DemoMemberBadge.tsx, which every surface showing his identity should use.
+export const DEMO_LABEL = 'Demo Member'
+//
 // Every field below maps to an ACTUALLY DEPLOYED Vytal capability — nothing
 // here implies Phase 5B AI memory retrieval, Controlled Adaptation,
 // automatic plan changes, or any other unbuilt feature. Where a field
@@ -40,11 +46,41 @@ export interface StoryBca {
   inbodyScore: number
 }
 
+// Website Phase 3 addition — mirrors the real product's assessment shape
+// (see the "## Fitness Status Overview / ## Primary Focus Areas / ## Goal
+// Feasibility" markdown sections generated in app/api/generate-plans and
+// used verbatim as demo content in app/api/seed-demo/route.ts's
+// DEMO_ASSESSMENT), trimmed to the 3 fields a marketing recreation needs.
+export interface StoryAssessment {
+  statusOverview: string
+  primaryFocusAreas: string
+  goalFeasibility: string
+}
+
+export interface StoryWorkoutExercise {
+  name: string
+  sets: number
+  reps: string
+  rest: string
+  cue: string
+}
+
+export interface StorySampleMeal {
+  meal: string
+  description: string
+}
+
 export interface StoryPlan {
   workoutName: string
+  workoutFocus: string
+  workoutExercises: StoryWorkoutExercise[]
   workoutOverview: string
-  nutritionOverview: string
   dailyCalories: number
+  proteinG: number
+  carbsG: number
+  fatsG: number
+  nutritionOverview: string
+  sampleMeals: StorySampleMeal[]
 }
 
 // The 5 real weekly check-in dimensions (lib/checkins/questions.ts). Raw
@@ -81,6 +117,7 @@ export interface StoryIntelligenceCard {
 export interface MemberStory {
   member: StoryProfile
   bca: StoryBca
+  assessment: StoryAssessment
   plan: StoryPlan
   checkins: StoryCheckin[]
   signal: StorySignal
@@ -108,11 +145,33 @@ export const memberStory: MemberStory = {
     inbodyScore: 74,
   },
 
+  // Grounded directly in Arjun's own BCA/goal/experience fields above —
+  // no new facts invented, only a representative single day and macro
+  // breakdown, per Part 17/18's "do not show the entire plan."
+  assessment: {
+    statusOverview: 'An intermediate base — InBody score 74, 33.2 kg skeletal muscle mass, 19.4% body fat. Priority is lean mass and structured progressive overload.',
+    primaryFocusAreas: 'Progressive hypertrophy across a 4-day push/pull/legs split, matched to his current training experience and recovery capacity.',
+    goalFeasibility: 'Steady lean-mass gain over 12–16 weeks is realistic with consistent training and adequate protein intake.',
+  },
+
   plan: {
     workoutName: 'Hypertrophy — 4 Day Split',
-    workoutOverview: 'Progressive overload across push, pull and leg days, built around Arjun\'s available equipment.',
-    nutritionOverview: 'A structured vegetarian surplus, protein-prioritised across four meals.',
+    workoutFocus: 'Day 2 — Push (Chest, Shoulders, Triceps)',
+    workoutExercises: [
+      { name: 'Barbell Bench Press', sets: 4, reps: '8', rest: '90s', cue: 'Control the descent, drive through mid-foot' },
+      { name: 'Seated DB Shoulder Press', sets: 3, reps: '10', rest: '75s', cue: 'Ribs down, avoid arching the lower back' },
+      { name: 'Cable Triceps Pushdown', sets: 3, reps: '12', rest: '60s', cue: 'Keep elbows pinned to your sides' },
+    ],
+    workoutOverview: 'Progressive overload across push, pull and leg days, built around Arjun\'s intermediate experience and 4-day availability.',
     dailyCalories: 2550,
+    proteinG: 165,
+    carbsG: 290,
+    fatsG: 70,
+    nutritionOverview: 'A structured vegetarian surplus, protein-prioritised across four meals.',
+    sampleMeals: [
+      { meal: 'Breakfast', description: 'Paneer and oats bowl with whey protein' },
+      { meal: 'Lunch', description: 'Rajma, brown rice and mixed vegetables' },
+    ],
   },
 
   // Week-over-week recovery trending poor while every other dimension
