@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { memberStory } from '@/lib/home-story/memberStory'
 import DemoMemberBadge from '../shared/DemoMemberBadge'
+import { StaggerGroup, StaggerItem } from '../shared/StaggerReveal'
 
 // Controlled React recreation of the member profile + BCA summary (Part
 // 26) — inspired by the real member dashboard's profile/assessment
@@ -62,24 +63,24 @@ export default function MemberProfileMock() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 mb-5">
+      <StaggerGroup className="grid grid-cols-2 gap-2.5 mb-5">
         {profileFields.map(f => (
-          <div key={f.label} className="rounded-xl p-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+          <StaggerItem key={f.label} className="rounded-xl p-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
             <div className="text-white/30 text-[10px] uppercase tracking-wider mb-1">{f.label}</div>
             <div className="text-white text-sm font-medium">{f.value}</div>
-          </div>
+          </StaggerItem>
         ))}
-      </div>
+      </StaggerGroup>
 
       <div className="text-white/30 text-[10px] uppercase tracking-wider mb-2">Body composition summary</div>
-      <div className="grid grid-cols-3 gap-2.5">
+      <StaggerGroup className="grid grid-cols-3 gap-2.5">
         {bcaFields.map(f => (
-          <div key={f.label} className="rounded-xl p-3 text-center" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+          <StaggerItem key={f.label} className="rounded-xl p-3 text-center" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
             <div className="font-mono font-bold text-white text-sm">{f.value}</div>
             <div className="text-white/30 text-[9px] mt-1 leading-tight">{f.label}</div>
-          </div>
+          </StaggerItem>
         ))}
-      </div>
+      </StaggerGroup>
     </motion.div>
   )
 }

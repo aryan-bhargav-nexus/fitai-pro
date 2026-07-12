@@ -1,11 +1,15 @@
 import { memberStory } from '@/lib/home-story/memberStory'
 import DemoMemberBadge from '../shared/DemoMemberBadge'
+import { StaggerGroup, StaggerItem } from '../shared/StaggerReveal'
 
 // Controlled recreation of the real written fitness assessment — inspired
 // by the "Fitness Status Overview / Primary Focus Areas / Goal Feasibility"
 // structure the real product generates (app/api/generate-plans), trimmed
 // to 3 short excerpts. No certification, diagnosis, or guaranteed-outcome
 // language, per explicit instruction.
+//
+// Website Phase 3.5: the 3 rows reveal in sequence — the assessment reads
+// as building up, not appearing as one static block.
 export default function AssessmentMock() {
   const { assessment } = memberStory
   const rows = [
@@ -20,14 +24,14 @@ export default function AssessmentMock() {
         <span className="text-white/30 text-[11px] uppercase tracking-widest">Fitness Assessment</span>
         <DemoMemberBadge />
       </div>
-      <div className="space-y-4">
+      <StaggerGroup className="space-y-4">
         {rows.map(r => (
-          <div key={r.label}>
+          <StaggerItem key={r.label}>
             <div className="text-[11px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#22D3EE' }}>{r.label}</div>
             <p className="text-white/60 text-sm leading-relaxed">{r.value}</p>
-          </div>
+          </StaggerItem>
         ))}
-      </div>
+      </StaggerGroup>
     </div>
   )
 }

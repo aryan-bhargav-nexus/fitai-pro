@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import BcaMock from '../mocks/BcaMock'
 import AssessmentMock from '../mocks/AssessmentMock'
@@ -98,16 +98,65 @@ function NarrativeBlock({ step, index, onActivate }: { step: Step; index: number
 
 export default function MemberExperienceSection() {
   const [activeStep, setActiveStep] = useState(0)
+  const [sectionVisible, setSectionVisible] = useState(false)
   const reduceMotion = useReducedMotion()
   const ActiveMock = STEPS[activeStep].Mock
+  const sectionRef = useRef<HTMLElement>(null)
+
+  // Mobile progress pill (Part 17/18) should only occupy screen space while
+  // this section is actually the thing the visitor is scrolling through —
+  // a single IntersectionObserver (event-driven, not a scroll listener) on
+  // the section itself, not the per-step sentinels above.
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setSectionVisible(entry.isIntersecting),
+      { rootMargin: '-15% 0px -15% 0px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   return (
-    <section id="member-experience" className="relative w-full py-16 md:py-24 px-4 sm:px-6" style={{ background: '#060606' }}>
+    <section ref={sectionRef} id="member-experience" className="relative w-full py-16 md:py-24 px-4 sm:px-6" style={{ background: '#060606' }}>
       <div className="max-w-6xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-16 md:mb-20">
           <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>How Vytal builds understanding</div>
           <h2 className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white">From first scan to an emerging pattern</h2>
         </div>
+
+        {/* Mobile-only story-progress affordance — reuses the exact same
+            `activeStep` state the sentinel elements below already maintain
+            (that tracking was never md-gated), so this costs no new scroll
+            logic beyond the single visibility observer above. Only rendered
+            while the section is on screen, so it never lingers into later
+            sections of the page. */}
+        <AnimatePresence>
+          {sectionVisible && (
+            <motion.div
+              className="md:hidden fixed right-3 bottom-24 z-40 flex flex-col items-center gap-1.5 rounded-full px-2 py-3 pointer-events-none"
+              style={{ background: 'rgba(10,10,10,0.7)', border: '1px solid #1a1a1a', backdropFilter: 'blur(8px)' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              aria-hidden="true"
+            >
+              {STEPS.map((s, i) => (
+                <span
+                  key={s.id}
+                  className="rounded-full transition-all duration-300"
+                  style={{
+                    width: i === activeStep ? 6 : 4,
+                    height: i === activeStep ? 6 : 4,
+                    background: i === activeStep ? '#3B82F6' : '#2a2a2a',
+                  }}
+                />
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="grid md:grid-cols-2 gap-12 md:gap-16">
           <div>

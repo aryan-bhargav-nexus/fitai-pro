@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { memberStory } from '@/lib/home-story/memberStory'
 import { priorityColor } from '@/lib/design/tokens'
 import DemoMemberBadge from '../shared/DemoMemberBadge'
+import { StaggerGroup, StaggerItem } from '../shared/StaggerReveal'
 import type { MockWorkflowStatus } from '../mocks/types'
 
 // First controlled React product recreation (Website Phase 2, Part 10) —
@@ -113,12 +114,14 @@ export default function TrainerIntelligenceHeroMock() {
         </div>
       </motion.div>
 
-      {/* Subordinate members — minimal, no deep evidence */}
-      <div className="space-y-2">
+      {/* Subordinate members — minimal, no deep evidence. Website Phase
+          3.5: a light stagger so these read as a list building up behind
+          the primary card, rather than appearing all at once. */}
+      <StaggerGroup className="space-y-2">
         {SECONDARY_MEMBERS.map(m => {
           const s = priorityColor[m.priority]
           return (
-            <div key={m.name} className="flex items-center justify-between rounded-lg px-3 py-2" style={{ background: '#0a0a0a', border: '1px solid #161616' }}>
+            <StaggerItem key={m.name} className="flex items-center justify-between rounded-lg px-3 py-2" style={{ background: '#0a0a0a', border: '1px solid #161616' }}>
               <span className="text-white/60 text-xs">{m.name}</span>
               <span className="flex items-center gap-2">
                 <span className="text-white/30 text-[11px]">{m.reason}</span>
@@ -126,10 +129,10 @@ export default function TrainerIntelligenceHeroMock() {
                   {m.priority.toUpperCase()}
                 </span>
               </span>
-            </div>
+            </StaggerItem>
           )
         })}
-      </div>
+      </StaggerGroup>
     </motion.div>
   )
 }
