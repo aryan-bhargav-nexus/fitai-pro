@@ -11,30 +11,33 @@ import PerspectiveSwitchSection from '@/components/home-story/intelligence/Persp
 import GymOwnerExperienceSection from '@/components/home-story/gym-owner/GymOwnerExperienceSection'
 import GreatZoomOutSection from '@/components/home-story/intelligence-loop/GreatZoomOutSection'
 import ProductDepthSection from '@/components/home-story/features/ProductDepthSection'
+import TrustSection from '@/components/home-story/trust/TrustSection'
 
 export const metadata: Metadata = {
   title: 'Homepage Architecture Preview (Internal)',
   robots: { index: false, follow: false },
 }
 
-// Sections not yet built as real product storytelling — Website Phase 8+.
-// 'features' was the placeholder for exactly what Website Phase 7 now
-// builds for real (ProductDepthSection below, the Secondary Features
-// Bento) — removed from this list since it's no longer a placeholder.
+// Sections not yet built as real product storytelling — Website Phase 9+.
+// 'trust' was the placeholder for exactly what Website Phase 8 now builds
+// for real (TrustSection below, the objection-resolution experience) —
+// removed from this list since it's no longer a placeholder.
 const UPCOMING_SECTIONS = [
-  { id: 'trust', label: 'Trust', phase: 'Phase 8' },
-  { id: 'cta', label: 'Final CTA — Book a Demo', phase: 'Phase 8' },
+  { id: 'cta', label: 'Final CTA — Book a Demo', phase: 'Phase 9' },
 ]
 
 // Internal, unlinked, noindex preview of the NEW homepage's architecture —
 // this is NOT the live homepage. app/page.tsx still renders the current,
-// production-presentable HomeHub unchanged. Website Phase 7 adds the
-// Product Depth Bento (AI Coach, onboarding, member history, search, data
-// export); everything below it remains a reviewable placeholder for a
-// later phase. This route is also sent with `Cache-Control: no-store`
-// (next.config.mjs) so it can never appear stale to a returning reviewer —
-// see the Website Phase 3 report's desktop/mobile discrepancy
-// investigation.
+// production-presentable HomeHub unchanged. Website Phase 8 adds the Trust
+// / objection-resolution experience (human control, explainability, AI
+// boundaries, member data controls); everything below it remains a
+// reviewable placeholder for a later phase. This route is also sent with
+// `Cache-Control: no-store` (next.config.mjs) so it can never appear stale
+// to a returning reviewer — see the Website Phase 3 report's desktop/
+// mobile discrepancy investigation. The known "Book a Demo" routing issue
+// (leads back into the old production landing page) is intentionally left
+// untouched here — that fix belongs to Website Phase 9, per that phase's
+// explicit scope.
 export default function HomePreviewPage() {
   return (
     <main style={{ background: '#000' }}>
@@ -49,6 +52,7 @@ export default function HomePreviewPage() {
       <GymOwnerExperienceSection />
       <GreatZoomOutSection />
       <ProductDepthSection />
+      <TrustSection />
 
       {UPCOMING_SECTIONS.map(s => (
         <SectionBoundary key={s.id} id={s.id} label={s.label} phase={s.phase} />
