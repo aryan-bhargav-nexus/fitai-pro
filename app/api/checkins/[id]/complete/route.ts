@@ -8,6 +8,7 @@ import { determineFollowups, MAX_FOLLOWUPS, type CoreAnswers } from '@/lib/check
 import { normalizeScore } from '@/lib/checkins/normalize'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState, type RecentFeedback } from '@/lib/services/memberState'
+import { evaluateMemberSignals } from '@/lib/services/signals'
 
 const RULE_KEYS = Object.keys(FOLLOWUP_QUESTIONS) as [FollowUpRuleKey, ...FollowUpRuleKey[]]
 
@@ -157,6 +158,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         },
         { recentFeedback },
       )
+      // Non-fatal, deterministic pattern detection — never blocks the
+      // member's check-in from completing. Only the signal types
+      // check-in data can actually affect (see lib/signals/registry.ts).
+      await evaluateMemberSignals(supabase, profile.id, [
+        'recovery.concern', 'soreness.high', 'energy.low',
+        'workout.too_difficult', 'workout.too_easy', 'nutrition.adherence_low',
+        'consistency.positive',
+      ]).catch(err => logError('signals:checkin-trigger', err, { severity: 'warning', memberId: profile.id }))
     }
 
     return NextResponse.json({ success: true, checkin: updated, alreadyCompleted: false })

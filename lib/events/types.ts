@@ -65,6 +65,34 @@ export const CheckinCompletedPayload = z.object({
 })
 export type CheckinCompletedPayload = z.infer<typeof CheckinCompletedPayload>
 
+// Phase 3 — deterministic Pattern Detection. signal_type is deliberately a
+// plain string, not a z.enum of lib/signals/types.ts's SIGNAL_TYPES — that
+// would make types.ts depend on this file (or vice versa) for no real
+// benefit, since lib/services/signals.ts already only ever calls
+// emitMemberEvent with a value it just validated against SIGNAL_TYPES itself.
+export const SignalSeveritySchema = z.enum(['info', 'low', 'medium', 'high'])
+
+export const SignalCreatedPayload = z.object({
+  signal_id: z.string().uuid(),
+  signal_type: z.string(),
+  severity: SignalSeveritySchema,
+})
+export type SignalCreatedPayload = z.infer<typeof SignalCreatedPayload>
+
+export const SignalUpdatedPayload = z.object({
+  signal_id: z.string().uuid(),
+  signal_type: z.string(),
+  previous_severity: SignalSeveritySchema,
+  new_severity: SignalSeveritySchema,
+})
+export type SignalUpdatedPayload = z.infer<typeof SignalUpdatedPayload>
+
+export const SignalResolvedPayload = z.object({
+  signal_id: z.string().uuid(),
+  signal_type: z.string(),
+})
+export type SignalResolvedPayload = z.infer<typeof SignalResolvedPayload>
+
 export const PAYLOAD_SCHEMAS = {
   'member.created': MemberCreatedPayload,
   'profile.completed': ProfileCompletedPayload,
@@ -75,6 +103,9 @@ export const PAYLOAD_SCHEMAS = {
   'attendance.checked_in': AttendanceCheckedInPayload,
   'checkin.started': CheckinStartedPayload,
   'checkin.completed': CheckinCompletedPayload,
+  'signal.created': SignalCreatedPayload,
+  'signal.updated': SignalUpdatedPayload,
+  'signal.resolved': SignalResolvedPayload,
 } as const
 
 export type MemberEventType = keyof typeof PAYLOAD_SCHEMAS

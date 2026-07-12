@@ -15,13 +15,20 @@ import { logError } from '@/lib/error-logger'
  * vytal_memory_snapshots is included for forward-compatibility with future
  * Vytal Memory — the table exists today but nothing currently writes to it,
  * so this section will be an empty array until that ships.
+ *
+ * signals/signal_evidence (Phase 3) are included even though the live UI
+ * never shows them to the member (RLS intentionally has no member-read
+ * policy on member_signals — see supabase/phase8-member-signals.sql) —
+ * export answers "what do you hold about me", which is a different
+ * question from "what does the app show me", and deliberately isn't
+ * limited by the live-UI visibility decision.
  */
 export async function exportMemberData(supabase: SupabaseClient, memberId: string) {
   const [
     profile, inbodyReports, plans, planVersions, attendanceLogs,
     weeklyCheckins, weeklyCheckinResponses, chatMessages, adaptationRequests,
     memberEvents, memberState, vytalScore, streaks, badges,
-    policyAcceptances, dataRequests, memorySnapshots,
+    policyAcceptances, dataRequests, memorySnapshots, signals, signalEvidence,
   ] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', memberId).maybeSingle(),
     supabase.from('inbody_reports').select('*').eq('member_id', memberId).order('created_at', { ascending: false }),
@@ -40,6 +47,8 @@ export async function exportMemberData(supabase: SupabaseClient, memberId: strin
     supabase.from('policy_acceptances').select('*').eq('member_id', memberId).order('accepted_at', { ascending: false }),
     supabase.from('member_data_requests').select('*').eq('member_id', memberId).order('submitted_at', { ascending: false }),
     supabase.from('vytal_memory_snapshots').select('*').eq('member_id', memberId).order('generated_at', { ascending: false }),
+    supabase.from('member_signals').select('*').eq('member_id', memberId).order('first_detected_at', { ascending: false }),
+    supabase.from('member_signal_evidence').select('*').eq('member_id', memberId).order('observed_at', { ascending: false }),
   ])
 
   return {
@@ -62,6 +71,8 @@ export async function exportMemberData(supabase: SupabaseClient, memberId: strin
     policy_acceptances: policyAcceptances.data ?? [],
     data_requests: dataRequests.data ?? [],
     memory_snapshots: memorySnapshots.data ?? [],
+    detected_signals: signals.data ?? [],
+    signal_evidence: signalEvidence.data ?? [],
   }
 }
 

@@ -3,7 +3,7 @@ import { PAYLOAD_SCHEMAS } from '@/lib/events/types'
 import { EVENT_REGISTRY, isKnownEventType, isKnownSource } from '@/lib/events/registry'
 
 describe('event type registry', () => {
-  it('recognises exactly the 7 approved Phase 1 event types plus the 2 approved Phase 2 check-in events', () => {
+  it('recognises exactly the 7 approved Phase 1 event types, the 2 approved Phase 2 check-in events, and the 3 approved Phase 3 signal events', () => {
     const types = Object.keys(PAYLOAD_SCHEMAS).sort()
     expect(types).toEqual(
       [
@@ -16,6 +16,9 @@ describe('event type registry', () => {
         'plan.edited',
         'plan.generated',
         'profile.completed',
+        'signal.created',
+        'signal.updated',
+        'signal.resolved',
       ].sort(),
     )
   })
@@ -116,6 +119,16 @@ describe('event type registry', () => {
         previous_version_id: null,
         new_version_id: null,
         change_source: 'trainer',
+      })
+      expect(key).toBeNull()
+    })
+
+    it('signal.updated has no registry default — the caller must always supply an explicit key', () => {
+      const key = EVENT_REGISTRY['signal.updated'].idempotencyKey('member-1', {
+        signal_id: 'signal-1',
+        signal_type: 'recovery.concern',
+        previous_severity: 'medium',
+        new_severity: 'high',
       })
       expect(key).toBeNull()
     })

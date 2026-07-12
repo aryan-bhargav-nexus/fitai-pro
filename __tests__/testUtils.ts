@@ -12,26 +12,52 @@ export interface FakeDB {
   [table: string]: Record<string, unknown>[]
 }
 
+/**
+ * A string/array is a plain (always-enforced) unique key. An object form
+ * models a Postgres *partial* unique index — the conflict only applies
+ * between rows that also match `where` (e.g. `member_signals`'s real index
+ * is unique on (member_id, signal_type) only WHERE status = 'active', so a
+ * resolved row must not block a later active one).
+ */
+export type UniqueKeySpec = string | string[] | { columns: string | string[]; where: Record<string, unknown> }
+
 export interface FakeSupabaseOptions {
-  /** table -> column(s) that must be unique together (insert/upsert conflicts if a row with the same non-null value(s) exists). A string is a single-column key; an array is a composite key. */
-  uniqueKeys?: Record<string, string | string[]>
+  /** table -> column(s) that must be unique together (insert/upsert conflicts if a row with the same non-null value(s) exists). */
+  uniqueKeys?: Record<string, UniqueKeySpec>
   /** Force a specific operation on a specific table to fail once. */
   failOn?: { table: string; op: 'insert' | 'update' | 'upsert' | 'delete'; error: { code?: string; message: string } }
 }
 
 let autoId = 1
 
+// Real Postgres generates genuine UUIDs for `id` columns, and several event
+// payload schemas validate foreign ids with z.string().uuid() (e.g.
+// signal_id, plan_id). Generated ids must be UUID-shaped so rows created via
+// this fake client can legally flow into emitMemberEvent(), matching what a
+// real database would produce.
+function nextFakeId(): string {
+  const hex = (autoId++).toString(16).padStart(12, '0')
+  return `00000000-0000-4000-8000-${hex}`
+}
+
 function findByUniqueKey(
   rows: Record<string, unknown>[],
-  uniqueKeys: Record<string, string | string[]> | undefined,
+  uniqueKeys: Record<string, UniqueKeySpec> | undefined,
   table: string,
   candidate: Record<string, unknown>,
 ): Record<string, unknown> | undefined {
   const key = uniqueKeys?.[table]
   if (!key) return undefined
-  const cols = Array.isArray(key) ? key : [key]
+  const isPartial = typeof key === 'object' && !Array.isArray(key)
+  const cols = isPartial ? (Array.isArray(key.columns) ? key.columns : [key.columns]) : Array.isArray(key) ? key : [key]
+  const where = isPartial ? key.where : undefined
   if (cols.some(c => candidate[c] == null)) return undefined
-  return rows.find(r => cols.every(c => r[c] === candidate[c]))
+  // The candidate itself must satisfy the partial condition, or it can never
+  // conflict (e.g. inserting a non-active row never trips an active-only index).
+  if (where && !Object.entries(where).every(([c, v]) => candidate[c] === v)) return undefined
+  return rows.find(
+    r => cols.every(c => r[c] === candidate[c]) && (!where || Object.entries(where).every(([c, v]) => r[c] === v)),
+  )
 }
 
 export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
@@ -43,6 +69,7 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
       const filters: [string, unknown][] = []
       const notFilters: [string, unknown][] = []
       const ltFilters: [string, unknown][] = []
+      const gteFilters: [string, unknown][] = []
       const inFilters: [string, unknown[]][] = []
       let orderCol: string | null = null
       let orderAsc = true
@@ -52,6 +79,7 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
         filters.every(([c, v]) => row[c] === v) &&
         notFilters.every(([c, v]) => row[c] !== v) &&
         ltFilters.every(([c, v]) => String(row[c] ?? '') < String(v)) &&
+        gteFilters.every(([c, v]) => String(row[c] ?? '') >= String(v)) &&
         inFilters.every(([c, values]) => values.includes(row[c]))
 
       const applyOrderLimit = (result: Record<string, unknown>[]) => {
@@ -80,7 +108,7 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
             }
             return { data: null, error: { code: '23505', message: `duplicate key value violates unique constraint on ${table}` } }
           }
-          const newRow = { id: `${table}-${autoId++}`, created_at: new Date().toISOString(), ...values }
+          const newRow = { id: nextFakeId(), created_at: new Date().toISOString(), ...values }
           rows.push(newRow)
           return { data: { ...newRow }, error: null }
         }
@@ -159,6 +187,7 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
         // Only the `.not(col, 'is', null)` shape used by this codebase is modeled.
         not(col: string, _operator: string, val: unknown) { notFilters.push([col, val]); return builder },
         lt(col: string, val: unknown) { ltFilters.push([col, val]); return builder },
+        gte(col: string, val: unknown) { gteFilters.push([col, val]); return builder },
         in(col: string, values: unknown[]) { inFilters.push([col, values]); return builder },
         order(col: string, o?: { ascending?: boolean }) { orderCol = col; orderAsc = o?.ascending !== false; return builder },
         limit(n: number) { limitN = n; return builder },

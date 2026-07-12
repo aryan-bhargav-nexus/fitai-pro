@@ -5,6 +5,7 @@ import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
+import { evaluateMemberSignals } from '@/lib/services/signals'
 
 export const maxDuration = 60
 
@@ -120,6 +121,11 @@ export async function POST(req: NextRequest) {
         event_data: emitResult.event.event_data,
         occurred_at: emitResult.event.occurred_at,
       })
+      // No-op for a brand-new member's very first scan (they aren't
+      // lifecycle_status 'active' yet) — becomes meaningful on later
+      // rescans, including resolving a previously-active overdue signal.
+      await evaluateMemberSignals(supabase, profile.id, ['bca.reassessment_overdue'])
+        .catch(err => logError('signals:bca-trigger', err, { severity: 'warning', memberId: profile.id }))
     }
 
     return NextResponse.json({ success: true, inbody: data })

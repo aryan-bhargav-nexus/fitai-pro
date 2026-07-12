@@ -8,7 +8,7 @@ import { MemberEventType, PAYLOAD_SCHEMAS, PayloadFor } from './types'
 // Feed asking "what changed for this member") — informational only in Phase 1.
 
 export interface EventTypeDefinition<T extends MemberEventType> {
-  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin'
+  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin' | 'signal'
   description: string
   /** Deterministic idempotency key for this event, or null if one call site
    *  can't reasonably produce a stable key for it. */
@@ -61,6 +61,27 @@ export const EVENT_REGISTRY: { [K in MemberEventType]: EventTypeDefinition<K> } 
     description: 'A member completed a weekly check-in cycle.',
     idempotencyKey: (_memberId, payload) => `checkin.completed:${payload.weekly_checkin_id}`,
   },
+  'signal.created': {
+    domain: 'signal',
+    description: 'Deterministic pattern detection created a new active signal for a member.',
+    idempotencyKey: (_memberId, payload) => `signal.created:${payload.signal_id}`,
+  },
+  'signal.updated': {
+    // No generically-safe default: a static formula from signal_id + the two
+    // severities could collide with a LATER, genuinely separate transition
+    // through the same severity pair (e.g. medium->high, then later
+    // high->medium->high again). lib/services/signals.ts always supplies an
+    // explicit idempotencyKey (signal_id + the reconciliation timestamp)
+    // instead of relying on this default.
+    domain: 'signal',
+    description: 'An active signal\'s severity materially changed (never emitted for a re-confirmation at the same severity).',
+    idempotencyKey: () => null,
+  },
+  'signal.resolved': {
+    domain: 'signal',
+    description: 'A previously active signal no longer meets its detection rule and was resolved.',
+    idempotencyKey: (_memberId, payload) => `signal.resolved:${payload.signal_id}`,
+  },
 }
 
 export function isKnownEventType(eventType: string): eventType is MemberEventType {
@@ -79,6 +100,7 @@ export const EVENT_SOURCES = [
   'plan-service',
   'attendance-service',
   'checkin-service',
+  'signal-detection',
 ] as const
 export type EventSource = (typeof EVENT_SOURCES)[number]
 

@@ -5,6 +5,8 @@ import { updateStreak, checkAndAwardBadges } from '@/lib/services/gamification'
 import { refreshScoreCache } from '@/lib/services/score'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
+import { evaluateMemberSignals } from '@/lib/services/signals'
+import { logError } from '@/lib/error-logger'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -76,6 +78,9 @@ export async function POST(req: NextRequest) {
         event_data: emitResult.event.event_data,
         occurred_at: emitResult.event.occurred_at,
       })
+      await evaluateMemberSignals(supabase, memberId, [
+        'attendance.inactive', 'attendance.declining', 'consistency.positive',
+      ]).catch(err => logError('signals:attendance-trigger', err, { severity: 'warning', memberId }))
     }
   }
 
