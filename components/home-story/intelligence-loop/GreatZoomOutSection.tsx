@@ -3,7 +3,6 @@
 import { useRef } from 'react'
 import { motion, useScroll, useTransform, useReducedMotion, type MotionStyle, type MotionValue } from 'framer-motion'
 import GymOwnerRecapCard from './GymOwnerRecapCard'
-import { StaggerGroup, StaggerItem } from '../shared/StaggerReveal'
 import { INTELLIGENCE_LOOP_STAGES, LOOP_CLOSURE_TARGET_ID, LOOP_CLOSURE_LABEL, type LoopStage } from '@/lib/home-story/intelligenceLoop'
 
 // Website Phase 6 — The Great Zoom Out. Begins exactly where Phase 5's Gym
@@ -196,29 +195,103 @@ function StaticLoopComposition() {
   )
 }
 
+// --- Mobile Motion Enhancement -------------------------------------------
+// The mobile experience previously relied entirely on `whileInView` pops
+// (fade in once, then sit still) — every element only knew "have I entered
+// the viewport yet," never "how far has the visitor scrolled." That is
+// exactly what read as "static card -> fade-in -> static card -> fade-in"
+// to the Founder despite technically being animated. This enhancement
+// gives mobile 3 of its own scroll-progress sources (one per act — Act I
+// recession, Act II system reveal + connecting line, Act III payoff), each
+// reused for multiple properties (Part 12's "reuse a single scroll progress
+// source where practical"), so motion continuously tracks the visitor's own
+// scroll position instead of firing once and stopping. This is deliberately
+// NOT a pinned/sticky sequence — no scroll trapping, no forced scroll
+// position; `useScroll`'s default target/viewport tracking works on an
+// element scrolling through normal document flow just as well as on a
+// sticky one. Desktop's DesktopZoomOutStage/LoopNode/NodeReveal/
+// StaticLoopComposition above this comment are completely untouched by
+// this change — verified by diff, see the enhancement report's Section 7/21.
 function MobileZoomOutExperience() {
   const reduceMotion = useReducedMotion()
 
+  const recapRef = useRef<HTMLDivElement>(null)
+  const { scrollYProgress: recapProgress } = useScroll({ target: recapRef, offset: ['start 0.9', 'start 0.2'] })
+
+  const listRef = useRef<HTMLDivElement>(null)
+  const { scrollYProgress: listProgress } = useScroll({ target: listRef, offset: ['start 0.85', 'end 0.55'] })
+
+  const payoffRef = useRef<HTMLDivElement>(null)
+  const { scrollYProgress: payoffProgress } = useScroll({ target: payoffRef, offset: ['start 0.9', 'start 0.45'] })
+
+  // Act I — the product frame visibly recedes as you scroll, rather than
+  // just settling from 1.15x to 1x once. Restrained magnitude (Part 11:
+  // "moderate," not desktop-level) but a clearly perceptible, continuous
+  // scale/drift/dim tied directly to scroll position (Part 5/9/10).
+  const recapScale = useTransform(recapProgress, [0, 1], [1.18, 0.86])
+  const recapY = useTransform(recapProgress, [0, 1], [0, -18])
+  const recapOpacity = useTransform(recapProgress, [0, 0.7, 1], [1, 1, 0.55])
+  const captionOpacity = useTransform(recapProgress, [0, 0.35], [1, 0])
+  const vignetteOpacity = useTransform(recapProgress, [0, 1], [0, 0.4])
+  const headlineOpacity = useTransform(recapProgress, [0.4, 0.9], [0, 1])
+  const headlineY = useTransform(recapProgress, [0.4, 0.9], [18, 0])
+
+  // Act II — the connecting line's growth is tied directly to how far
+  // you've scrolled through the card list (Part 7), not a one-shot draw.
+  const lineScaleY = reduceMotion ? 1 : listProgress
+
+  // Act III — the payoff settles into place as its own scroll-tied moment,
+  // rather than a single instant pop (Part 10).
+  const payoffOpacity = useTransform(payoffProgress, [0, 1], [0, 1])
+  const payoffY = useTransform(payoffProgress, [0, 1], [18, 0])
+  const payoffScale = useTransform(payoffProgress, [0, 1], [0.96, 1])
+
+  if (reduceMotion) {
+    return (
+      <div className="px-4">
+        <div className="text-center mb-8">
+          <p className="text-white/30 text-[11px] uppercase tracking-widest mb-4">Continuing from the Gym Owner Experience</p>
+          <div className="flex justify-center mb-8"><GymOwnerRecapCard /></div>
+          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>The system behind Vytal</div>
+          <h2 className="font-syne font-black text-2xl sm:text-3xl text-white leading-tight">
+            You&rsquo;ve seen the member.<br />You&rsquo;ve seen the gym.<br />Now see what connects them.
+          </h2>
+        </div>
+        <div className="max-w-sm mx-auto mb-10 space-y-3">
+          {INTELLIGENCE_LOOP_STAGES.map(stage => (
+            <div key={stage.id} className="relative pl-9">
+              <span aria-hidden="true" className="absolute left-0 top-1 w-8 h-8 rounded-full flex items-center justify-center font-mono text-[11px]" style={{ background: '#0a0a0a', border: '2px solid #3B82F6', color: '#22D3EE' }}>
+                {stage.index + 1}
+              </span>
+              <div className="rounded-xl p-3" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                <div className="text-white text-sm font-semibold mb-1">{stage.label}</div>
+                <div className="text-white/40 text-xs leading-relaxed">{stage.description}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="text-center max-w-md mx-auto">
+          <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#22D3EE' }}>The Vytal Intelligence Loop</div>
+          <h3 className="font-syne font-black text-xl text-white mb-3 leading-tight">The more context Vytal has, the more useful the intelligence becomes.</h3>
+          <p className="text-white/40 text-sm leading-relaxed">{LOOP_CLOSURE_LABEL}</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="px-4">
-      <div className="text-center mb-8">
-        <p className="text-white/30 text-[11px] uppercase tracking-widest mb-4">Continuing from the Gym Owner Experience</p>
+      <div ref={recapRef} className="relative text-center mb-8 py-6">
+        <motion.div aria-hidden="true" className="absolute inset-0 -z-10" style={{ opacity: vignetteOpacity, background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(59,130,246,0.14) 0%, transparent 70%)' }} />
+        <motion.p className="text-white/30 text-[11px] uppercase tracking-widest mb-4" style={{ opacity: captionOpacity }}>
+          Continuing from the Gym Owner Experience
+        </motion.p>
         <div className="flex justify-center mb-8">
-          <motion.div
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.15 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 0.6 }}
-          >
+          <motion.div style={{ scale: recapScale, y: recapY, opacity: recapOpacity }}>
             <GymOwnerRecapCard />
           </motion.div>
         </div>
-        <motion.div
-          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.5 }}
-        >
+        <motion.div style={{ opacity: headlineOpacity, y: headlineY }}>
           <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>The system behind Vytal</div>
           <h2 className="font-syne font-black text-2xl sm:text-3xl text-white leading-tight">
             You&rsquo;ve seen the member.<br />You&rsquo;ve seen the gym.<br />Now see what connects them.
@@ -226,44 +299,20 @@ function MobileZoomOutExperience() {
         </motion.div>
       </div>
 
-      <div className="relative max-w-sm mx-auto mb-10">
-        {!reduceMotion && (
-          <motion.div
-            aria-hidden="true"
-            className="absolute left-[15px] top-2 bottom-2 w-px origin-top"
-            style={{ background: 'linear-gradient(180deg, #3B82F6, #22D3EE)' }}
-            initial={{ scaleY: 0 }}
-            whileInView={{ scaleY: 1 }}
-            viewport={{ once: true, margin: '-60px' }}
-            transition={{ duration: 1.2, ease: 'easeInOut' }}
-          />
-        )}
-        <StaggerGroup className="space-y-3" staggerChildren={0.15}>
-          {INTELLIGENCE_LOOP_STAGES.map(stage => (
-            <StaggerItem key={stage.id} className="relative pl-9">
-              <span
-                aria-hidden="true"
-                className="absolute left-0 top-1 w-8 h-8 rounded-full flex items-center justify-center font-mono text-[11px]"
-                style={{ background: '#0a0a0a', border: '2px solid #3B82F6', color: '#22D3EE' }}
-              >
-                {stage.index + 1}
-              </span>
-              <div className="rounded-xl p-3" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-                <div className="text-white text-sm font-semibold mb-1">{stage.label}</div>
-                <div className="text-white/40 text-xs leading-relaxed">{stage.description}</div>
-              </div>
-            </StaggerItem>
+      <div ref={listRef} className="relative max-w-sm mx-auto mb-10">
+        <motion.div
+          aria-hidden="true"
+          className="absolute left-[15px] top-2 bottom-2 w-px origin-top"
+          style={{ background: 'linear-gradient(180deg, #3B82F6, #22D3EE)', scaleY: lineScaleY }}
+        />
+        <div className="space-y-3">
+          {INTELLIGENCE_LOOP_STAGES.map((stage, i) => (
+            <MobileLoopCard key={stage.id} stage={stage} index={i} total={INTELLIGENCE_LOOP_STAGES.length} listProgress={listProgress} />
           ))}
-        </StaggerGroup>
+        </div>
       </div>
 
-      <motion.div
-        className="text-center max-w-md mx-auto"
-        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-60px' }}
-        transition={{ duration: 0.5 }}
-      >
+      <motion.div ref={payoffRef} className="text-center max-w-md mx-auto" style={{ opacity: payoffOpacity, y: payoffY, scale: payoffScale }}>
         <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#22D3EE' }}>The Vytal Intelligence Loop</div>
         <h3 className="font-syne font-black text-xl text-white mb-3 leading-tight">
           The more context Vytal has, the more useful the intelligence becomes.
@@ -271,6 +320,44 @@ function MobileZoomOutExperience() {
         <p className="text-white/40 text-sm leading-relaxed">{LOOP_CLOSURE_LABEL}</p>
       </motion.div>
     </div>
+  )
+}
+
+// One card's motion is a sub-range of the shared list-scroll progress
+// (Part 6/8): restrained alternating horizontal entry (odd/even cards enter
+// from opposite sides, +-14px — small enough to never risk horizontal
+// overflow at 320px given the 16px page gutter, per Part 15), scale
+// 0.94->1, opacity 0->1. Overlapping ranges (each card's window is wider
+// than its even 1/total slice) keep the reveal feeling continuous rather
+// than one-card-at-a-time-then-stop.
+function MobileLoopCard({
+  stage, index, total, listProgress,
+}: {
+  stage: LoopStage
+  index: number
+  total: number
+  listProgress: MotionValue<number>
+}) {
+  const start = (index / total) * 0.75
+  const end = start + 0.35
+  const opacity = useTransform(listProgress, [start, end], [0, 1])
+  const scale = useTransform(listProgress, [start, end], [0.94, 1])
+  const x = useTransform(listProgress, [start, end], [index % 2 === 0 ? -14 : 14, 0])
+
+  return (
+    <motion.div className="relative pl-9" style={{ opacity, scale, x }}>
+      <span
+        aria-hidden="true"
+        className="absolute left-0 top-1 w-8 h-8 rounded-full flex items-center justify-center font-mono text-[11px]"
+        style={{ background: '#0a0a0a', border: '2px solid #3B82F6', color: '#22D3EE' }}
+      >
+        {stage.index + 1}
+      </span>
+      <div className="rounded-xl p-3" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+        <div className="text-white text-sm font-semibold mb-1">{stage.label}</div>
+        <div className="text-white/40 text-xs leading-relaxed">{stage.description}</div>
+      </div>
+    </motion.div>
   )
 }
 
