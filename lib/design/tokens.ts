@@ -1,0 +1,63 @@
+// Vytal marketing design tokens — Website Phase 1 foundation.
+//
+// Codifies the visual system that already exists across the app (dark
+// background hierarchy, blue -> cyan gradient, Syne/Inter/DM Mono type)
+// into a single typed source new home-story components should import,
+// rather than re-deriving hex values inline. Purely additive: nothing here
+// changes any existing component's rendered output — see tailwind.config.ts
+// for the one true rename (gold -> accent) this phase also made.
+
+export const color = {
+  background: {
+    page: '#000000',
+    section: '#060606',
+    surface: '#0a0a0a',
+    surfaceElevated: '#111111',
+  },
+  border: {
+    default: '#1a1a1a',
+    subtle: 'rgba(255,255,255,0.06)',
+    active: 'rgba(59,130,246,0.4)',
+    accent: 'rgba(59,130,246,0.25)',
+  },
+  text: {
+    primary: '#ffffff',
+    secondary: 'rgba(255,255,255,0.6)',
+    muted: 'rgba(255,255,255,0.4)',
+    caption: 'rgba(255,255,255,0.3)',
+    accent: '#22D3EE',
+  },
+  brand: {
+    blue: '#3B82F6',
+    cyan: '#22D3EE',
+    gradient: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+  },
+} as const
+
+// Exactly 3 radii, deliberately — Part 7's "avoid arbitrary radius
+// variation." Maps 1:1 to Tailwind's rounded-2xl/rounded-xl/rounded-full.
+export const radius = {
+  card: '1rem',
+  input: '0.75rem',
+  pill: '9999px',
+} as const
+
+// Tailwind className fragments, not raw CSS — kept as strings so a section
+// component can spread them directly: className={font.h1}.
+export const font = {
+  display: 'font-syne font-black',
+  h1: 'font-syne font-black text-4xl md:text-6xl',
+  h2: 'font-syne font-black text-3xl md:text-5xl',
+  h3: 'font-syne font-bold text-xl md:text-2xl',
+  bodyLarge: 'font-inter text-lg',
+  body: 'font-inter text-base',
+  small: 'font-inter text-sm',
+  caption: 'font-inter text-xs uppercase tracking-widest',
+  mono: 'font-mono',
+} as const
+
+export const spacing = {
+  sectionY: 'py-24 md:py-28',
+  contentWidth: 'max-w-6xl mx-auto px-4 sm:px-6',
+  narrowWidth: 'max-w-3xl mx-auto px-4 sm:px-6',
+} as const

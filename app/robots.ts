@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
       // Keep app/product and API surfaces out of the index.
-      disallow: ['/admin', '/api/', '/member-dashboard', '/gym-dashboard', '/onboard', '/reset-password', '/upgrade'],
+      disallow: ['/admin', '/api/', '/member-dashboard', '/gym-dashboard', '/onboard', '/reset-password', '/upgrade', '/home-preview'],
     },
     sitemap: 'https://getvytal.in/sitemap.xml',
     host: 'https://getvytal.in',

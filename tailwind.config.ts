@@ -13,7 +13,11 @@ const config: Config = {
         surface: '#0a0a0a',
         card: '#111111',
         border: '#1a1a1a',
-        gold: {
+        // Renamed from a leftover "gold" naming (an earlier brand direction)
+        // to the actual brand colors — Phase 1 website work. Verified zero
+        // live usage before renaming (only reference was in now-deleted dead
+        // code); values are unchanged, so nothing visually regresses.
+        accent: {
           DEFAULT: '#3B82F6',
           light: '#22D3EE',
           dark: '#A07830',
@@ -25,22 +29,22 @@ const config: Config = {
         mono: ['var(--font-dm-mono)', 'monospace'],
       },
       backgroundImage: {
-        'gold-gradient': 'linear-gradient(135deg, #3B82F6 0%, #22D3EE 50%, #3B82F6 100%)',
-        'gold-radial': 'radial-gradient(ellipse at center, rgba(59,130,246,0.15) 0%, transparent 70%)',
+        'accent-gradient': 'linear-gradient(135deg, #3B82F6 0%, #22D3EE 50%, #3B82F6 100%)',
+        'accent-radial': 'radial-gradient(ellipse at center, rgba(59,130,246,0.15) 0%, transparent 70%)',
       },
       boxShadow: {
-        gold: '0 0 20px rgba(59,130,246,0.3)',
-        'gold-lg': '0 0 40px rgba(59,130,246,0.4)',
-        'gold-sm': '0 0 10px rgba(59,130,246,0.2)',
+        accent: '0 0 20px rgba(59,130,246,0.3)',
+        'accent-lg': '0 0 40px rgba(59,130,246,0.4)',
+        'accent-sm': '0 0 10px rgba(59,130,246,0.2)',
       },
       animation: {
-        'pulse-gold': 'pulse-gold 2s ease-in-out infinite',
+        'pulse-accent': 'pulse-accent 2s ease-in-out infinite',
         'float': 'float 6s ease-in-out infinite',
         'marquee': 'marquee 30s linear infinite',
         'fade-in-up': 'fadeInUp 0.6s ease-out forwards',
       },
       keyframes: {
-        'pulse-gold': {
+        'pulse-accent': {
           '0%, 100%': { boxShadow: '0 0 20px rgba(59,130,246,0.3)' },
           '50%': { boxShadow: '0 0 40px rgba(59,130,246,0.6)' },
         },

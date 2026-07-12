@@ -24,21 +24,25 @@ const dmMono = DM_Mono({
 });
 
 const SITE_URL = "https://getvytal.in";
+// Website Phase 1 repositioning: "AI-Powered Fitness Platform" undersold
+// what's actually deployed (deterministic pattern detection + Trainer
+// Intelligence, not just plan generation) — see the Phase 1 report's
+// "Metadata Changes" for the full before/after.
 const OG_DESCRIPTION =
-  "Vytal turns each member's body composition data into personalised workout guidance, nutrition, fitness assessments and 24/7 AI assistance — the AI personalisation platform built for gyms.";
+  "Vytal helps gyms understand which members need attention, why, and what trainers should do next — while giving every member a personalised workout, nutrition and AI assistant experience.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Vytal | AI Personalization Platform for Gyms",
+    default: "Vytal — Member Intelligence for Gyms",
     template: "%s | Vytal",
   },
   description: OG_DESCRIPTION,
   applicationName: "Vytal",
   keywords: [
-    "AI fitness platform for gyms", "gym software", "gym member onboarding", "AI personalisation for gyms",
-    "body composition", "personalised workout plan", "gym nutrition guidance", "fitness assessment",
-    "member retention software", "AI fitness assistant", "Vytal", "gym management AI",
+    "member intelligence for gyms", "trainer intelligence software", "gym software", "AI personalisation for gyms",
+    "gym member retention software", "body composition", "personalised workout plan", "gym nutrition guidance",
+    "fitness assessment", "AI fitness assistant", "Vytal", "gym management AI",
   ],
   authors: [{ name: "Vytal" }],
   alternates: { canonical: "/" },
@@ -51,12 +55,12 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "Vytal",
-    title: "Vytal | AI-Powered Fitness Platform",
+    title: "Vytal — Member Intelligence for Gyms",
     description: OG_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vytal | AI-Powered Fitness Platform",
+    title: "Vytal — Member Intelligence for Gyms",
     description: OG_DESCRIPTION,
   },
   // iOS "Add to Home Screen": use the V-logo tile and name the shortcut "Vytal".
