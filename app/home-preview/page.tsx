@@ -12,6 +12,7 @@ import GymOwnerExperienceSection from '@/components/home-story/gym-owner/GymOwne
 import GreatZoomOutSection from '@/components/home-story/intelligence-loop/GreatZoomOutSection'
 import ProductDepthSection from '@/components/home-story/features/ProductDepthSection'
 import TrustSection from '@/components/home-story/trust/TrustSection'
+import TrainerPositioningSection from '@/components/home-story/trust/TrainerPositioningSection'
 
 export const metadata: Metadata = {
   title: 'Homepage Architecture Preview (Internal)',
@@ -30,7 +31,12 @@ const UPCOMING_SECTIONS = [
 // this is NOT the live homepage. app/page.tsx still renders the current,
 // production-presentable HomeHub unchanged. Website Phase 8 adds the Trust
 // / objection-resolution experience (human control, explainability, AI
-// boundaries, member data controls); everything below it remains a
+// boundaries, member data controls). The Narrative Reorder Pass then adds
+// TrainerPositioningSection directly after the Problem section — a short,
+// early resolution of "does Vytal replace my trainers?" so a gym owner
+// forms the right impression before the long Member Experience story
+// begins, rather than only learning this near the end of the site (see the
+// Narrative Reorder report). Everything below TrustSection remains a
 // reviewable placeholder for a later phase. This route is also sent with
 // `Cache-Control: no-store` (next.config.mjs) so it can never appear stale
 // to a returning reviewer — see the Website Phase 3 report's desktop/
@@ -45,6 +51,7 @@ export default function HomePreviewPage() {
 
       <HeroSection />
       <ProblemSection />
+      <TrainerPositioningSection />
       <MemberStoryIntro />
       <MemberExperienceSection />
       <IntelligenceResolutionSection />

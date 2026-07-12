@@ -34,8 +34,14 @@ export interface TrustObjection {
 export const TRUST_OBJECTIONS: TrustObjection[] = [
   {
     id: 'human-control',
-    question: 'Will Vytal replace my trainers?',
-    shortAnswer: 'No. Vytal surfaces intelligence and a recommendation. Your team reviews it and decides what happens next.',
+    // Deliberately rephrased from "Will Vytal replace my trainers?" —
+    // Narrative Reorder Pass: that objection is now resolved early, by
+    // TrainerPositioningSection, well before the visitor reaches this
+    // section. This tab now goes one level deeper — the mechanism, not the
+    // positioning — using Arjun's own real evidence (introduced by now)
+    // rather than repeating the early section's generic preview.
+    question: 'How exactly does Vytal keep humans in control?',
+    shortAnswer: 'Every signal ends in a human decision — never automatically. Here is exactly how that works, using the same example you saw earlier.',
   },
   {
     id: 'explainability',
