@@ -27,6 +27,7 @@
 'use client'
 
 import { useId } from 'react'
+import CinematicScene from './CinematicScene'
 
 type Act = 1 | 2 | 3 | 4 | 5 | 6
 
@@ -155,6 +156,15 @@ function NetworkLines({ desktopOpacity, mobileOpacity }: { desktopOpacity: numbe
 }
 
 export default function StoryAtmosphere({ act }: { act: Act }) {
+  // Cinematic Scene System — all six acts now render the scene renderer
+  // (Discovery / Member Data / Intelligence / System Scale / Product Depth +
+  // Trust / Conversion). The legacy gradient/dot layer below is retained in
+  // this file (unused) only to make reverting trivial.
+  return <CinematicScene scene={act} />
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function _LegacyStoryAtmosphere({ act }: { act: Act }) {
   const config = ACT_CONFIG[act]
   return (
     <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none" style={{ zIndex: -1 }}>

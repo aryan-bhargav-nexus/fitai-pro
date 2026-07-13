@@ -17,7 +17,7 @@ export default function HeroSection() {
     : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay, ease: 'easeOut' as const } }
 
   return (
-    <section id="hero" className="relative w-full pt-32 pb-20 md:pt-40 md:pb-28 px-4 sm:px-6 overflow-hidden">
+    <section id="hero" className="relative isolate w-full pt-32 pb-20 md:pt-40 md:pb-28 px-4 sm:px-6 overflow-hidden">
       <StoryAtmosphere act={1} />
       {/* Restrained ambient background — near-black dominant, a very
           subtle radial glow behind the product mockup only. No particles,

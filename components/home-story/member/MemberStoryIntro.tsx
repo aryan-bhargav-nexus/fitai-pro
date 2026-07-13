@@ -15,7 +15,7 @@ export default function MemberStoryIntro() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section id="member-story" className="relative w-full py-24 md:py-28 px-4 sm:px-6">
+    <section id="member-story" className="relative isolate w-full py-24 md:py-28 px-4 sm:px-6">
       <StoryAtmosphere act={2} />
       <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-12 items-center">
         <motion.div

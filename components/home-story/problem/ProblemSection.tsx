@@ -12,7 +12,7 @@ export default function ProblemSection() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section id="problem" className="relative w-full py-24 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
+    <section id="problem" className="relative isolate w-full py-24 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
       <StoryAtmosphere act={1} />
       <div className="max-w-5xl mx-auto">
         <motion.div

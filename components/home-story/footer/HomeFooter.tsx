@@ -11,7 +11,7 @@ import StoryAtmosphere from '../shared/StoryAtmosphere'
 // box rather than an ancestor's.
 export default function HomeFooter() {
   return (
-    <footer style={{ borderTop: '1px solid #1a1a1a', background: '#000' }} className="relative py-14 px-4 sm:px-6">
+    <footer style={{ borderTop: '1px solid #1a1a1a', background: '#000' }} className="relative isolate py-14 px-4 sm:px-6">
       <StoryAtmosphere act={6} />
       <div className="max-w-6xl mx-auto flex flex-col gap-8">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">

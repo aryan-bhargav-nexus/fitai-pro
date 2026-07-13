@@ -26,7 +26,7 @@ export default function FinalCtaSection() {
     : { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-80px' }, transition: { duration: 0.5, delay } }
 
   return (
-    <section id="cta" className="relative w-full py-24 md:py-32 px-4 sm:px-6" style={{ background: '#000' }}>
+    <section id="cta" className="relative isolate w-full py-24 md:py-32 px-4 sm:px-6" style={{ background: '#000' }}>
       <StoryAtmosphere act={6} />
       <div className="max-w-2xl mx-auto text-center">
         <motion.div {...reveal(0)} className="flex flex-wrap items-center justify-center gap-2 mb-8">
