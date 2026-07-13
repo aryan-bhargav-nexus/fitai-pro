@@ -5,15 +5,22 @@ import Link from 'next/link'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import Wordmark from '../shared/Wordmark'
 
-// Temporary, single, consistent Book-a-Demo destination for every new
-// home-story surface (Website Phase 1, Part 15) — the existing, live,
-// working FoundingPartner qualification form on /gyms. Swap this one
-// constant once the new homepage's own CTA section (a later phase) exists.
-export const BOOK_DEMO_HREF = '/gyms#founding-partner'
+// Website Phase 9 — swapped from the temporary '/gyms#founding-partner'
+// (the old landing page's qualification form, Website Phase 1, Part 15) to
+// the new site's own dedicated Book a Demo route, resolving the
+// Founder-reported issue of new-site CTAs sending visitors back into the
+// old landing-page experience.
+export const BOOK_DEMO_HREF = '/book-demo'
 
+// Absolute paths, not bare `#fragment`s (Website Phase 9 nav audit): these
+// links now also render on /book-demo (via the shared HomeNav), where a
+// bare `#trust` would try to scroll within that page and silently find
+// nothing. '#how-it-works' was also a genuinely broken link — no element
+// with that id has existed anywhere since Website Phase 6 replaced that
+// placeholder with GreatZoomOutSection's real id, `intelligence-loop`.
 const NAV_LINKS = [
-  { label: 'How It Works', href: '#how-it-works' },
-  { label: 'Security', href: '#trust' },
+  { label: 'How It Works', href: '/home-preview#intelligence-loop' },
+  { label: 'Security', href: '/home-preview#trust' },
 ]
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6] rounded'
@@ -40,13 +47,13 @@ export default function HomeNav() {
       }}
     >
       <nav className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between" aria-label="Primary">
-        <Wordmark size="sm" />
+        <Wordmark href="/home-preview" size="sm" />
 
         <div className="hidden md:flex items-center gap-8">
           {NAV_LINKS.map(l => (
-            <a key={l.href} href={l.href} className={`text-sm text-white/60 hover:text-white transition-colors ${focusRing}`}>
+            <Link key={l.href} href={l.href} className={`text-sm text-white/60 hover:text-white transition-colors ${focusRing}`}>
               {l.label}
-            </a>
+            </Link>
           ))}
           <Link href="/login" className={`text-sm text-white/60 hover:text-white transition-colors ${focusRing}`}>
             Login
@@ -97,9 +104,9 @@ export default function HomeNav() {
           >
             <div className="px-4 sm:px-6 py-4 flex flex-col gap-4">
               {NAV_LINKS.map(l => (
-                <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="text-white/70 text-sm">
+                <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="text-white/70 text-sm">
                   {l.label}
-                </a>
+                </Link>
               ))}
               <Link href="/login" onClick={() => setMenuOpen(false)} className="text-white/70 text-sm">Login</Link>
             </div>

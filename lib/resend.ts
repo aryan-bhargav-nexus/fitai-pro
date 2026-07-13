@@ -92,6 +92,44 @@ export async function sendFoundingPartnerEmail(data: {
   return sent
 }
 
+// Sends a "Book a Demo" request from the new website to the Vytal inbox.
+export async function sendDemoRequestEmail(data: {
+  name: string
+  email: string
+  gymName?: string
+  memberCount?: string
+  phone?: string
+  role?: string
+  currentSoftware?: string
+  message?: string
+}) {
+  const resend = getResend()
+  const rows = ([
+    ['Name', data.name],
+    ['Work email', data.email],
+    ['Gym', data.gymName],
+    ['Approx. members', data.memberCount],
+    ['Role', data.role],
+    ['Phone / WhatsApp', data.phone],
+    ['Current software', data.currentSoftware],
+    ['Message', data.message],
+  ] as [string, string | undefined][])
+    .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:#888;white-space:nowrap;vertical-align:top">${k}</td><td style="color:#fff">${(v && v.trim()) ? String(v) : '—'}</td></tr>`)
+    .join('')
+  const { data: sent, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: ['get.vital.ai@gmail.com', ADMIN_ALERT_EMAIL],
+    subject: `📅 Demo request — ${data.gymName || data.name}`,
+    html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
+      <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
+      <h2 style="margin:16px 0 4px">New demo request</h2>
+      <table style="font-size:14px;margin-top:12px;border-collapse:collapse">${rows}</table>
+    </body></html>`,
+  })
+  if (error) throw new Error(`Failed to send demo-request email: ${error.message}`)
+  return sent
+}
+
 export async function sendWelcomeEmail(
   to: string,
   name: string,
