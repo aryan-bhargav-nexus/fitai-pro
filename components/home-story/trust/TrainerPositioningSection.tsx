@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import HumanControlPreview from './HumanControlPreview'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Narrative Reorder Pass — early trainer-replacement objection resolution.
 // Sits between ProblemSection and MemberStoryIntro (see the reorder
@@ -26,6 +27,7 @@ export default function TrainerPositioningSection() {
 
   return (
     <section id="trainer-positioning" className="relative w-full py-20 md:py-24 px-4 sm:px-6" style={{ background: '#000' }}>
+      <StoryAtmosphere act={1} />
       <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10 md:gap-16 items-center">
         <div className="text-center md:text-left">
           <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>

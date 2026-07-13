@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { BOOK_DEMO_HREF } from '../navigation/HomeNav'
 import TrainerIntelligenceHeroMock from './TrainerIntelligenceHeroMock'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Hero strategic objective (Part 7): explain Vytal in ~5-10 seconds —
 // what it is, who it's for, why it matters — without generic AI framing.
@@ -17,6 +18,7 @@ export default function HeroSection() {
 
   return (
     <section id="hero" className="relative w-full pt-32 pb-20 md:pt-40 md:pb-28 px-4 sm:px-6 overflow-hidden">
+      <StoryAtmosphere act={1} />
       {/* Restrained ambient background — near-black dominant, a very
           subtle radial glow behind the product mockup only. No particles,
           no orb, no unrelated 3D. */}

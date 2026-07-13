@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import TrustExperience from './TrustExperience'
 import { HONEST_DEMONSTRATION_STATEMENT } from '@/lib/home-story/trustStory'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Website Phase 8 — Trust + Objection Handling. Begins immediately after
 // Phase 7's Product Depth Bento and answers "why should I trust Vytal with
@@ -25,6 +26,7 @@ export default function TrustSection() {
 
   return (
     <section id="trust" className="relative w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
+      <StoryAtmosphere act={5} />
       <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16">
         <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
           Built with boundaries

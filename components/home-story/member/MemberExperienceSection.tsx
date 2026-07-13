@@ -8,6 +8,7 @@ import WorkoutPlanMock from '../mocks/WorkoutPlanMock'
 import NutritionPlanMock from '../mocks/NutritionPlanMock'
 import WeeklyCheckInMock from '../mocks/WeeklyCheckInMock'
 import EmergingPatternMock from '../mocks/EmergingPatternMock'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // The immersive Member Experience sequence (Website Phase 3). Desktop: a
 // sticky product stage on the right crossfades between states as the
@@ -120,6 +121,7 @@ export default function MemberExperienceSection() {
 
   return (
     <section ref={sectionRef} id="member-experience" className="relative w-full py-16 md:py-24 px-4 sm:px-6" style={{ background: '#060606' }}>
+      <StoryAtmosphere act={2} />
       <div className="max-w-6xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-16 md:mb-20">
           <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>How Vytal builds understanding</div>

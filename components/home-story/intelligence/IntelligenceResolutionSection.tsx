@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { memberStory } from '@/lib/home-story/memberStory'
 import { scoreColor } from '@/lib/design/tokens'
 import TrainerIntelligenceResolutionMock from './TrainerIntelligenceResolutionMock'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Website Phase 4, Part A — Intelligence Resolution. Picks up exactly where
 // Phase 3's Emerging Pattern ended ("One check-in is data. A pattern is
@@ -30,6 +31,7 @@ export default function IntelligenceResolutionSection() {
 
   return (
     <section id="intelligence-resolution" className="relative w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#000' }}>
+      <StoryAtmosphere act={3} />
       <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-12 md:gap-16 items-center">
         <div className="text-center md:text-left order-2 md:order-1">
           {/* Pattern recap — a compact, non-interactive echo of the Emerging

@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import IntelligenceFeedMock from './IntelligenceFeedMock'
 import TrainerIntelligenceResolutionMock from '../intelligence/TrainerIntelligenceResolutionMock'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Website Phase 5 — the Gym Owner Experience. Begins exactly where Phase
 // 4's Perspective Switch ended (one member -> many members) and answers
@@ -69,6 +70,7 @@ export default function GymOwnerExperienceSection() {
 
   return (
     <section id="gym-owner-experience" className="relative w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#000' }}>
+      <StoryAtmosphere act={4} />
       <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16">
         <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
           The Gym Owner Experience

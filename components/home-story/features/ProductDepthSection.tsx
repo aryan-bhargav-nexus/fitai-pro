@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import FeatureBento from './FeatureBento'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Website Phase 7 — Product Depth. Begins immediately after Phase 6's
 // Great Zoom Out / Vytal Intelligence Loop and answers "what else does
@@ -29,6 +30,7 @@ export default function ProductDepthSection() {
 
   return (
     <section id="features" className="relative w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#000' }}>
+      <StoryAtmosphere act={5} />
       <div className="max-w-6xl mx-auto">
         <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16">
           <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>

@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import DataToIntelligenceVisual from './DataToIntelligenceVisual'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Quieter, explanatory pacing (Part 29) — deliberately less visually loud
 // than the hero. The problem is interpretation, not software absence
@@ -12,6 +13,7 @@ export default function ProblemSection() {
 
   return (
     <section id="problem" className="relative w-full py-24 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
+      <StoryAtmosphere act={1} />
       <div className="max-w-5xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}

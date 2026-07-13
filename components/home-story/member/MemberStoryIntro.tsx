@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import MemberProfileMock from './MemberProfileMock'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Begins the continuous member story (Part 24) — introduces Arjun only.
 // The full PROFILE -> BCA -> ASSESSMENT -> WORKOUT -> NUTRITION -> CHECK-INS
@@ -15,6 +16,7 @@ export default function MemberStoryIntro() {
 
   return (
     <section id="member-story" className="relative w-full py-24 md:py-28 px-4 sm:px-6">
+      <StoryAtmosphere act={2} />
       <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-12 items-center">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}

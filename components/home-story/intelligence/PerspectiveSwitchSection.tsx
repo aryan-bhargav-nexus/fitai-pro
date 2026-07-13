@@ -5,6 +5,7 @@ import { memberStory } from '@/lib/home-story/memberStory'
 import { priorityColor } from '@/lib/design/tokens'
 import DemoMemberBadge from '../shared/DemoMemberBadge'
 import { SECONDARY_MEMBERS } from '../hero/TrainerIntelligenceHeroMock'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Website Phase 4, Part B — Perspective Switch. The website's most
 // important narrative transition: from the Member Experience (one member,
@@ -29,6 +30,7 @@ export default function PerspectiveSwitchSection() {
 
   return (
     <section id="perspective-switch" className="relative w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
+      <StoryAtmosphere act={3} />
       <div className="max-w-3xl mx-auto text-center mb-14 md:mb-16">
         <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
           One member was the beginning

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { BOOK_DEMO_HREF } from '../navigation/HomeNav'
+import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Website Phase 9 — the Final CTA. Follows immediately after TrustSection's
 // closing line ("Built to support your team. Not replace it.") and converts
@@ -26,6 +27,7 @@ export default function FinalCtaSection() {
 
   return (
     <section id="cta" className="relative w-full py-24 md:py-32 px-4 sm:px-6" style={{ background: '#000' }}>
+      <StoryAtmosphere act={6} />
       <div className="max-w-2xl mx-auto text-center">
         <motion.div {...reveal(0)} className="flex flex-wrap items-center justify-center gap-2 mb-8">
           {JOURNEY_RECAP.map((label, i) => (
