@@ -18,8 +18,10 @@ export const BOOK_DEMO_HREF = '/book-demo'
 // Website Phase 10 production switch: repointed from `/home-preview#...` to
 // the real production URLs now that the new site lives at `/`.
 const NAV_LINKS = [
-  { label: 'How It Works', href: '/#intelligence-loop' },
-  { label: 'Security', href: '/#trust' },
+  { label: 'How It Works', href: '/#member-experience' },
+  { label: 'Intelligence', href: '/#intelligence-resolution' },
+  { label: 'For Gyms', href: '/#what-changes' },
+  { label: 'Platform', href: '/#features' },
 ]
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6] rounded'

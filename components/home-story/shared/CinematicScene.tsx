@@ -54,12 +54,18 @@ function Grain({ opacity }: { opacity: number }) {
   )
 }
 
-// Light central scrim so foreground copy stays readable wherever a bloom lands.
+// Contrast control (Brightness Correction pass) — the Founder reported the
+// scenes were too bright and reduced foreground contrast. This is now a
+// FULL-COVERAGE darkening layer, not just a soft central spot: it keeps the
+// centre readable (0.34) and pulls the brighter edges/blooms down hard (0.60),
+// so the environment always sits BELOW the headlines / product UI / CTAs in the
+// visual hierarchy. Depth is preserved (the colour + blooms still read), just
+// controlled. Tune these two stops to raise/lower overall scene brightness.
 function ReadabilityScrim() {
   return (
     <div
       className="absolute inset-0"
-      style={{ background: 'radial-gradient(ellipse 72% 64% at 50% 46%, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 74%)' }}
+      style={{ background: 'radial-gradient(ellipse 92% 84% at 50% 44%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.60) 100%)' }}
     />
   )
 }

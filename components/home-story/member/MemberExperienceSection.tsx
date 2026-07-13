@@ -2,10 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import BcaMock from '../mocks/BcaMock'
-import AssessmentMock from '../mocks/AssessmentMock'
-import WorkoutPlanMock from '../mocks/WorkoutPlanMock'
-import NutritionPlanMock from '../mocks/NutritionPlanMock'
+import DataContextMock from '../mocks/DataContextMock'
 import WeeklyCheckInMock from '../mocks/WeeklyCheckInMock'
 import EmergingPatternMock from '../mocks/EmergingPatternMock'
 import StoryAtmosphere from '../shared/StoryAtmosphere'
@@ -17,6 +14,20 @@ import StoryAtmosphere from '../shared/StoryAtmosphere'
 // manual scroll-position calculation or scroll-hijack. Mobile: no sticky
 // mechanic at all — each step's copy is followed immediately by its own
 // mock in normal document flow (Part 26).
+//
+// Arjun Journey Compression (3-beat pass): the original 6-step sequence
+// (BCA / Assessment / Workout / Nutrition / Check-ins / Pattern) is
+// compressed into 3 decisive beats — Data+Context, New Events, Emerging
+// Pattern — reusing the identical sticky-crossfade/mobile-flow architecture
+// unchanged (only STEPS shrank), per the explicit instruction to reuse
+// rather than rebuild. Beat 1 uses a new compact summary mock
+// (DataContextMock) covering what 4 separate full-detail mocks previously
+// demonstrated one at a time; Beats 2-3 reuse WeeklyCheckInMock and
+// EmergingPatternMock unchanged — both already told exactly this part of
+// the story on their own. BcaMock/AssessmentMock/WorkoutPlanMock/
+// NutritionPlanMock remain in the repository (still real, working
+// components, still reused by memberStory-driven data), simply no longer
+// part of this specific scroll sequence.
 
 interface Step {
   id: string
@@ -28,28 +39,13 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    id: 'bca', eyebrow: 'Start with the member', headline: 'Understand where they are today.',
-    support: 'Vytal turns body-composition data into structured context for personalization.',
-    Mock: BcaMock,
+    id: 'data-context', eyebrow: 'Start with the member', headline: 'Real information, connected into context.',
+    support: 'Body composition, fitness assessment, training and nutrition all build from the same connected member context — not separate, disconnected tools.',
+    Mock: DataContextMock,
   },
   {
-    id: 'assessment', eyebrow: 'Turn data into context', headline: 'A plan should begin with understanding.',
-    support: "Vytal uses the member's profile, goals, and body-composition data to create a structured fitness assessment.",
-    Mock: AssessmentMock,
-  },
-  {
-    id: 'workout', eyebrow: 'Personalized training', headline: 'Built around the member. Not the average user.',
-    support: "Training structure is built around the member's goals, experience, availability, and current fitness context.",
-    Mock: WorkoutPlanMock,
-  },
-  {
-    id: 'nutrition', eyebrow: 'Connected personalization', headline: 'The same member. The same context.',
-    support: "Nutrition recommendations are built around the member's goals, preferences, and fitness context.",
-    Mock: NutritionPlanMock,
-  },
-  {
-    id: 'checkins', eyebrow: 'The member keeps changing', headline: 'A plan is only the beginning.',
-    support: 'Weekly check-ins add new information about recovery, energy, adherence, and the member experience.',
+    id: 'new-events', eyebrow: 'The member keeps changing', headline: 'Vytal keeps listening after the plan is set.',
+    support: 'Weekly check-ins add new information about recovery, energy, and adherence — every week adds to what Vytal understands.',
     Mock: WeeklyCheckInMock,
   },
   {
@@ -64,16 +60,22 @@ function NarrativeBlock({ step, index, onActivate }: { step: Step; index: number
   const StepMock = step.Mock
 
   return (
-    <div className="relative min-h-[55vh] md:min-h-[70vh] flex items-center py-8 md:py-0">
-      {/* Invisible sentinel — marks this step "active" for the desktop
-          sticky stage whenever it crosses the vertical center band of the
-          viewport. Re-fires on every pass (no `once`), so scrolling back up
-          correctly re-activates an earlier step's product state. */}
+    <div className="relative min-h-[40vh] md:min-h-[54vh] flex items-center py-8 md:py-0">
+      {/* Activation sentinel — fires when roughly half of THIS step's own
+          block is on screen. Replaces the earlier thin-line + narrow
+          (-45%/-45%) viewport-center-band technique, which relied on a 1px
+          line reliably sweeping through a fixed ~10vh window; once the
+          3-beat compression shortened blocks and tightened the gaps
+          between them, that band became unreliable and left the desktop
+          stage stuck on Beat 1. Tying activation to `amount` (fraction of
+          the block itself visible) instead of a fixed viewport slice stays
+          correct at any block height. Re-fires every pass (no `once`), so
+          scrolling back up correctly re-activates an earlier beat. */}
       <motion.div
         aria-hidden="true"
-        className="absolute inset-x-0 top-1/2 h-px pointer-events-none"
+        className="absolute inset-0 pointer-events-none"
         onViewportEnter={() => onActivate(index)}
-        viewport={{ margin: '-45% 0px -45% 0px' }}
+        viewport={{ amount: 0.5 }}
       />
 
       <motion.div

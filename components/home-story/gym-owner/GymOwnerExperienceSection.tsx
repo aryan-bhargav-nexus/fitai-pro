@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import IntelligenceFeedMock from './IntelligenceFeedMock'
-import TrainerIntelligenceResolutionMock from '../intelligence/TrainerIntelligenceResolutionMock'
 import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Website Phase 5 — the Gym Owner Experience. Begins exactly where Phase
@@ -12,12 +11,26 @@ import StoryAtmosphere from '../shared/StoryAtmosphere'
 // signal architecture — the visitor already has that context from Phases
 // 3-4.
 //
-// Reuses TrainerIntelligenceResolutionMock (built for Phase 4) unchanged as
-// the "selected member" detail view, rather than building a near-duplicate
-// component — the story here is literally "here is that same resolved
-// intelligence, now shown as one item selected from a prioritized feed of
-// several members," so reusing the identical component is both leaner and
-// a stronger continuity callback than rebuilding it.
+// Duplicate-demonstration removal pass: this section previously also
+// rendered TrainerIntelligenceResolutionMock — the exact same full
+// signal/evidence/recommendation/workflow card already shown, in full, by
+// IntelligenceResolutionSection. Trainer Intelligence now has exactly one
+// full demonstration location on the site (IntelligenceResolutionSection);
+// this section communicates the gym-owner-specific ideas only —
+// prioritized multi-member view (IntelligenceFeedMock, including Arjun's
+// row already marked "Selected") and workflow-status tracking
+// (WorkflowProgressDemo) — without repeating the full card mechanism. The
+// component itself (TrainerIntelligenceResolutionMock.tsx) is untouched
+// and still used by IntelligenceResolutionSection.
+//
+// Rebalance pass: removing that duplicate left this section heading-heavy
+// and demo-light — a mid-section H3+paragraph ("Review the evidence,
+// understand the recommendation...") over-promised relative to the thin
+// WorkflowProgressDemo beneath it (evidence/recommendation review belongs
+// to IntelligenceResolutionSection, not here). Replaced that block with a
+// one-line label matching the style already used above IntelligenceFeedMock,
+// so each demo gets a short, accurate descriptor instead of a repeated
+// headline making claims this section doesn't visually demonstrate.
 const WORKFLOW_STEPS = ['Unreviewed', 'Acknowledged', 'Actioned'] as const
 
 function WorkflowProgressDemo() {
@@ -84,35 +97,17 @@ export default function GymOwnerExperienceSection() {
         </motion.p>
       </div>
 
-      <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10 md:gap-12 items-start mb-16 md:mb-20">
-        <div>
-          <motion.p {...reveal(0)} className="text-white/30 text-[11px] uppercase tracking-widest text-center md:text-left mb-3">
-            Multiple members, one prioritized view
-          </motion.p>
-          <IntelligenceFeedMock />
-        </div>
-        <div>
-          <motion.p {...reveal(0.15)} className="text-white/30 text-[11px] uppercase tracking-widest text-center md:text-left mb-3">
-            Vytal surfaces Arjun first
-          </motion.p>
-          <TrainerIntelligenceResolutionMock />
-        </div>
-      </div>
-
-      <div className="max-w-2xl mx-auto text-center mb-10 md:mb-12">
-        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#22D3EE' }}>
-          Intelligence for your team
-        </motion.div>
-        <motion.h3 {...reveal(0.1)} className="font-syne font-black text-2xl sm:text-3xl text-white mb-4 leading-tight">
-          Vytal surfaces the signal.<br />Your team decides what happens next.
-        </motion.h3>
-        <motion.p {...reveal(0.2)} className="text-white/50 text-sm sm:text-base leading-relaxed max-w-lg mx-auto">
-          Review the evidence, understand the recommendation, and keep track of what your team has
-          handled.
+      <div className="max-w-lg mx-auto mb-14 md:mb-16">
+        <motion.p {...reveal(0)} className="text-white/30 text-[11px] uppercase tracking-widest text-center mb-3">
+          Multiple members, one prioritized view
         </motion.p>
+        <IntelligenceFeedMock />
       </div>
 
-      <div className="mb-16 md:mb-20">
+      <div className="max-w-lg mx-auto mb-16 md:mb-20">
+        <motion.p {...reveal(0)} className="text-white/30 text-[11px] uppercase tracking-widest text-center mb-3">
+          What happens after a member is surfaced
+        </motion.p>
         <WorkflowProgressDemo />
       </div>
 
