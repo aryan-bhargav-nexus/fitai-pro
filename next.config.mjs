@@ -15,18 +15,22 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['@google/generative-ai'],
   },
-  // /home-preview is an internal, rapidly-iterating website-in-progress
-  // route reviewed repeatedly across many phases. Website Phase 3's
-  // desktop/mobile discrepancy investigation found no code path that could
-  // render different content per device — the leading hypothesis is a
-  // stale browser/CDN cache of an earlier deployment. This header removes
-  // that entire class of confusion going forward; it does not affect any
-  // other route.
-  async headers() {
+  // Website Phase 10 production switch: /home-preview (the internal
+  // preview route used throughout Website Phases 1-9) now redirects to the
+  // real production homepage at `/`. Temporary (307), not permanent (301),
+  // deliberately — this is the first production switch of the new site;
+  // a temporary redirect is fully reversible (browsers won't aggressively
+  // cache it) if the Founder wants to roll back after live review, whereas
+  // a permanent redirect would be harder to undo. Promote to `permanent:
+  // true` once the switch is confirmed final. The old Phase 3
+  // `Cache-Control: no-store` header on this path is no longer needed now
+  // that the route no longer renders content of its own to go stale.
+  async redirects() {
     return [
       {
         source: '/home-preview',
-        headers: [{ key: 'Cache-Control', value: 'no-store, must-revalidate' }],
+        destination: '/',
+        permanent: false,
       },
     ]
   },

@@ -11,14 +11,14 @@ export default function HomeFooter() {
       <div className="max-w-6xl mx-auto flex flex-col gap-8">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
           <div>
-            <Wordmark href="/home-preview" size="sm" />
+            <Wordmark size="sm" />
             <p className="text-white/35 text-sm mt-2 max-w-sm">
               Member intelligence for gyms — know who needs attention, why, and what to do next.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-            <Link href="/home-preview#intelligence-loop" className="text-white/50 hover:text-white transition-colors">How It Works</Link>
-            <Link href="/home-preview#trust" className="text-white/50 hover:text-white transition-colors">Security</Link>
+            <Link href="/#intelligence-loop" className="text-white/50 hover:text-white transition-colors">How It Works</Link>
+            <Link href="/#trust" className="text-white/50 hover:text-white transition-colors">Security</Link>
             <Link href="/privacy" className="text-white/50 hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms" className="text-white/50 hover:text-white transition-colors">Terms</Link>
             <Link href="/login" className="text-white/50 hover:text-white transition-colors">Login</Link>

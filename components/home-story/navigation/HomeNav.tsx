@@ -13,14 +13,13 @@ import Wordmark from '../shared/Wordmark'
 export const BOOK_DEMO_HREF = '/book-demo'
 
 // Absolute paths, not bare `#fragment`s (Website Phase 9 nav audit): these
-// links now also render on /book-demo (via the shared HomeNav), where a
-// bare `#trust` would try to scroll within that page and silently find
-// nothing. '#how-it-works' was also a genuinely broken link — no element
-// with that id has existed anywhere since Website Phase 6 replaced that
-// placeholder with GreatZoomOutSection's real id, `intelligence-loop`.
+// links also render on /book-demo (via the shared HomeNav), where a bare
+// `#trust` would try to scroll within that page and silently find nothing.
+// Website Phase 10 production switch: repointed from `/home-preview#...` to
+// the real production URLs now that the new site lives at `/`.
 const NAV_LINKS = [
-  { label: 'How It Works', href: '/home-preview#intelligence-loop' },
-  { label: 'Security', href: '/home-preview#trust' },
+  { label: 'How It Works', href: '/#intelligence-loop' },
+  { label: 'Security', href: '/#trust' },
 ]
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6] rounded'
@@ -47,7 +46,7 @@ export default function HomeNav() {
       }}
     >
       <nav className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between" aria-label="Primary">
-        <Wordmark href="/home-preview" size="sm" />
+        <Wordmark size="sm" />
 
         <div className="hidden md:flex items-center gap-8">
           {NAV_LINKS.map(l => (
