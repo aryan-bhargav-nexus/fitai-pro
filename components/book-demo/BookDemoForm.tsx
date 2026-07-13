@@ -34,7 +34,9 @@ const INITIAL_STATE: FormState = {
 }
 
 const inputStyle = { background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#fff' }
-const inputClass = 'w-full rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#3B82F6] transition-colors'
+// text-base (16px) on mobile so iOS Safari never auto-zooms on focus;
+// md:text-sm restores the original, slightly smaller desktop size.
+const inputClass = 'w-full rounded-xl px-4 py-3 text-base md:text-sm text-white placeholder:text-white/25 outline-none focus:border-[#3B82F6] transition-colors'
 const labelClass = 'block text-white/50 text-xs font-medium mb-1.5'
 
 export default function BookDemoForm() {
