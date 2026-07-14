@@ -432,7 +432,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="font-syne font-black text-2xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</div>
-            <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}>{L.ownerRole}</span>
+            <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}>{isOwner ? L.ownerRole : 'Trainer'}</span>
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden md:block text-white/50 text-sm">{gymName}</span>
