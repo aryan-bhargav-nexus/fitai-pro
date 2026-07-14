@@ -15,7 +15,6 @@ import RequestCheckin from '@/components/member/RequestCheckin'
 import WeeklyCheckin from '@/components/member/WeeklyCheckin'
 import type { Profile, InBodyReport, Plans } from '@/types'
 import type { VytalScoreBreakdown } from '@/lib/services/score'
-import type { BadgeRecord } from '@/lib/services/gamification'
 
 interface Props {
   profile: Profile | null
@@ -27,9 +26,6 @@ interface Props {
   attendanceCount?: number
   recentDates?: string[]
   score?: VytalScoreBreakdown | null
-  badges?: BadgeRecord[]
-  currentStreak?: number
-  longestStreak?: number
 }
 
 type Tab = 'home' | 'assessment' | 'workout' | 'nutrition' | 'progress'
@@ -104,7 +100,6 @@ function VytalScoreRing({ score }: { score: number }) {
 export default function MemberDashboardClient({
   profile, inbody, plans, history, userId, isFree = false,
   attendanceCount = 0, recentDates = [], score = null,
-  badges = [], currentStreak = 0, longestStreak = 0,
 }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('home')
   const [checkingIn, setCheckingIn] = useState(false)
@@ -240,17 +235,8 @@ export default function MemberDashboardClient({
                 </div>
               </div>
 
-              {/* Streak + Check-in */}
+              {/* Check-in */}
               <div className="flex flex-col gap-4">
-                <div className="rounded-2xl p-5 flex items-center gap-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-                  <div className="text-5xl">🔥</div>
-                  <div>
-                    <div className="font-mono font-black text-4xl text-white">{currentStreak}</div>
-                    <div className="text-white/40 text-sm">day streak</div>
-                    <div className="text-white/20 text-xs mt-0.5">Best: {longestStreak} days</div>
-                  </div>
-                </div>
-
                 <div className="rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-white/50 text-sm font-medium">This month</span>
@@ -292,24 +278,6 @@ export default function MemberDashboardClient({
                   )}
                 </button>
               </div>
-            </div>
-
-            {/* Badges */}
-            <div className="rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-              <h2 className="font-syne font-bold text-white mb-4">Badges</h2>
-              {badges.length === 0 ? (
-                <p className="text-white/30 text-sm">No badges yet — check in to earn your first!</p>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {badges.map(b => (
-                    <div key={b.badge_code} className="rounded-xl p-3 flex flex-col items-center gap-1.5 text-center" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
-                      <div className="text-3xl">{b.badges.icon_emoji}</div>
-                      <div className="text-white text-xs font-semibold leading-tight">{b.badges.name}</div>
-                      <div className="text-white/30 text-xs leading-tight">{b.badges.description}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
 
             {/* InBody quick stats */}

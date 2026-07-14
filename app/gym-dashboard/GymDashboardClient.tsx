@@ -44,16 +44,6 @@ interface PlanData {
   nutrition_plan: string
 }
 
-interface LeaderboardEntry {
-  memberId: string
-  name: string
-  vytalScore: number
-  streak: number
-  badgeCount: number
-  rank: number
-  isCurrentUser: boolean
-}
-
 interface AdaptationRequest {
   id: string
   adaptation_level: number
@@ -103,7 +93,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const isOwner = ownerProfile.role === 'gym_owner'
 
   // --- top-level dashboard tab ---
-  const [dashTab, setDashTab] = useState<'members' | 'intelligence' | 'leaderboard' | 'ai_queue'>('members')
+  const [dashTab, setDashTab] = useState<'members' | 'intelligence' | 'ai_queue'>('members')
 
   // --- member list state ---
   const [members, setMembers] = useState(initialMembers)
@@ -152,10 +142,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [planHistory, setPlanHistory] = useState<PlanVersionSummary[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
 
-  // --- leaderboard state ---
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
-  const [loadingLeaderboard, setLoadingLeaderboard] = useState(false)
-
   // --- AI queue state ---
   const [adaptationRequests, setAdaptationRequests] = useState<AdaptationRequest[]>([])
   const [loadingAIQueue, setLoadingAIQueue] = useState(false)
@@ -178,27 +164,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         .reduce((a, b) => a + b, 0) /
       Math.max(members.filter(m => m.inbody_reports?.[0]?.inbody_score != null).length, 1)
     ),
-  }
-
-  // Fetch leaderboard when tab opens
-  useEffect(() => {
-    if (dashTab !== 'leaderboard' || leaderboard.length > 0) return
-    fetchLeaderboard()
-  }, [dashTab]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const fetchLeaderboard = async () => {
-    setLoadingLeaderboard(true)
-    try {
-      const { data: { session } } = await supabase.auth.getSession()
-      const res = await fetch('/api/leaderboard', {
-        headers: { Authorization: `Bearer ${session?.access_token}` },
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error)
-      setLeaderboard(data.leaderboard || [])
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load leaderboard')
-    } finally { setLoadingLeaderboard(false) }
   }
 
   // Fetch AI queue when tab opens
@@ -423,8 +388,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
     window.location.href = '/auth/signout'
   }
 
-  const scoreColor = (s: number) => s >= 80 ? '#4ade80' : s >= 60 ? '#3B82F6' : '#f87171'
-
   return (
     <div className="min-h-screen" style={{ background: '#000' }}>
       {/* ── HEADER ── */}
@@ -470,7 +433,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           {([
             { id: 'members', label: `${L.members}`, icon: '👥' },
             { id: 'intelligence', label: 'Attention', icon: '🎯' },
-            { id: 'leaderboard', label: 'Leaderboard', icon: '🏆' },
             { id: 'ai_queue', label: 'Plan Review', icon: '🤖' },
           ] as const).map(tab => (
             <button
@@ -564,59 +526,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
 
         {/* ── INTELLIGENCE TAB ── */}
         {dashTab === 'intelligence' && <IntelligenceFeed />}
-
-        {/* ── LEADERBOARD TAB ── */}
-        {dashTab === 'leaderboard' && (
-          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-            <div className="p-4 md:p-6 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
-              <h2 className="font-syne font-bold text-white text-lg">Gym Leaderboard</h2>
-              <button onClick={fetchLeaderboard} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>↻ Refresh</button>
-            </div>
-            {loadingLeaderboard ? (
-              <div className="flex items-center justify-center py-16"><LoadingSpinner size={32} /></div>
-            ) : leaderboard.length === 0 ? (
-              <div className="py-16 text-center text-white/30">
-                <div className="text-4xl mb-3">🏆</div>
-                <p>No scores yet. Members need to check in first.</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
-                      {['Rank', 'Member', 'Vytal Score', 'Streak', 'Badges'].map((h, i) => (
-                        <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {leaderboard.map((entry, i) => (
-                      <tr key={entry.memberId} style={{ borderBottom: i < leaderboard.length - 1 ? '1px solid #1a1a1a' : 'none' }} className="hover:bg-white/[0.02] transition-colors">
-                        <td className="px-6 py-4">
-                          <span className="font-mono font-bold text-sm" style={{ color: entry.rank === 1 ? '#f59e0b' : entry.rank === 2 ? '#94a3b8' : entry.rank === 3 ? '#cd7c41' : 'rgba(255,255,255,0.3)' }}>
-                            {entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : `#${entry.rank}`}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className="text-white font-medium">{entry.name}</span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className="font-mono font-bold text-lg" style={{ color: scoreColor(entry.vytalScore) }}>{entry.vytalScore}</span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className="font-mono text-sm text-white/60">{entry.streak > 0 ? `🔥 ${entry.streak}d` : '—'}</span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className="font-mono text-sm text-white/60">{entry.badgeCount > 0 ? `🏅 ${entry.badgeCount}` : '—'}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* ── AI QUEUE TAB ── */}
         {dashTab === 'ai_queue' && (
