@@ -13,7 +13,7 @@ import GoalFeasibility from '@/components/landing/GoalFeasibility'
 import Comparison from '@/components/landing/Comparison'
 import FoundingPartner from '@/components/landing/FoundingPartner'
 import Footer from '@/components/landing/Footer'
-import { paymentsEnabledFor, isDemoAudience, whatsappDemoHref, type PlanAudience } from '@/lib/billing/plans'
+import { paymentsEnabledFor, isDemoAudience, type PlanAudience } from '@/lib/billing/plans'
 
 const BILLING_AUD: Record<string, PlanAudience> = {
   gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
@@ -44,7 +44,7 @@ export default function AudienceLanding({ audience }: { audience: Audience }) {
   const isBusiness = audience.key !== 'individuals'
 
   const scrollToStart = () => {
-    if (demo) { window.open(whatsappDemoHref(), '_blank', 'noopener'); return }
+    if (demo) { window.location.href = '/book-demo'; return }
     document.getElementById(paid ? 'pricing' : 'get-started')?.scrollIntoView({ behavior: 'smooth' })
   }
 

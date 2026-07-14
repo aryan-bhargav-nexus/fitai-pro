@@ -3,7 +3,7 @@
 import { motion, useInView } from 'framer-motion'
 import { useRef } from 'react'
 import type { Audience } from '@/lib/audiences'
-import { plansForAudience, paymentsEnabledFor, isDemoAudience, whatsappDemoHref, type PlanAudience } from '@/lib/billing/plans'
+import { plansForAudience, paymentsEnabledFor, isDemoAudience, type PlanAudience } from '@/lib/billing/plans'
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
 
@@ -120,9 +120,7 @@ export default function PricingTiers({ audience }: { audience: Audience }) {
                 </a>
               ) : demo ? (
                 <a
-                  href={whatsappDemoHref()}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="/book-demo"
                   className="w-full mt-6 py-3 rounded-xl font-semibold text-sm transition-all text-center"
                   style={
                     plan.highlight

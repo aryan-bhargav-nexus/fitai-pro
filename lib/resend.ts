@@ -130,6 +130,26 @@ export async function sendDemoRequestEmail(data: {
   return sent
 }
 
+// Sends a short confirmation to the prospect after a successful demo request.
+// Best-effort only — never blocks or reverses the lead being stored.
+export async function sendDemoConfirmationEmail(data: { name: string; email: string; gymName?: string }) {
+  const resend = getResend()
+  const firstName = data.name.trim().split(' ')[0] || data.name
+  const { data: sent, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: data.email,
+    subject: `We've got your demo request, ${firstName}`,
+    html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
+      <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
+      <h2 style="margin:16px 0 8px">Thanks, ${firstName} — we've got it.</h2>
+      <p style="color:#888;line-height:1.6">Your demo request${data.gymName ? ` for ${data.gymName}` : ''} has been received. Our team will reach out shortly to schedule a time.</p>
+      <p style="color:#888;line-height:1.6">In the meantime, feel free to reply to this email with any questions.</p>
+    </body></html>`,
+  })
+  if (error) throw new Error(`Failed to send demo-confirmation email: ${error.message}`)
+  return sent
+}
+
 export async function sendWelcomeEmail(
   to: string,
   name: string,

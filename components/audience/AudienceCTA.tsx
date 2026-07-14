@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
 import type { Audience } from '@/lib/audiences'
-import { paymentsEnabledFor, isDemoAudience, whatsappDemoHref, type PlanAudience } from '@/lib/billing/plans'
+import { paymentsEnabledFor, isDemoAudience, type PlanAudience } from '@/lib/billing/plans'
 
 const BILLING_AUD: Record<string, PlanAudience> = {
   gyms: 'gym', trainers: 'trainer', academies: 'academy', individuals: 'individual',
@@ -86,9 +86,7 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
                 Book a live demo and watch Vytal turn a single InBody scan into a full member plan in under a minute.
               </p>
               <a
-                href={whatsappDemoHref()}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/book-demo"
                 className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold text-black text-base"
                 style={{ background: `linear-gradient(135deg, ${accent}, #22D3EE)`, boxShadow: `0 0 40px ${accent}55` }}
               >
