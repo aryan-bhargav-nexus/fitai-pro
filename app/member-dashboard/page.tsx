@@ -17,6 +17,11 @@ export default async function MemberDashboardPage() {
     .eq('user_id', user.id)
     .single()
 
+  if (!profile) redirect('/login')
+  if (profile.role === 'super_admin') redirect('/admin')
+  if (profile.role === 'gym_owner' || profile.role === 'trainer') redirect('/gym-dashboard')
+  if (profile.role !== 'member') redirect('/login')
+
   const serviceClient = createServiceClient()
   const profileId = profile?.id
 

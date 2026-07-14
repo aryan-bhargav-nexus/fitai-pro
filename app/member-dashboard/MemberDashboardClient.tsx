@@ -170,7 +170,7 @@ export default function MemberDashboardClient({
             <div className="hidden md:flex flex-col items-end">
               <span className="text-white text-sm font-medium">{profile?.name}</span>
               <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.2)' }}>
-                {profile?.role === 'super_admin' ? 'Super Admin' : 'Member'}
+                {profile?.role === 'super_admin' ? 'Super Admin' : profile?.role === 'gym_owner' ? 'Gym Owner' : profile?.role === 'trainer' ? 'Trainer' : 'Member'}
               </span>
             </div>
             <a href="/profile" className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors" style={{ border: '1px solid #1a1a1a' }}>Profile</a>
@@ -259,24 +259,26 @@ export default function MemberDashboardClient({
                   <p className="text-white/20 text-xs mt-2">Last 30 days attendance</p>
                 </div>
 
-                <button
-                  onClick={handleManualCheckIn}
-                  disabled={checkingIn || checkedInToday}
-                  className="w-full py-4 rounded-2xl font-bold text-black text-base transition-all duration-200 flex items-center justify-center gap-2"
-                  style={{
-                    background: checkedInToday ? '#1a1a1a' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
-                    color: checkedInToday ? 'rgba(255,255,255,0.3)' : '#000',
-                    cursor: checkedInToday ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  {checkingIn ? (
-                    <><div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />Checking in...</>
-                  ) : checkedInToday ? (
-                    '✓ Checked in today'
-                  ) : (
-                    '📍 Check In Now'
-                  )}
-                </button>
+                {profile?.role === 'member' && (
+                  <button
+                    onClick={handleManualCheckIn}
+                    disabled={checkingIn || checkedInToday}
+                    className="w-full py-4 rounded-2xl font-bold text-black text-base transition-all duration-200 flex items-center justify-center gap-2"
+                    style={{
+                      background: checkedInToday ? '#1a1a1a' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                      color: checkedInToday ? 'rgba(255,255,255,0.3)' : '#000',
+                      cursor: checkedInToday ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {checkingIn ? (
+                      <><div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />Checking in...</>
+                    ) : checkedInToday ? (
+                      '✓ Checked in today'
+                    ) : (
+                      '📍 Check In Now'
+                    )}
+                  </button>
+                )}
               </div>
             </div>
 
