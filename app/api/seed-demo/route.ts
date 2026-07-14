@@ -7,8 +7,9 @@ import { rebuildMemberState } from '@/lib/services/memberState'
 import { rebuildMemberSignals } from '@/lib/services/signals'
 import { rebuildMemberMemories } from '@/lib/services/memberMemory'
 import { INTELLIGENCE_SCENARIOS, checkinRow, attendanceRow, daysAgoIso } from '@/lib/demo/intelligenceScenarios'
+import { ADVISOR_GYM_NAME, ADVISOR_OWNER, ADVISOR_TRAINERS, ADVISOR_MEMBERS } from '@/lib/demo/advisorDemoScenarios'
 
-export const maxDuration = 90
+export const maxDuration = 120
 
 // One-time demo seeder. Guarded by a secret key in the query string so it
 // can run without a logged-in session. Safe to re-run (idempotent).
@@ -170,6 +171,100 @@ async function seedIntelligenceScenarios(supabase: SB, gymId: string): Promise<s
   return seeded
 }
 
+// Strategic Advisor Demo — a second, fully isolated gym (own owner, 4
+// trainers, 30 members) under the `advisor-demo.*@vytal.app` convention.
+// Entirely additive: never touches the original 'Vytal Demo Gym' or its
+// accounts. Follows the identical idempotent/real-pipeline pattern as
+// seedIntelligenceScenarios above — no signal or feed row is ever written
+// directly, only authoritative source rows that the real rebuild functions
+// then evaluate.
+async function seedAdvisorDemo(supabase: SB) {
+  const owner = await ensureUser(supabase, `advisor-demo.${ADVISOR_OWNER.emailSlug}@vytal.app`, ADVISOR_OWNER.name, 'gym_owner')
+  const gymId = await ensureOrg(supabase, ADVISOR_GYM_NAME, owner.userId, `advisor-demo.${ADVISOR_OWNER.emailSlug}@vytal.app`, 'gym')
+  await supabase.from('profiles').update({ role: 'gym_owner', name: ADVISOR_OWNER.name, gym_id: gymId, audience: 'gym', onboarding_complete: true }).eq('id', owner.profileId)
+
+  const trainerEmails: string[] = []
+  for (const t of ADVISOR_TRAINERS) {
+    const email = `advisor-demo.${t.emailSlug}@vytal.app`
+    const trainer = await ensureUser(supabase, email, t.name, 'trainer')
+    await supabase.from('profiles').update({ role: 'trainer', name: t.name, gym_id: gymId, audience: 'gym', onboarding_complete: true }).eq('id', trainer.profileId)
+    trainerEmails.push(email)
+  }
+
+  // No member->trainer assignment column exists anywhere in the schema
+  // (profiles/trainer_signal_actions/etc. only carry gym_id) — trainers get
+  // gym-wide access via RLS role checks, not a per-member link. Distribution
+  // across trainers is therefore reported, not persisted (see final report).
+
+  const memberEmails: string[] = []
+  for (const m of ADVISOR_MEMBERS) {
+    const email = `advisor-demo.${m.emailSlug}@vytal.app`
+    const user = await ensureUser(supabase, email, m.name, 'member')
+    await supabase.from('profiles').update({
+      role: 'member', name: m.name, gym_id: gymId, audience: 'gym', age: m.age, gender: m.gender,
+      primary_goal: m.goal, training_experience: m.experience, days_available: 4,
+      dietary_preference: 'non_vegetarian', onboarding_complete: true,
+    }).eq('id', user.profileId)
+
+    if (m.priorInbody) {
+      const { count } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId).eq('created_at', daysAgoIso(m.priorInbody.daysAgo))
+      if (!count) {
+        await supabase.from('inbody_reports').insert({
+          member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+InBody',
+          weight_kg: m.priorInbody.weightKg, smm_kg: m.priorInbody.smmKg, body_fat_percentage: m.priorInbody.bodyFatPercentage,
+          bmi: 23.0, bmr_kcal: 1600, visceral_fat: 9, inbody_score: m.priorInbody.inbodyScore, created_at: daysAgoIso(m.priorInbody.daysAgo),
+        })
+      }
+    }
+    const { count: ibCount } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId).eq('created_at', daysAgoIso(m.inbodyDaysAgo))
+    if (!ibCount) {
+      await supabase.from('inbody_reports').insert({
+        member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+InBody',
+        weight_kg: 74, smm_kg: 32.8, body_fat_percentage: 17.5, bmi: 23.4, bmr_kcal: 1650, visceral_fat: 7, inbody_score: 76,
+        created_at: daysAgoIso(m.inbodyDaysAgo),
+      })
+    }
+
+    const { count: planCount } = await supabase.from('plans').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
+    if (!planCount) {
+      const generatedDaysAgo = m.category === 'new' ? Math.max(m.inbodyDaysAgo, 2) : 60
+      await supabase.from('plans').insert({
+        member_id: user.profileId, trainer_assessment: DEMO_ASSESSMENT, workout_plan: DEMO_WORKOUT, nutrition_plan: DEMO_NUTRITION,
+        generated_at: daysAgoIso(generatedDaysAgo), is_current: true,
+      })
+    }
+
+    if (m.checkins.length > 0) {
+      const { count: checkinCount } = await supabase.from('weekly_checkins').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
+      if (!checkinCount) {
+        await supabase.from('weekly_checkins').insert(m.checkins.map(c => checkinRow(user.profileId, gymId, c.daysAgo, c.raw)))
+      }
+    }
+    if (m.attendanceDaysAgo.length > 0) {
+      const { count: attCount } = await supabase.from('attendance_logs').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
+      if (!attCount) {
+        await supabase.from('attendance_logs').insert(m.attendanceDaysAgo.map(d => attendanceRow(user.profileId, gymId, d)))
+      }
+    }
+
+    await rebuildMemberState(supabase, user.profileId)
+    await rebuildMemberSignals(supabase, user.profileId)
+    await rebuildMemberMemories(supabase, user.profileId)
+
+    memberEmails.push(email)
+  }
+
+  return { gymId, ownerEmail: `advisor-demo.${ADVISOR_OWNER.emailSlug}@vytal.app`, trainerEmails, memberEmails }
+}
+
+async function resetAdvisorWorkflow(supabase: SB, gymId: string) {
+  const { data: gymSignalIds } = await supabase.from('member_signals').select('id').eq('gym_id', gymId)
+  const ids = (gymSignalIds ?? []).map((s: { id: string }) => s.id)
+  if (ids.length > 0) {
+    await supabase.from('trainer_signal_actions').delete().in('signal_id', ids)
+  }
+}
+
 export async function GET(req: NextRequest) {
   try {
     // Throttle to slow key brute-forcing: 10 attempts/IP/hour.
@@ -265,11 +360,27 @@ export async function GET(req: NextRequest) {
     }).eq('id', solo.profileId)
     await seedMemberData(supabase, solo.profileId)
 
+    // --- STRATEGIC ADVISOR DEMO (separate, isolated gym) ---
+    // Opt-in and fully additive — never touches 'Vytal Demo Gym' or any
+    // account created above. Safe to combine with resetWorkflow=1 in the
+    // same request; that param only ever scopes to the original demo gym's
+    // gymId, never this one.
+    let advisorSeed: { gymId: string; ownerEmail: string; trainerEmails: string[]; memberEmails: string[] } | null = null
+    if (new URL(req.url).searchParams.get('advisor') === '1') {
+      advisorSeed = await seedAdvisorDemo(supabase)
+    }
+    let advisorWorkflowReset = false
+    if (advisorSeed && new URL(req.url).searchParams.get('advisorReset') === '1') {
+      await resetAdvisorWorkflow(supabase, advisorSeed.gymId)
+      advisorWorkflowReset = true
+    }
+
     return NextResponse.json({
       success: true,
       password: DEMO_PASSWORD,
       intelligenceScenariosSeeded,
       workflowReset,
+      advisorDemo: advisorSeed ? { ...advisorSeed, workflowReset: advisorWorkflowReset } : null,
       accounts: [
         { audience: '—', role: 'super_admin', email: 'demo.admin@vytal.app' },
         { audience: 'gym', role: 'gym_owner', email: 'demo.owner@vytal.app' },
