@@ -21,7 +21,7 @@ export default function Footer() {
             Vytal
           </div>
           <div className="text-white/30 text-xs leading-relaxed max-w-[15rem]">
-            The AI-powered fitness platform. One scan. Your entire plan.
+            The intelligence platform for gyms. Know who needs attention, and why.
           </div>
         </div>
 
