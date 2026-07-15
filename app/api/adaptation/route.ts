@@ -6,6 +6,15 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
 )
 
+// Plan fields an AI adaptation is allowed to change. Anything else
+// (id, member_id, is_current, generated_at, ...) must never be reachable
+// through this workflow.
+const ALLOWED_PLAN_FIELDS = new Set(['trainer_assessment', 'workout_plan', 'nutrition_plan'])
+
+function disallowedPlanFields(changes: Record<string, unknown>): string[] {
+  return Object.keys(changes).filter(k => !ALLOWED_PLAN_FIELDS.has(k))
+}
+
 // GET — list pending adaptation requests for gym staff
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('Authorization')
@@ -100,10 +109,43 @@ export async function PATCH(req: NextRequest) {
     reviewed_at: new Date().toISOString(),
   }
 
-  // If approving, apply the proposed_changes to the plan
+  // If approving, apply the proposed_changes to the plan — but never trust
+  // the stored adaptation row alone. Independently re-fetch the plan and the
+  // member and confirm plan -> member -> gym all still agree with the
+  // request before writing anything.
   if (action === 'approve' && adaptRequest.plan_id && adaptRequest.proposed_changes) {
-    const changes = adaptRequest.proposed_changes as Record<string, unknown>
-    await supabase.from('plans').update(changes).eq('id', adaptRequest.plan_id)
+    const { data: planRow } = await supabase
+      .from('plans')
+      .select('id, member_id')
+      .eq('id', adaptRequest.plan_id)
+      .single()
+
+    const { data: memberRow } = await supabase
+      .from('profiles')
+      .select('id, gym_id')
+      .eq('id', adaptRequest.member_id)
+      .single()
+
+    if (!planRow || !memberRow) {
+      return NextResponse.json({ error: 'Adaptation target no longer exists' }, { status: 409 })
+    }
+    if (planRow.member_id !== adaptRequest.member_id) {
+      return NextResponse.json({ error: 'Plan no longer belongs to the adaptation member' }, { status: 409 })
+    }
+    if (memberRow.gym_id !== adaptRequest.gym_id) {
+      return NextResponse.json({ error: 'Member gym no longer matches the adaptation request' }, { status: 409 })
+    }
+
+    const rawChanges = adaptRequest.proposed_changes as Record<string, unknown>
+    const unknownKeys = disallowedPlanFields(rawChanges)
+    if (unknownKeys.length > 0) {
+      return NextResponse.json(
+        { error: `proposed_changes contains disallowed field(s): ${unknownKeys.join(', ')}` },
+        { status: 400 },
+      )
+    }
+
+    await supabase.from('plans').update(rawChanges).eq('id', adaptRequest.plan_id)
     updatePayload.applied_at = new Date().toISOString()
     updatePayload.status = 'applied'
   }
@@ -133,7 +175,9 @@ export async function POST(req: NextRequest) {
     .eq('user_id', user.id)
     .single()
 
-  if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
+  if (!profile || !['gym_owner', 'trainer'].includes(profile.role as string)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
 
   const body = await req.json()
   const { memberId, planId, adaptationLevel, proposalText, proposedChanges } = body as {
@@ -148,15 +192,51 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
 
+  if (proposedChanges) {
+    if (typeof proposedChanges !== 'object' || Array.isArray(proposedChanges)) {
+      return NextResponse.json({ error: 'proposedChanges must be an object' }, { status: 400 })
+    }
+    const unknownKeys = disallowedPlanFields(proposedChanges)
+    if (unknownKeys.length > 0) {
+      return NextResponse.json(
+        { error: `proposedChanges contains disallowed field(s): ${unknownKeys.join(', ')}` },
+        { status: 400 },
+      )
+    }
+  }
+
+  // Target member must exist and belong to the requester's own gym —
+  // never trust memberId's gym in isolation from the requester's identity.
   const { data: memberProfile } = await supabase
     .from('profiles')
-    .select('gym_id')
+    .select('id, gym_id')
     .eq('id', memberId)
     .single()
 
+  if (!memberProfile) {
+    return NextResponse.json({ error: 'Member not found' }, { status: 404 })
+  }
+  if (memberProfile.gym_id !== profile.gym_id) {
+    return NextResponse.json({ error: 'Member does not belong to your gym' }, { status: 403 })
+  }
+
+  // Target plan must exist and belong to that same member.
+  const { data: planRow } = await supabase
+    .from('plans')
+    .select('id, member_id')
+    .eq('id', planId)
+    .single()
+
+  if (!planRow) {
+    return NextResponse.json({ error: 'Plan not found' }, { status: 404 })
+  }
+  if (planRow.member_id !== memberId) {
+    return NextResponse.json({ error: 'Plan does not belong to the specified member' }, { status: 403 })
+  }
+
   const { error } = await supabase.from('ai_adaptation_requests').insert({
     member_id: memberId,
-    gym_id: memberProfile?.gym_id ?? null,
+    gym_id: profile.gym_id,
     plan_id: planId,
     adaptation_level: adaptationLevel,
     proposal_text: proposalText,
