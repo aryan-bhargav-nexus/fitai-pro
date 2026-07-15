@@ -79,6 +79,21 @@ export async function POST(req: NextRequest) {
     const { challengeId } = body as { challengeId: string }
     if (!challengeId) return NextResponse.json({ error: 'challengeId required' }, { status: 400 })
 
+    // Challenge must exist and belong to the requester's own gym — never
+    // trust challengeId in isolation from the requester's identity.
+    const { data: challenge } = await supabase
+      .from('gym_challenges')
+      .select('id, gym_id')
+      .eq('id', challengeId)
+      .single()
+
+    if (!challenge) {
+      return NextResponse.json({ error: 'Challenge not found' }, { status: 404 })
+    }
+    if (challenge.gym_id !== profile.gym_id) {
+      return NextResponse.json({ error: 'Challenge does not belong to your gym' }, { status: 403 })
+    }
+
     const { error } = await supabase.from('challenge_members').insert({
       challenge_id: challengeId,
       member_id: profile.id,

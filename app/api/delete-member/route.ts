@@ -60,9 +60,10 @@ export async function POST(req: NextRequest) {
     if (member.role === 'gym_owner' && !isSuperAdmin) {
       return NextResponse.json({ error: 'Only a super admin can remove a gym owner' }, { status: 403 })
     }
-    // A gym owner may only remove members of their own gym.
-    if (member.role === 'member' && requester.role === 'gym_owner' && member.gym_id !== requester.gym_id) {
-      return NextResponse.json({ error: 'You can only remove members of your own gym' }, { status: 403 })
+    // A gym owner may only remove trainers/members of their own gym — applies
+    // to every remaining target role (trainer, member), not just 'member'.
+    if (!isSuperAdmin && member.gym_id !== requester.gym_id) {
+      return NextResponse.json({ error: 'You can only remove accounts in your own gym' }, { status: 403 })
     }
 
     // Helper: wipe a single account's dependent data + profile + auth user.
