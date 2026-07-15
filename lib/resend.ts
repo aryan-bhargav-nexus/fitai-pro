@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import { escapeHtml } from '@/lib/html-escape'
 
 function getResend() {
   if (!process.env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set')
@@ -19,7 +20,7 @@ export async function sendErrorAlertEmail(
   const when = new Date().toISOString()
   const contextRows = context
     ? Object.entries(context)
-        .map(([k, v]) => `<tr><td style="color:#666;padding:2px 12px 2px 0">${k}</td><td style="color:#ccc;font-family:monospace">${String(v)}</td></tr>`)
+        .map(([k, v]) => `<tr><td style="color:#666;padding:2px 12px 2px 0">${escapeHtml(k)}</td><td style="color:#ccc;font-family:monospace">${escapeHtml(v)}</td></tr>`)
         .join('')
     : ''
   const { data, error } = await resend.emails.send({
@@ -41,9 +42,9 @@ export async function sendErrorAlertEmail(
   <div class="logo">Vytal</div>
   <div class="badge">Critical Error</div>
   <div class="card">
-    <p style="color:#888;margin:0 0 8px">Source: <strong style="color:#fff">${source}</strong></p>
+    <p style="color:#888;margin:0 0 8px">Source: <strong style="color:#fff">${escapeHtml(source)}</strong></p>
     <p style="color:#888;margin:0 0 12px">Time: ${when}</p>
-    <div class="msg">${message}</div>
+    <div class="msg">${escapeHtml(message)}</div>
     ${contextRows ? `<table style="margin-top:16px;font-size:13px">${contextRows}</table>` : ''}
   </div>
   <div class="footer">© 2026 Vytal · Automated system alert</div>
@@ -76,7 +77,7 @@ export async function sendFoundingPartnerEmail(data: {
     ['Phone', data.phone],
     ['Message', data.message],
   ] as [string, string | undefined][])
-    .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:#888;white-space:nowrap;vertical-align:top">${k}</td><td style="color:#fff">${(v && v.trim()) ? String(v) : '—'}</td></tr>`)
+    .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:#888;white-space:nowrap;vertical-align:top">${k}</td><td style="color:#fff">${(v && v.trim()) ? escapeHtml(v) : '—'}</td></tr>`)
     .join('')
   const { data: sent, error } = await resend.emails.send({
     from: FROM_EMAIL,
@@ -114,7 +115,7 @@ export async function sendDemoRequestEmail(data: {
     ['Current software', data.currentSoftware],
     ['Message', data.message],
   ] as [string, string | undefined][])
-    .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:#888;white-space:nowrap;vertical-align:top">${k}</td><td style="color:#fff">${(v && v.trim()) ? String(v) : '—'}</td></tr>`)
+    .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:#888;white-space:nowrap;vertical-align:top">${k}</td><td style="color:#fff">${(v && v.trim()) ? escapeHtml(v) : '—'}</td></tr>`)
     .join('')
   const { data: sent, error } = await resend.emails.send({
     from: FROM_EMAIL,
@@ -141,8 +142,8 @@ export async function sendDemoConfirmationEmail(data: { name: string; email: str
     subject: `We've got your demo request, ${firstName}`,
     html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
       <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
-      <h2 style="margin:16px 0 8px">Thanks, ${firstName} — we've got it.</h2>
-      <p style="color:#888;line-height:1.6">Your demo request${data.gymName ? ` for ${data.gymName}` : ''} has been received. Our team will reach out shortly to schedule a time.</p>
+      <h2 style="margin:16px 0 8px">Thanks, ${escapeHtml(firstName)} — we've got it.</h2>
+      <p style="color:#888;line-height:1.6">Your demo request${data.gymName ? ` for ${escapeHtml(data.gymName)}` : ''} has been received. Our team will reach out shortly to schedule a time.</p>
       <p style="color:#888;line-height:1.6">In the meantime, feel free to reply to this email with any questions.</p>
     </body></html>`,
   })
@@ -188,13 +189,13 @@ export async function sendWelcomeEmail(
   <div class="container">
     <div class="logo">Vytal</div>
     <div class="card">
-      <h1>Welcome, ${name}! 👋</h1>
-      <p>Your ${gymName} trainer has set up your Vytal account. You now have access to AI-powered personalised workout plans, nutrition guides, and your own 24/7 AI assistant.</p>
+      <h1>Welcome, ${escapeHtml(name)}! 👋</h1>
+      <p>Your ${escapeHtml(gymName)} trainer has set up your Vytal account. You now have access to AI-powered personalised workout plans, nutrition guides, and your own 24/7 AI assistant.</p>
 
       <p>Here are your login credentials:</p>
 
       <div class="cred-label">Email Address</div>
-      <div class="cred-value">${to}</div>
+      <div class="cred-value">${escapeHtml(to)}</div>
 
       <div class="cred-label">Temporary Password</div>
       <div class="cred-value">${tempPassword}</div>
@@ -227,7 +228,7 @@ export async function sendWelcomeEmail(
     </div>
 
     <div class="footer">
-      <p>© 2026 Vytal. This email was sent to ${to} because your gym created an account for you.</p>
+      <p>© 2026 Vytal. This email was sent to ${escapeHtml(to)} because your gym created an account for you.</p>
     </div>
   </div>
 </body>
@@ -270,20 +271,20 @@ export async function sendPlanReadyEmail(
   <div class="container">
     <div class="logo">Vytal</div>
     <div class="badge">New Member Plans Ready</div>
-    <h1>Plans generated for ${memberName}</h1>
+    <h1>Plans generated for ${escapeHtml(memberName)}</h1>
     <p>Vytal has successfully generated personalised plans for your new member. Review them below.</p>
 
     <h2>Trainer Assessment</h2>
-    <div class="section"><pre>${assessment}</pre></div>
+    <div class="section"><pre>${escapeHtml(assessment)}</pre></div>
 
     <h2>Workout Plan (Summary)</h2>
-    <div class="section"><pre>${workoutPlan.substring(0, 1000)}...</pre></div>
+    <div class="section"><pre>${escapeHtml(workoutPlan.substring(0, 1000))}...</pre></div>
 
     <h2>Nutrition Plan (Summary)</h2>
-    <div class="section"><pre>${nutritionPlan.substring(0, 1000)}...</pre></div>
+    <div class="section"><pre>${escapeHtml(nutritionPlan.substring(0, 1000))}...</pre></div>
 
     <div class="footer">
-      <p>© 2026 Vytal — ${gymName}</p>
+      <p>© 2026 Vytal — ${escapeHtml(gymName)}</p>
     </div>
   </div>
 </body>
