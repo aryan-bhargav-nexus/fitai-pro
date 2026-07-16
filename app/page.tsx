@@ -3,68 +3,61 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import GatewayNav from '@/components/gateway/GatewayNav'
 import GatewayBackdrop from '@/components/gateway/GatewayBackdrop'
-import GatewayChoiceCards from '@/components/gateway/GatewayChoiceCards'
+import GatewayPanel from '@/components/gateway/GatewayPanel'
+import Wordmark from '@/components/home-story/shared/Wordmark'
 
-// Homepage gateway — a brand-strategy page, not a marketing page. `/`
-// introduces Vytal as one intelligence platform before any gym- or
-// individual-specific language, then lets the visitor choose which
-// experience to enter (HomeStoryExperience at `/gyms`, unchanged; the
-// private-beta waitlist at `/individual`, unchanged). No scrolling, no
-// gym-specific copy here — that all lives one decision deeper, at /gyms.
-// Metadata for `/` comes from app/layout.tsx's defaults, same pattern the
-// old homepage used.
+// The homepage IS the choice — not a marketing page with two buttons at the
+// bottom. Logo, one sentence, then two full-height panels that ARE the
+// hero: Apple choosing a device, Netflix asking who's watching, Stripe
+// asking business or developer. Almost no scroll, almost no copy — the
+// gym experience (HomeStoryExperience, unchanged) and the individual
+// waitlist (unchanged) both live one click away, at /gyms and /individual.
 export default function GatewayPage() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <main className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 sm:px-6 py-28" style={{ background: '#050608' }}>
+    <main className="relative h-screen min-h-screen flex flex-col overflow-hidden" style={{ background: '#050608' }}>
       <GatewayBackdrop />
       <GatewayNav />
 
-      <div className="relative z-10 flex flex-col items-center text-center max-w-2xl mx-auto mb-14">
+      <div className="relative z-10 flex flex-col items-center text-center pt-10 sm:pt-12 pb-6 px-4 shrink-0">
         <motion.div
-          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="text-xs font-bold uppercase tracking-[0.2em] mb-5"
-          style={{ color: '#3B82F6' }}
         >
-          One Intelligence Platform
+          <Wordmark size="md" href={null} />
         </motion.div>
-
-        <motion.h1
-          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.05 }}
-          className="font-syne font-black text-4xl sm:text-5xl md:text-6xl text-white leading-[1.05] mb-6"
-        >
-          The Intelligence Layer for Fitness.
-        </motion.h1>
-
         <motion.p
-          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.14 }}
-          className="text-white/45 text-sm sm:text-base leading-relaxed max-w-lg"
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="mt-3 text-white/45 text-sm sm:text-base"
         >
-          Vytal transforms assessments, recovery, nutrition, attendance and progress into continuous
-          intelligence that helps people make better decisions.
+          One platform. Two journeys. Choose yours.
         </motion.p>
       </div>
 
-      <motion.div
-        id="choose"
-        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.22 }}
-        className="relative z-10 text-xs font-bold uppercase tracking-[0.2em] mb-6 scroll-mt-24"
-        style={{ color: 'rgba(255,255,255,0.35)' }}
-      >
-        Choose Your Experience
-      </motion.div>
-
-      <div className="relative z-10">
-        <GatewayChoiceCards />
+      <div className="relative z-10 flex-1 grid sm:grid-cols-2 min-h-0">
+        <GatewayPanel
+          href="/gyms"
+          title="For Gym Owners & Trainers"
+          line="Continuous intelligence for every member you coach."
+          cta="Explore Vytal for Gyms"
+          accent="#3B82F6"
+          accentSoft="rgba(59,130,246,0.16)"
+          delay={0.2}
+        />
+        <GatewayPanel
+          href="/individual"
+          title="For Individuals"
+          line="Intelligent personal fitness — currently in private beta."
+          cta="Explore Vytal Individual"
+          accent="#10B981"
+          accentSoft="rgba(16,185,129,0.16)"
+          seam
+          delay={0.28}
+        />
       </div>
     </main>
   )
