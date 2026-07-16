@@ -15,7 +15,7 @@ export default function DataContextMock() {
   const { member, bca, assessment, plan } = memberStory
 
   const rows = [
-    { label: 'Body Composition', value: `InBody ${bca.inbodyScore} · ${bca.bodyFatPercentage}% body fat` },
+    { label: 'Body Composition', value: `BCA ${bca.inbodyScore} · ${bca.bodyFatPercentage}% body fat` },
     { label: 'Assessment', value: assessment.primaryFocusAreas },
     { label: 'Workout', value: plan.workoutFocus },
     { label: 'Nutrition', value: `${plan.dailyCalories} kcal · ${plan.proteinG}g protein` },

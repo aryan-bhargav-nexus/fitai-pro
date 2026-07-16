@@ -149,7 +149,7 @@ export const memberStory: MemberStory = {
   // no new facts invented, only a representative single day and macro
   // breakdown, per Part 17/18's "do not show the entire plan."
   assessment: {
-    statusOverview: 'An intermediate base — InBody score 74, 33.2 kg skeletal muscle mass, 19.4% body fat. Priority is lean mass and structured progressive overload.',
+    statusOverview: 'An intermediate base — BCA score 74, 33.2 kg skeletal muscle mass, 19.4% body fat. Priority is lean mass and structured progressive overload.',
     primaryFocusAreas: 'Progressive hypertrophy across a 4-day push/pull/legs split, matched to his current training experience and recovery capacity.',
     goalFeasibility: 'Steady lean-mass gain over 12–16 weeks is realistic with consistent training and adequate protein intake.',
   },

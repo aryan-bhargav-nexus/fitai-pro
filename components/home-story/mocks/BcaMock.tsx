@@ -41,7 +41,7 @@ export default function BcaMock() {
       <StaggerGroup>
         <StaggerItem className="rounded-xl p-4 text-center" style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.2)' }}>
           <div className="font-mono font-black text-3xl" style={{ color: '#3B82F6' }}>{bca.inbodyScore}</div>
-          <div className="text-white/40 text-[11px] uppercase tracking-wider mt-1">InBody Score</div>
+          <div className="text-white/40 text-[11px] uppercase tracking-wider mt-1">BCA Score</div>
         </StaggerItem>
       </StaggerGroup>
     </div>

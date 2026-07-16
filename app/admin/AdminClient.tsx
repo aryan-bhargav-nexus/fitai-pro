@@ -582,7 +582,7 @@ export default function AdminClient({
               <div>
                 <h2 className="font-syne font-bold text-white">Abuse Watch</h2>
                 <p className="text-white/30 text-xs mt-1">
-                  Flags any member account with <strong style={{ color: '#f87171' }}>{flagThreshold}+</strong> plan generations or InBody scans — a sign one login is being reused for many people. {flaggedCount} flagged.
+                  Flags any member account with <strong style={{ color: '#f87171' }}>{flagThreshold}+</strong> plan generations or BCA scans — a sign one login is being reused for many people. {flaggedCount} flagged.
                 </p>
               </div>
               <button
@@ -597,7 +597,7 @@ export default function AdminClient({
               <table className="w-full">
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
-                    {['Member', 'Gym', 'Plan gens', 'InBody scans', 'Last generated', 'Status'].map((h, i) => (
+                    {['Member', 'Gym', 'Plan gens', 'BCA scans', 'Last generated', 'Status'].map((h, i) => (
                       <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
                     ))}
                   </tr>

@@ -34,7 +34,7 @@ export default function PrivacyPage() {
         <H>1. Data we collect</H>
         <ul className="list-disc pl-5 mb-3">
           <LI><strong className="text-white/80">Account data:</strong> name, email address, password (stored securely, in hashed form by our authentication provider).</LI>
-          <LI><strong className="text-white/80">Health &amp; fitness data:</strong> body-composition (InBody) metrics such as weight, body-fat %, muscle mass, BMI and BMR; age, gender, goals, training experience and activity.</LI>
+          <LI><strong className="text-white/80">Health &amp; fitness data:</strong> body-composition (BCA) metrics such as weight, body-fat %, muscle mass, BMI and BMR; age, gender, goals, training experience and activity.</LI>
           <LI><strong className="text-white/80">Sensitive inputs:</strong> allergies, dietary preferences and any self-reported medical considerations or injuries you choose to provide.</LI>
           <LI><strong className="text-white/80">Payment data:</strong> handled directly by our payment processor, Razorpay. We do not store your full card or bank details.</LI>
           <LI><strong className="text-white/80">Usage data:</strong> basic technical and interaction data needed to operate, secure and improve the Service.</LI>

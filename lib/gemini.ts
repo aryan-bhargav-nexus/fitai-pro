@@ -148,14 +148,14 @@ Structure it with these sections (use markdown headers):
 ## 3-Month Milestones
 ## Exercise Modifications
 
-Be specific to their InBody data and goals. Be encouraging but realistic. Write at least 400 words. This is an AI-generated assessment — do not present yourself as a human professional, and recommend consulting a qualified professional for medical concerns.`
+Be specific to their body composition data and goals. Be encouraging but realistic. Write at least 400 words. This is an AI-generated assessment — do not present yourself as a human professional, and recommend consulting a qualified professional for medical concerns.`
 
-  const feasibilityRule = `If target_goal and goal_timeframe are specified (not "none specified"), include a "## Goal Feasibility" section that honestly and specifically judges whether that goal is realistic and safe within that timeframe, given the InBody data (body fat %, skeletal muscle mass, BMI, BMR) and training experience. If it is unrealistic or risks injury, say so clearly, explain why using their actual numbers, and propose a realistic timeline or interim milestone instead. If it is realistic, confirm it and outline the weekly pace required.`
+  const feasibilityRule = `If target_goal and goal_timeframe are specified (not "none specified"), include a "## Goal Feasibility" section that honestly and specifically judges whether that goal is realistic and safe within that timeframe, given the body composition data (body fat %, skeletal muscle mass, BMI, BMR) and training experience. If it is unrealistic or risks injury, say so clearly, explain why using their actual numbers, and propose a realistic timeline or interim milestone instead. If it is realistic, confirm it and outline the weekly pace required.`
 
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
-InBody Report:
+BCA Report:
 ${JSON.stringify(inbody, null, 2)}
 
 ${feasibilityRule}`
@@ -219,7 +219,7 @@ Never exceed the member's days_available or available equipment.`
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
-InBody Data:
+BCA Data:
 ${JSON.stringify(inbody, null, 2)}
 
 Trainer Assessment Summary:
@@ -305,7 +305,7 @@ Always keep everything compliant with the dietary preference and allergens.`
   const userPrompt = `Member Profile:
 ${JSON.stringify(profile, null, 2)}
 
-InBody Data:
+BCA Data:
 ${JSON.stringify(inbody, null, 2)}
 
 ${dietRule}
@@ -340,7 +340,7 @@ export async function chatWithAI(
     safetySettings,
     generationConfig: baseConfig(0.7),
     systemInstruction: systemPrompt || `You are Vytal, a personal AI fitness assistant. You are not a human and hold no professional certifications — never claim to be a certified, licensed, or experienced trainer or nutritionist, and never state years of experience. For medical or injury concerns, recommend consulting a qualified professional.
-You have full access to this member's profile, InBody data, workout plan, and nutrition plan.
+You have full access to this member's profile, body composition data, workout plan, and nutrition plan.
 Be motivating, specific, and personalised. Reference their actual data when relevant.
 Keep responses concise and actionable. Format with markdown when helpful.
 

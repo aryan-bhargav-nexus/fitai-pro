@@ -25,13 +25,13 @@ Your personalised assessment is being prepared by your trainer. Please check bac
 Based on your goals, your trainer will tailor a programme specifically for you.
 
 ## Next Steps
-Your workout and nutrition plans are ready below. Your trainer will review your InBody data and update this assessment soon.`
+Your workout and nutrition plans are ready below. Your trainer will review your body composition data and update this assessment soon.`
 
 const FALLBACK_WORKOUT = JSON.stringify({
   plan_name: 'Your Personalised Plan',
   overview: 'Your full workout plan is being generated. Please refresh your dashboard in a few minutes.',
   days: [],
-  weekly_notes: 'Your trainer will review and personalise this plan based on your InBody results.',
+  weekly_notes: 'Your trainer will review and personalise this plan based on your BCA results.',
   progression: 'Progressive overload will be applied week by week.',
 })
 
@@ -46,7 +46,7 @@ const FALLBACK_NUTRITION = JSON.stringify({
   foods_to_avoid: [],
   hydration: 'Aim for 2–3 litres of water per day.',
   supplements: [],
-  notes: 'Your trainer will review your InBody data and finalise your nutrition targets.',
+  notes: 'Your trainer will review your body composition data and finalise your nutrition targets.',
 })
 
 export async function POST(req: NextRequest) {

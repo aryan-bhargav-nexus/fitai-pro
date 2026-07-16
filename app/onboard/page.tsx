@@ -50,7 +50,7 @@ const allergenList = [
 ]
 
 const STATUS_MESSAGES = [
-  'Reading your InBody report...',
+  'Reading your body composition report...',
   'Analysing your body composition...',
   'Building your trainer assessment...',
   'Generating your workout plan...',
@@ -519,7 +519,7 @@ export default function OnboardPage() {
                       onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
                     />
                   </div>
-                  <p className="text-white/30 text-xs mt-2">Your AI coach will tell you if this is realistic given your InBody data.</p>
+                  <p className="text-white/30 text-xs mt-2">Your AI coach will tell you if this is realistic given your Body Composition Analysis (BCA) data.</p>
                 </div>
 
                 <div className="mb-10">
@@ -776,8 +776,8 @@ export default function OnboardPage() {
               >
                 <div className="mb-10">
                   <div className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>Step 3 of 3</div>
-                  <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Upload your InBody</h1>
-                  <p className="text-white/40">Take a photo of your InBody printout report. Our AI will read every metric.</p>
+                  <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Upload your Body Composition Report</h1>
+                  <p className="text-white/40">Take a photo of your body composition report (e.g. an InBody printout). Our AI will read every metric.</p>
                 </div>
 
                 <div className="mb-8">
@@ -801,7 +801,7 @@ export default function OnboardPage() {
 
                     {imagePreview ? (
                       <div className="relative">
-                        <img src={imagePreview} alt="InBody report" className="w-full max-h-64 object-contain p-4" />
+                        <img src={imagePreview} alt="Body composition report" className="w-full max-h-64 object-contain p-4" />
                         <div className="absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-semibold text-black" style={{ background: '#3B82F6' }}>
                           ✓ Ready
                         </div>
@@ -810,7 +810,7 @@ export default function OnboardPage() {
                       <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
                         <div className="text-5xl mb-4">📸</div>
                         <p className="text-white/70 font-semibold mb-2">Drag & drop or click to upload</p>
-                        <p className="text-white/30 text-sm">JPG, PNG, HEIC — any InBody printout photo</p>
+                        <p className="text-white/30 text-sm">JPG, PNG, HEIC — any body composition report photo (e.g. InBody)</p>
                         <div
                           className="mt-6 px-6 py-2.5 rounded-full text-sm font-semibold"
                           style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', color: '#3B82F6' }}

@@ -2,33 +2,32 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 
-// Ambient, heavily blurred glimpses of the real product surfaces — trainer
-// dashboard, member dashboard, recovery cards, workout plans, nutrition,
-// InBody, progress graphs, signals. Built from abstract bar/row/ring/dot
-// shapes with no real text or data (so nothing is ever "readable," blur or
-// not) — purely to create curiosity in the background while the foreground
-// (headline + choice cards) stays the only legible thing on the page.
-const GLIMPSES: { top: string; left: string; size: number; color: string; kind: 'rows' | 'bars' | 'rings' | 'grid' | 'pulse'; duration: number; delay: number }[] = [
-  { top: '6%', left: '4%', size: 260, color: '#3B82F6', kind: 'rows', duration: 9, delay: 0 },
-  { top: '55%', left: '2%', size: 230, color: '#3B82F6', kind: 'bars', duration: 11, delay: 0.6 },
-  { top: '10%', left: '76%', size: 240, color: '#10B981', kind: 'bars', duration: 10, delay: 0.3 },
-  { top: '64%', left: '74%', size: 220, color: '#10B981', kind: 'rings', duration: 12, delay: 0.9 },
-  { top: '34%', left: '86%', size: 190, color: '#3B82F6', kind: 'grid', duration: 8, delay: 1.2 },
-  { top: '78%', left: '40%', size: 200, color: '#10B981', kind: 'rows', duration: 13, delay: 0.4 },
-  { top: '2%', left: '42%', size: 180, color: '#3B82F6', kind: 'grid', duration: 10, delay: 0.8 },
-  { top: '42%', left: '18%', size: 170, color: '#10B981', kind: 'pulse', duration: 9.5, delay: 1.5 },
+// Ambient, near-imperceptible glimpses of a "fitness intelligence"
+// atmosphere — body composition trends, recovery graphs, progress curves,
+// nutrition rings, readiness/AI-insight signals, weekly check-in grids,
+// muscle/volume bars. No stock photography, no people, no equipment, no
+// real text or numbers anywhere (so nothing is ever "readable," blur or
+// not) — every shape is drawn from plain divs/SVG so the page still
+// subconsciously reads as "this is about fitness" without anything being
+// inspectable. Two depth bands (far/near) get independently tuned
+// blur + opacity rather than one flat blur, for actual layered depth.
+const FAR: { top: string; left: string; size: number; color: string; kind: Kind; duration: number; delay: number }[] = [
+  { top: '4%', left: '2%', size: 300, color: '#3B82F6', kind: 'trend', duration: 14, delay: 0 },
+  { top: '58%', left: '0%', size: 260, color: '#10B981', kind: 'rows', duration: 16, delay: 0.8 },
+  { top: '30%', left: '90%', size: 240, color: '#3B82F6', kind: 'grid', duration: 15, delay: 1.4 },
+  { top: '80%', left: '46%', size: 220, color: '#10B981', kind: 'bars', duration: 13, delay: 0.5 },
 ]
 
-function GlimpseShape({ kind, color }: { kind: (typeof GLIMPSES)[number]['kind']; color: string }) {
-  if (kind === 'pulse') {
-    return (
-      <div className="grid grid-cols-4 gap-3 p-6 w-full h-full items-center">
-        {[0.9, 0.4, 0.7, 0.55, 0.3, 0.85, 0.5, 0.65].map((s, i) => (
-          <div key={i} className="rounded-full aspect-square" style={{ background: color, opacity: s }} />
-        ))}
-      </div>
-    )
-  }
+const NEAR: { top: string; left: string; size: number; color: string; kind: Kind; duration: number; delay: number }[] = [
+  { top: '12%', left: '78%', size: 210, color: '#10B981', kind: 'rings', duration: 10, delay: 0.3 },
+  { top: '64%', left: '76%', size: 190, color: '#3B82F6', kind: 'trend', duration: 11, delay: 0.9 },
+  { top: '38%', left: '16%', size: 170, color: '#10B981', kind: 'pulse', duration: 9.5, delay: 1.5 },
+  { top: '2%', left: '40%', size: 180, color: '#3B82F6', kind: 'bars', duration: 10.5, delay: 0.6 },
+]
+
+type Kind = 'rows' | 'bars' | 'rings' | 'grid' | 'pulse' | 'trend'
+
+function GlimpseShape({ kind, color }: { kind: Kind; color: string }) {
   if (kind === 'rows') {
     return (
       <div className="flex flex-col gap-3 p-6 w-full h-full justify-center">
@@ -56,33 +55,74 @@ function GlimpseShape({ kind, color }: { kind: (typeof GLIMPSES)[number]['kind']
       </div>
     )
   }
+  if (kind === 'grid') {
+    return (
+      <div className="grid grid-cols-3 gap-2.5 p-6 w-full h-full">
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div key={i} className="rounded-lg" style={{ background: color, opacity: (i % 4 === 0) ? 1 : 0.5 }} />
+        ))}
+      </div>
+    )
+  }
+  if (kind === 'pulse') {
+    return (
+      <div className="grid grid-cols-4 gap-3 p-6 w-full h-full items-center">
+        {[0.9, 0.4, 0.7, 0.55, 0.3, 0.85, 0.5, 0.65].map((s, i) => (
+          <div key={i} className="rounded-full aspect-square" style={{ background: color, opacity: s }} />
+        ))}
+      </div>
+    )
+  }
+  // 'trend' — a soft rising curve, standing in for progress/recovery graphs
   return (
-    <div className="grid grid-cols-3 gap-2.5 p-6 w-full h-full">
-      {Array.from({ length: 9 }).map((_, i) => (
-        <div key={i} className="rounded-lg" style={{ background: color, opacity: (i % 4 === 0) ? 1 : 0.5 }} />
+    <svg viewBox="0 0 200 100" className="w-full h-full p-6" fill="none">
+      <path
+        d="M4 82 C 40 70, 55 50, 80 55 S 120 30, 145 34 S 175 12, 196 8"
+        stroke={color}
+        strokeWidth="6"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </svg>
+  )
+}
+
+function GlimpseLayer({
+  items, blur, opacity, floatRange,
+}: {
+  items: typeof FAR
+  blur: number
+  opacity: number
+  floatRange: number
+}) {
+  const reduceMotion = useReducedMotion()
+  return (
+    <>
+      {items.map((g, i) => (
+        <motion.div
+          key={i}
+          className="absolute rounded-3xl"
+          style={{
+            top: g.top, left: g.left, width: g.size, height: g.size * 0.72,
+            background: 'rgba(255,255,255,0.02)', filter: `blur(${blur}px)`, opacity,
+          }}
+          animate={reduceMotion ? undefined : { y: [0, -floatRange, 0] }}
+          transition={{ duration: g.duration, delay: g.delay, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <GlimpseShape kind={g.kind} color={g.color} />
+        </motion.div>
       ))}
-    </div>
+    </>
   )
 }
 
 export default function GatewayBackdrop() {
-  const reduceMotion = useReducedMotion()
-
   return (
     <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none select-none">
-      <div className="absolute inset-0" style={{ filter: 'blur(56px)', opacity: 0.16 }}>
-        {GLIMPSES.map((g, i) => (
-          <motion.div
-            key={i}
-            className="absolute rounded-3xl"
-            style={{ top: g.top, left: g.left, width: g.size, height: g.size * 0.72, background: 'rgba(255,255,255,0.02)' }}
-            animate={reduceMotion ? undefined : { y: [0, -18, 0] }}
-            transition={{ duration: g.duration, delay: g.delay, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <GlimpseShape kind={g.kind} color={g.color} />
-          </motion.div>
-        ))}
-      </div>
+      {/* Far layer — heaviest blur, lowest opacity, largest shapes: reads as pure atmosphere */}
+      <GlimpseLayer items={FAR} blur={82} opacity={0.07} floatRange={14} />
+      {/* Near layer — slightly less blur/more opacity so depth is perceptible, still fully unreadable */}
+      <GlimpseLayer items={NEAR} blur={54} opacity={0.13} floatRange={18} />
 
       {/* Darkening vignette so the blurred glimpses never compete with the foreground */}
       <div

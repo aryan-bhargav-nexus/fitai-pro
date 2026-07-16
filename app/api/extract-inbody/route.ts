@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (error) {
-      return NextResponse.json({ error: 'Failed to save InBody data: ' + error.message }, { status: 500 })
+      return NextResponse.json({ error: 'Failed to save body composition data: ' + error.message }, { status: 500 })
     }
 
     // Non-fatal: "processed" means the pipeline ran and a report row exists —

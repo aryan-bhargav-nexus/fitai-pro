@@ -31,12 +31,12 @@ insert into public.badges (code, name, description, icon_emoji, category) values
   ('streak_3',        'On a Roll',         'Checked in 3 days in a row',                  '🔥', 'streak'),
   ('streak_7',        'Week Warrior',      'Checked in 7 days in a row',                  '⚡', 'streak'),
   ('streak_30',       'Iron Habit',        'Checked in 30 days in a row',                 '🏆', 'streak'),
-  ('first_scan',      'Body Scanner',      'Completed your first InBody scan',            '📊', 'milestone'),
+  ('first_scan',      'Body Scanner',      'Completed your first body composition scan',  '📊', 'milestone'),
   ('plan_received',   'Game Plan',         'Received your personalised AI training plan', '📋', 'milestone'),
   ('checkins_10',     'Regular',           'Checked in 10 times total',                   '✅', 'attendance'),
   ('checkins_50',     'Veteran',           'Checked in 50 times total',                   '🎖️', 'attendance'),
   ('checkins_100',    'Century',           'Checked in 100 times total',                  '💯', 'attendance'),
-  ('inbody_improved', 'Progress Unlocked', 'Improved your InBody score since last scan',  '📈', 'progress')
+  ('inbody_improved', 'Progress Unlocked', 'Improved your BCA score since last scan',     '📈', 'progress')
 on conflict (code) do nothing;
 
 -- ============================================================

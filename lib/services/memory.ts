@@ -46,11 +46,11 @@ MEMBER PROFILE:
 - Injuries: ${profile?.injury_history || 'None'} | Medical: ${profile?.medical_considerations || 'None'}
 - Sport: ${profile?.sport || 'N/A'} | Target: ${profile?.target_goal || 'N/A'}
 
-INBODY DATA:
+BODY COMPOSITION DATA:
 - Weight: ${inbody?.weight_kg || '?'} kg | Body Fat: ${inbody?.body_fat_percentage || '?'}%
 - Muscle Mass: ${inbody?.smm_kg || '?'} kg | BMI: ${inbody?.bmi || '?'}
 - BMR: ${inbody?.bmr_kcal || '?'} kcal | Visceral Fat: ${inbody?.visceral_fat || '?'}
-- InBody Score: ${inbody?.inbody_score || '?'} | Scan date: ${inbody?.created_at ? new Date(inbody.created_at).toLocaleDateString('en-GB') : '?'}
+- BCA Score: ${inbody?.inbody_score || '?'} | Scan date: ${inbody?.created_at ? new Date(inbody.created_at).toLocaleDateString('en-GB') : '?'}
 
 ATTENDANCE (last 30 days):
 - Check-ins: ${attendanceStats.totalCheckins} | Recent dates: ${attendanceStats.checkinDates.slice(0, 7).join(', ') || 'none'}

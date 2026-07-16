@@ -418,7 +418,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
             { label: `Total ${L.members}`, value: stats.total, icon: '👥' },
             { label: 'Plans Generated', value: stats.plansGenerated, icon: '📋' },
             { label: 'This Month', value: stats.thisMonth, icon: '📅' },
-            { label: 'Avg InBody Score', value: stats.avgScore || '—', icon: '🏆' },
+            { label: 'Avg BCA Score', value: stats.avgScore || '—', icon: '🏆' },
           ].map((s, i) => (
             <div key={i} className="rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
               <div className="text-xl mb-2">{s.icon}</div>
@@ -472,7 +472,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
               <table className="w-full">
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
-                    {['Name', 'Goal', 'Experience', 'Joined', 'InBody Score', ''].map((h, i) => (
+                    {['Name', 'Goal', 'Experience', 'Joined', 'BCA Score', ''].map((h, i) => (
                       <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
                     ))}
                   </tr>
@@ -710,7 +710,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   {[
                     { label: 'Goal', value: selectedMember.primary_goal ? goalLabels[selectedMember.primary_goal] : '—' },
                     { label: 'Experience', value: selectedMember.training_experience ? expLabels[selectedMember.training_experience] : '—' },
-                    { label: 'InBody Score', value: selectedMember.inbody_reports?.[0]?.inbody_score?.toString() || '—' },
+                    { label: 'BCA Score', value: selectedMember.inbody_reports?.[0]?.inbody_score?.toString() || '—' },
                     { label: 'Body Fat', value: selectedMember.inbody_reports?.[0]?.body_fat_percentage ? `${selectedMember.inbody_reports[0].body_fat_percentage}%` : '—' },
                   ].map((item, i) => (
                     <div key={i} className="rounded-xl p-3" style={{ background: '#111', border: '1px solid #1a1a1a' }}>

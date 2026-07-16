@@ -19,7 +19,7 @@ const SEED_KEY = process.env.SEED_KEY
 const DEMO_PASSWORD = process.env.DEMO_SEED_PASSWORD
 
 const DEMO_ASSESSMENT = `## Fitness Status Overview
-An intermediate base — InBody score 79, 34.5 kg skeletal muscle mass, 18.2% body fat. Composition is healthy; priority is lean mass and sport-specific power.
+An intermediate base — BCA score 79, 34.5 kg skeletal muscle mass, 18.2% body fat. Composition is healthy; priority is lean mass and sport-specific power.
 
 ## Key Red Flags & Concerns
 No major red flags. Visceral fat (8) is healthy. Peanut allergy noted — nutrition avoids all peanut sources.
@@ -95,7 +95,7 @@ async function ensureOrg(supabase: SB, name: string, ownerUserId: string, ownerE
 async function seedMemberData(supabase: SB, profileId: string) {
   const { count: ib } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', profileId)
   if (!ib) {
-    await supabase.from('inbody_reports').insert({ member_id: profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+InBody', weight_kg: 78, smm_kg: 34.5, body_fat_percentage: 18.2, bmi: 24.1, bmr_kcal: 1720, visceral_fat: 8, inbody_score: 79 })
+    await supabase.from('inbody_reports').insert({ member_id: profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA', weight_kg: 78, smm_kg: 34.5, body_fat_percentage: 18.2, bmi: 24.1, bmr_kcal: 1720, visceral_fat: 8, inbody_score: 79 })
   }
   const { count: pl } = await supabase.from('plans').select('*', { count: 'exact', head: true }).eq('member_id', profileId)
   if (!pl) {
@@ -122,7 +122,7 @@ async function seedIntelligenceScenarios(supabase: SB, gymId: string): Promise<s
     const { count: ibCount } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
     if (!ibCount) {
       await supabase.from('inbody_reports').insert({
-        member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+InBody',
+        member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
         weight_kg: 74, smm_kg: 32.8, body_fat_percentage: 17.5, bmi: 23.4, bmr_kcal: 1650, visceral_fat: 7, inbody_score: 76,
         created_at: daysAgoIso(scenario.inbodyDaysAgo),
       })
@@ -210,7 +210,7 @@ async function seedAdvisorDemo(supabase: SB) {
       const { count } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId).eq('created_at', daysAgoIso(m.priorInbody.daysAgo))
       if (!count) {
         await supabase.from('inbody_reports').insert({
-          member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+InBody',
+          member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
           weight_kg: m.priorInbody.weightKg, smm_kg: m.priorInbody.smmKg, body_fat_percentage: m.priorInbody.bodyFatPercentage,
           bmi: 23.0, bmr_kcal: 1600, visceral_fat: 9, inbody_score: m.priorInbody.inbodyScore, created_at: daysAgoIso(m.priorInbody.daysAgo),
         })
@@ -219,7 +219,7 @@ async function seedAdvisorDemo(supabase: SB) {
     const { count: ibCount } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId).eq('created_at', daysAgoIso(m.inbodyDaysAgo))
     if (!ibCount) {
       await supabase.from('inbody_reports').insert({
-        member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+InBody',
+        member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
         weight_kg: 74, smm_kg: 32.8, body_fat_percentage: 17.5, bmi: 23.4, bmr_kcal: 1650, visceral_fat: 7, inbody_score: 76,
         created_at: daysAgoIso(m.inbodyDaysAgo),
       })

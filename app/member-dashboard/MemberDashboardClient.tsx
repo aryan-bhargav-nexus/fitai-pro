@@ -187,7 +187,7 @@ export default function MemberDashboardClient({
           </div>
           {plans && (
             <a href={isFree ? '/upgrade' : '/onboard?rescan=1'} className="shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold text-black whitespace-nowrap" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
-              {isFree ? 'Subscribe to re-scan' : '+ New InBody report'}
+              {isFree ? 'Subscribe to re-scan' : '+ New BCA Report'}
             </a>
           )}
         </motion.div>
@@ -291,7 +291,7 @@ export default function MemberDashboardClient({
                 <MetricCard label="Body Fat" value={inbody.body_fat_percentage ? `${inbody.body_fat_percentage}%` : '—'} sub="Percentage" icon="💧" />
                 <MetricCard label="Muscle Mass" value={inbody.smm_kg ? `${inbody.smm_kg} kg` : '—'} sub="Skeletal muscle" icon="💪" />
                 <MetricCard label="BMR" value={inbody.bmr_kcal ? `${inbody.bmr_kcal}` : '—'} sub="kcal / day" icon="🔥" />
-                <MetricCard label="InBody Score" value={inbody.inbody_score ? `${inbody.inbody_score}` : '—'} sub={inbody.inbody_score ? (inbody.inbody_score >= 80 ? '✦ Excellent' : inbody.inbody_score >= 60 ? 'Above average' : 'Keep going') : ''} icon="🏆" />
+                <MetricCard label="BCA Score" value={inbody.inbody_score ? `${inbody.inbody_score}` : '—'} sub={inbody.inbody_score ? (inbody.inbody_score >= 80 ? '✦ Excellent' : inbody.inbody_score >= 60 ? 'Above average' : 'Keep going') : ''} icon="🏆" />
               </div>
             )}
           </motion.div>

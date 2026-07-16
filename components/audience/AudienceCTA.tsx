@@ -83,7 +83,7 @@ export default function AudienceCTA({ audience }: { audience: Audience }) {
             <>
               <h2 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">See it on your gym floor</h2>
               <p className="text-white/50 mb-8 max-w-lg mx-auto">
-                Book a live demo and watch Vytal turn a single InBody scan into a full member plan in under a minute.
+                Book a live demo and watch Vytal turn a single body composition scan into a full member plan in under a minute.
               </p>
               <a
                 href="/book-demo"

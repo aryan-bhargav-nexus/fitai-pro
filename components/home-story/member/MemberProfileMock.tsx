@@ -34,7 +34,7 @@ export default function MemberProfileMock() {
   const bcaFields = [
     { label: 'Body Fat', value: `${bca.bodyFatPercentage}%` },
     { label: 'Skeletal Muscle', value: `${bca.skeletalMuscleKg} kg` },
-    { label: 'InBody Score', value: `${bca.inbodyScore}` },
+    { label: 'BCA Score', value: `${bca.inbodyScore}` },
   ]
 
   return (

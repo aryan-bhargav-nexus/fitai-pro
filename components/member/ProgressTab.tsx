@@ -18,7 +18,7 @@ const METRICS: MetricDef[] = [
   { key: 'body_fat_percentage', label: 'Body Fat', unit: '%', color: '#22D3EE', goodDirection: 'down' },
   { key: 'smm_kg', label: 'Muscle Mass', unit: ' kg', color: '#3B82F6', goodDirection: 'up' },
   { key: 'weight_kg', label: 'Weight', unit: ' kg', color: '#9b8038', goodDirection: 'down' },
-  { key: 'inbody_score', label: 'InBody Score', unit: '', color: '#22D3EE', goodDirection: 'up' },
+  { key: 'inbody_score', label: 'BCA Score', unit: '', color: '#22D3EE', goodDirection: 'up' },
 ]
 
 function TrendCard({ history, def }: { history: InBodyReport[]; def: MetricDef }) {
@@ -79,7 +79,7 @@ export default function ProgressTab({ history }: { history: InBodyReport[] }) {
       <div className="rounded-2xl p-10 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
         <div className="text-4xl mb-4">📈</div>
         <h2 className="font-syne font-bold text-xl text-white mb-2">No data yet</h2>
-        <p className="text-white/40">Upload an InBody report to start tracking your progress.</p>
+        <p className="text-white/40">Upload a Body Composition Analysis (BCA) report to start tracking your progress.</p>
       </div>
     )
   }
@@ -90,7 +90,7 @@ export default function ProgressTab({ history }: { history: InBodyReport[] }) {
     <div className="space-y-6">
       {history.length < 2 && (
         <div className="rounded-xl px-4 py-3 text-sm text-white/50" style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.15)' }}>
-          Add another InBody report after your next scan to see your trend over time.
+          Add another BCA report after your next scan to see your trend over time.
         </div>
       )}
 
