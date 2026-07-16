@@ -6,9 +6,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-// Website Phase 10 — this route is now redirected to `/` at the config
+// Website Phase 10 — this route is now redirected to `/gyms` at the config
 // level (next.config.mjs's redirects(), source: '/home-preview',
-// destination: '/'), so this file is normally unreachable in production —
+// destination: '/gyms'), so this file is normally unreachable in production —
 // the redirect is evaluated before any page ever renders. It is
 // deliberately kept in place, rendering the exact same
 // <HomeStoryExperience /> the production homepage now renders, rather than

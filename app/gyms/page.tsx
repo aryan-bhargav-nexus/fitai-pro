@@ -1,18 +1,33 @@
 import type { Metadata } from 'next'
-import AudienceLanding from '@/components/audience/AudienceLanding'
-import { audiences } from '@/lib/audiences'
+import HomeStoryExperience from '@/components/home-story/HomeStoryExperience'
 
+// Homepage gateway restructure: the full B2B marketing site (previously
+// rendered at `/`, unchanged section-for-section) now lives here. The old
+// `/gyms` (AudienceLanding gyms page) was relocated to `/gyms-legacy` first
+// so nothing was lost. Metadata below is what `/` used to inherit
+// implicitly from app/layout.tsx's defaults before those defaults were
+// repointed to describe the new gateway homepage instead.
 export const metadata: Metadata = {
-  title: 'AI Personalization for Gyms',
-  description: 'Give every member a personalised workout plan, nutrition guidance and fitness assessment from a body composition report — without adding trainer workload. Book a live demo of Vytal.',
+  title: 'Vytal — Member Intelligence for Gyms',
+  description:
+    'Vytal helps gyms understand which members need attention, why, and what trainers should do next — while giving every member a personalised workout, nutrition and AI assistant experience.',
   alternates: { canonical: '/gyms' },
   openGraph: {
-    title: 'Vytal for Gyms — personalize every member',
-    description: 'Turn body composition data into personalised member plans at scale. Book a live demo.',
+    type: 'website',
     url: 'https://getvytal.in/gyms',
+    siteName: 'Vytal',
+    title: 'Vytal — Member Intelligence for Gyms',
+    description:
+      'Vytal helps gyms understand which members need attention, why, and what trainers should do next — while giving every member a personalised workout, nutrition and AI assistant experience.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Vytal — Member Intelligence for Gyms',
+    description:
+      'Vytal helps gyms understand which members need attention, why, and what trainers should do next — while giving every member a personalised workout, nutrition and AI assistant experience.',
   },
 }
 
 export default function GymsPage() {
-  return <AudienceLanding audience={audiences.gyms} />
+  return <HomeStoryExperience />
 }

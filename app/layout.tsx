@@ -24,17 +24,19 @@ const dmMono = DM_Mono({
 });
 
 const SITE_URL = "https://getvytal.in";
-// Website Phase 1 repositioning: "AI-Powered Fitness Platform" undersold
-// what's actually deployed (deterministic pattern detection + Trainer
-// Intelligence, not just plan generation) — see the Phase 1 report's
-// "Metadata Changes" for the full before/after.
+// Homepage gateway restructure: `/` no longer renders the B2B marketing
+// site directly (that moved to `/gyms`, unchanged) — it now renders a
+// premium two-path chooser gateway (gyms vs. individuals). These defaults,
+// inherited by any route without its own metadata override, were updated
+// to describe that gateway rather than gym-specific B2B copy; `/gyms` now
+// carries its own explicit override with the previous gym-focused copy.
 const OG_DESCRIPTION =
-  "Vytal helps gyms understand which members need attention, why, and what trainers should do next — while giving every member a personalised workout, nutrition and AI assistant experience.";
+  "One intelligence platform, built for every fitness journey — whether you manage a gym or you're training for yourself.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Vytal — Member Intelligence for Gyms",
+    default: "Vytal — One Intelligence Platform",
     template: "%s | Vytal",
   },
   description: OG_DESCRIPTION,
@@ -55,12 +57,12 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "Vytal",
-    title: "Vytal — Member Intelligence for Gyms",
+    title: "Vytal — One Intelligence Platform",
     description: OG_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vytal — Member Intelligence for Gyms",
+    title: "Vytal — One Intelligence Platform",
     description: OG_DESCRIPTION,
   },
   // iOS "Add to Home Screen": use the V-logo tile and name the shortcut "Vytal".

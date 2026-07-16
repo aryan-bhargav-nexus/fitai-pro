@@ -17,11 +17,15 @@ export const BOOK_DEMO_HREF = '/book-demo'
 // `#trust` would try to scroll within that page and silently find nothing.
 // Website Phase 10 production switch: repointed from `/home-preview#...` to
 // the real production URLs now that the new site lives at `/`.
+// Homepage gateway restructure — this section content moved from `/` to
+// `/gyms` (HomeStoryExperience now renders there), so these in-page anchors
+// must point at `/gyms#...`, not `/#...`. HomeNav is also rendered
+// standalone on /book-demo and /individual, so this fix applies there too.
 const NAV_LINKS = [
-  { label: 'How It Works', href: '/#member-experience' },
-  { label: 'Intelligence', href: '/#intelligence-resolution' },
-  { label: 'For Gyms', href: '/#what-changes' },
-  { label: 'Platform', href: '/#features' },
+  { label: 'How It Works', href: '/gyms#member-experience' },
+  { label: 'Intelligence', href: '/gyms#intelligence-resolution' },
+  { label: 'For Gyms', href: '/gyms#what-changes' },
+  { label: 'Platform', href: '/gyms#features' },
 ]
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6] rounded'

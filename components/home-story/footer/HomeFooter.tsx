@@ -22,8 +22,8 @@ export default function HomeFooter() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-            <Link href="/#intelligence-loop" className="text-white/50 hover:text-white transition-colors">How It Works</Link>
-            <Link href="/#trust" className="text-white/50 hover:text-white transition-colors">Security</Link>
+            <Link href="/gyms#intelligence-loop" className="text-white/50 hover:text-white transition-colors">How It Works</Link>
+            <Link href="/gyms#trust" className="text-white/50 hover:text-white transition-colors">Security</Link>
             <Link href="/privacy" className="text-white/50 hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms" className="text-white/50 hover:text-white transition-colors">Terms</Link>
             <Link href="/login" className="text-white/50 hover:text-white transition-colors">Login</Link>

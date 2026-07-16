@@ -26,7 +26,7 @@ export default function AboutContent() {
         <Link href="/" className="font-syne font-black text-2xl sm:text-3xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           Vytal
         </Link>
-        <Link href="/gyms" className="text-sm text-white/60 hover:text-white transition-colors">Book a demo</Link>
+        <Link href="/gyms-legacy" className="text-sm text-white/60 hover:text-white transition-colors">Book a demo</Link>
       </nav>
 
       <section className="max-w-3xl mx-auto px-5 pt-36 pb-16 text-center">
@@ -108,7 +108,7 @@ export default function AboutContent() {
       </section>
 
       <section className="max-w-3xl mx-auto px-5 pb-24 text-center">
-        <Link href="/gyms" className="inline-block px-8 py-4 rounded-full font-semibold text-black text-base" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 36px rgba(59,130,246,0.4)' }}>
+        <Link href="/gyms-legacy" className="inline-block px-8 py-4 rounded-full font-semibold text-black text-base" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 36px rgba(59,130,246,0.4)' }}>
           Book a live demo →
         </Link>
       </section>

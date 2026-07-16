@@ -76,7 +76,7 @@ export default function DemoExperience() {
         <Link href="/" className="font-syne font-black text-2xl sm:text-3xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           Vytal
         </Link>
-        <Link href="/gyms" className="text-sm text-white/60 hover:text-white transition-colors">Book a demo</Link>
+        <Link href="/gyms-legacy" className="text-sm text-white/60 hover:text-white transition-colors">Book a demo</Link>
       </nav>
 
       <div className="max-w-4xl mx-auto px-5 pt-28 pb-24">
@@ -263,7 +263,7 @@ export default function DemoExperience() {
         </div>
 
         <div className="text-center mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Link href="/gyms" className="px-7 py-3.5 rounded-full font-semibold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 30px rgba(59,130,246,0.35)' }}>
+          <Link href="/gyms-legacy" className="px-7 py-3.5 rounded-full font-semibold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 30px rgba(59,130,246,0.35)' }}>
             Book a live demo →
           </Link>
           <Link href="/signup" className="px-7 py-3.5 rounded-full font-semibold text-white text-sm" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.15)' }}>
