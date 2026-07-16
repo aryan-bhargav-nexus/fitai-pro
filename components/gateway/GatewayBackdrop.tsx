@@ -2,13 +2,13 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 
-// Ambient, heavily blurred glimpses of the real product surfaces — Trainer
-// Intelligence Feed, Member Dashboard, Workout, Nutrition, Progress,
-// Recovery, InBody analysis. Built from abstract bar/row/ring shapes with
-// no real text or data (so nothing is ever "readable," blur or not) —
-// purely to create curiosity in the background while the foreground
+// Ambient, heavily blurred glimpses of the real product surfaces — trainer
+// dashboard, member dashboard, recovery cards, workout plans, nutrition,
+// InBody, progress graphs, signals. Built from abstract bar/row/ring/dot
+// shapes with no real text or data (so nothing is ever "readable," blur or
+// not) — purely to create curiosity in the background while the foreground
 // (headline + choice cards) stays the only legible thing on the page.
-const GLIMPSES: { top: string; left: string; size: number; color: string; kind: 'rows' | 'bars' | 'rings' | 'grid'; duration: number; delay: number }[] = [
+const GLIMPSES: { top: string; left: string; size: number; color: string; kind: 'rows' | 'bars' | 'rings' | 'grid' | 'pulse'; duration: number; delay: number }[] = [
   { top: '6%', left: '4%', size: 260, color: '#3B82F6', kind: 'rows', duration: 9, delay: 0 },
   { top: '55%', left: '2%', size: 230, color: '#3B82F6', kind: 'bars', duration: 11, delay: 0.6 },
   { top: '10%', left: '76%', size: 240, color: '#10B981', kind: 'bars', duration: 10, delay: 0.3 },
@@ -16,9 +16,19 @@ const GLIMPSES: { top: string; left: string; size: number; color: string; kind: 
   { top: '34%', left: '86%', size: 190, color: '#3B82F6', kind: 'grid', duration: 8, delay: 1.2 },
   { top: '78%', left: '40%', size: 200, color: '#10B981', kind: 'rows', duration: 13, delay: 0.4 },
   { top: '2%', left: '42%', size: 180, color: '#3B82F6', kind: 'grid', duration: 10, delay: 0.8 },
+  { top: '42%', left: '18%', size: 170, color: '#10B981', kind: 'pulse', duration: 9.5, delay: 1.5 },
 ]
 
 function GlimpseShape({ kind, color }: { kind: (typeof GLIMPSES)[number]['kind']; color: string }) {
+  if (kind === 'pulse') {
+    return (
+      <div className="grid grid-cols-4 gap-3 p-6 w-full h-full items-center">
+        {[0.9, 0.4, 0.7, 0.55, 0.3, 0.85, 0.5, 0.65].map((s, i) => (
+          <div key={i} className="rounded-full aspect-square" style={{ background: color, opacity: s }} />
+        ))}
+      </div>
+    )
+  }
   if (kind === 'rows') {
     return (
       <div className="flex flex-col gap-3 p-6 w-full h-full justify-center">

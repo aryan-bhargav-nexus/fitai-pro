@@ -27,14 +27,14 @@ export default function GatewayChoiceCards() {
           For Gym Owners &amp; Trainers
         </div>
         <p className="text-white/55 text-sm leading-relaxed mb-8 flex-1">
-          Manage members with continuous intelligence, personalized plans, and actionable insights.
+          Monitor your members with continuous intelligence, actionable insights and personalized coaching.
         </p>
         <Link
           href="/gyms"
           className="inline-flex items-center gap-1.5 self-start px-6 py-3 rounded-full font-semibold text-black text-sm transition-opacity group-hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
         >
-          Continue →
+          Enter Gym Platform →
         </Link>
       </motion.div>
 
@@ -53,7 +53,7 @@ export default function GatewayChoiceCards() {
           Experience the future of intelligent personal fitness.
         </p>
         <p className="text-white/35 text-xs leading-relaxed mb-8">
-          Currently accepting applications for our private beta.
+          Join our private beta.
         </p>
         <Link
           href="/individual"

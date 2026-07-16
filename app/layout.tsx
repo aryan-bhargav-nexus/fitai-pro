@@ -24,14 +24,13 @@ const dmMono = DM_Mono({
 });
 
 const SITE_URL = "https://getvytal.in";
-// Homepage gateway restructure: `/` no longer renders the B2B marketing
-// site directly (that moved to `/gyms`, unchanged) — it now renders a
-// premium two-path chooser gateway (gyms vs. individuals). These defaults,
-// inherited by any route without its own metadata override, were updated
-// to describe that gateway rather than gym-specific B2B copy; `/gyms` now
-// carries its own explicit override with the previous gym-focused copy.
+// Homepage brand reposition: `/` introduces Vytal as one intelligence
+// platform, not software for gyms — no gym/member/trainer-specific language
+// here at all, that's one decision deeper at `/gyms`. These defaults are
+// inherited by any route without its own metadata override; `/gyms` carries
+// its own explicit gym-focused override, `/individual` its own separately.
 const OG_DESCRIPTION =
-  "One intelligence platform, built for every fitness journey — whether you manage a gym or you're training for yourself.";
+  "Vytal transforms assessments, recovery, nutrition, attendance and progress into continuous intelligence that helps people make better decisions.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
