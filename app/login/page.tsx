@@ -6,8 +6,10 @@ import { motion } from 'framer-motion'
 import dynamic from 'next/dynamic'
 import toast from 'react-hot-toast'
 import { createBrowserClient } from '@supabase/ssr'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import BackToVytal from '@/components/auth/BackToVytal'
 
 const LoginOrb = dynamic(() => import('@/components/login/LoginOrb'), { ssr: false })
 
@@ -124,6 +126,10 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex" style={{ background: '#000' }}>
+      <div className="absolute top-5 left-5 z-10">
+        <BackToVytal />
+      </div>
+
       <div className="hidden lg:flex flex-1 relative items-center justify-center overflow-hidden">
         <div
           className="absolute inset-0"
@@ -185,7 +191,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
-                placeholder="you@gym.com"
+                placeholder="you@email.com"
                 className="w-full px-4 py-3.5 rounded-xl text-white text-sm transition-all duration-200"
                 style={{
                   background: '#111',
@@ -283,7 +289,13 @@ export default function LoginPage() {
           </form>
 
           <p className="text-white/20 text-xs text-center mt-8">
-            Don't have an account? Contact your gym owner.
+            Gym or trainer member? Contact your gym owner to get added.
+          </p>
+          <p className="text-white/20 text-xs text-center mt-2">
+            Signing in for yourself?{' '}
+            <Link href="/individual/signup" className="text-white/40 hover:text-white/70 transition-colors">
+              Create a Vytal Individual account
+            </Link>
           </p>
         </motion.div>
       </div>

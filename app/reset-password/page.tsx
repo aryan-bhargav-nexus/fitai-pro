@@ -1,14 +1,31 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import BackToVytal from '@/components/auth/BackToVytal'
+import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 
-export default function ResetPasswordPage() {
+// Shared token-exchange logic (PKCE / OTP token_hash / implicit-hash) stays a
+// single implementation for both products, per Phase 1's "do not duplicate
+// backend auth" guidance — only the surrounding chrome and the post-reset
+// destination are product-aware, driven by ?ctx=individual on the emailed
+// link (set by app/individual/forgot-password/page.tsx).
+function ResetPasswordInner() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const isIndividual = searchParams.get('ctx') === 'individual'
+  const backHref = isIndividual ? '/individual/login' : '/login'
+  const brand = isIndividual ? 'Vytal Individual' : 'Vytal'
+  const gradient = isIndividual ? INDIVIDUAL_COLORS.gradient : 'linear-gradient(135deg, #3B82F6, #22D3EE)'
+  const bg = isIndividual ? INDIVIDUAL_COLORS.bg : '#000'
+  const cardStyle = isIndividual
+    ? { background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, outline: 'none' }
+    : { background: '#111', border: '1px solid #1a1a1a', outline: 'none' }
+
   const [status, setStatus] = useState<'checking' | 'ready' | 'error'>('checking')
   const [errorMsg, setErrorMsg] = useState('')
   const [password, setPassword] = useState('')
@@ -84,19 +101,20 @@ export default function ResetPasswordPage() {
     }
     toast.success('Password updated — please sign in.')
     await supabase.auth.signOut()
-    router.push('/login')
+    router.push(backHref)
   }
 
-  const inputStyle = { background: '#111', border: '1px solid #1a1a1a', outline: 'none' } as const
-
   return (
-    <div className="min-h-screen flex items-center justify-center px-6" style={{ background: '#000' }}>
+    <div className="min-h-screen flex items-center justify-center px-6 relative" style={{ background: bg }}>
+      <div className="absolute top-5 left-5">
+        <BackToVytal />
+      </div>
       <div className="w-full max-w-sm">
         <div
           className="font-syne font-black text-3xl mb-8 text-center"
-          style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          style={{ background: gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
         >
-          Vytal
+          {brand}
         </div>
 
         {status === 'checking' && (
@@ -110,11 +128,11 @@ export default function ResetPasswordPage() {
             <h1 className="font-syne font-bold text-2xl text-white mb-3">Link expired</h1>
             <p className="text-white/40 text-sm mb-6">{errorMsg}</p>
             <a
-              href="/login"
+              href={backHref}
               className="inline-block px-6 py-3 rounded-xl font-bold text-black text-sm"
-              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+              style={{ background: gradient }}
             >
-              Back to login
+              Back to sign in
             </a>
           </div>
         )}
@@ -133,7 +151,7 @@ export default function ResetPasswordPage() {
                   required
                   placeholder="••••••••"
                   className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                  style={inputStyle}
+                  style={cardStyle}
                 />
               </div>
               <div>
@@ -145,14 +163,14 @@ export default function ResetPasswordPage() {
                   required
                   placeholder="••••••••"
                   className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                  style={inputStyle}
+                  style={cardStyle}
                 />
               </div>
               <button
                 type="submit"
                 disabled={saving}
                 className="w-full py-4 rounded-xl font-bold text-black text-base flex items-center justify-center gap-3"
-                style={{ background: saving ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+                style={{ background: saving ? 'rgba(59,130,246,0.5)' : gradient }}
               >
                 {saving ? (<><LoadingSpinner size={20} /> Saving...</>) : 'Update password →'}
               </button>
@@ -161,5 +179,13 @@ export default function ResetPasswordPage() {
         )}
       </div>
     </div>
+  )
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" style={{ background: '#000' }} />}>
+      <ResetPasswordInner />
+    </Suspense>
   )
 }

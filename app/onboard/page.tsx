@@ -255,7 +255,12 @@ export default function OnboardPage() {
 
       await new Promise(r => setTimeout(r, 800))
       toast.success('Your plans are ready!')
-      router.push('/member-dashboard')
+      // Product-separation: `audience` (already loaded above for label
+      // copy) decides the landing surface, so a newly-onboarded Individual
+      // account goes straight to their own shell instead of the Gym member
+      // dashboard for this first visit too — not just on subsequent logins
+      // via middleware.
+      router.push(audience === 'individual' ? '/individual/app' : '/member-dashboard')
     } catch (err) {
       clearInterval(interval)
       setGenerating(false)

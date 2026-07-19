@@ -21,6 +21,13 @@ export default async function MemberDashboardPage() {
   if (profile.role === 'super_admin') redirect('/admin')
   if (profile.role === 'gym_owner' || profile.role === 'trainer') redirect('/gym-dashboard')
   if (profile.role !== 'member') redirect('/login')
+  // Product-separation guard (Phase 1): this dashboard is Gym-context only —
+  // it renders gym-only widgets (attendance/check-in requests) that assume a
+  // gym_id and produce nonsensical copy for an account with none. An
+  // Individual-audience member is sent to their own shell instead, so an old
+  // bookmark or stale link can never strand an Individual account inside the
+  // Gym member experience.
+  if (profile.audience === 'individual') redirect('/individual/app')
 
   const serviceClient = createServiceClient()
   const profileId = profile?.id

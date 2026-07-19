@@ -7,6 +7,7 @@ import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import BackToVytal from '@/components/auth/BackToVytal'
 import { getPlan, paymentsEnabledFor } from '@/lib/billing/plans'
 
 // Loads Razorpay Checkout once, on demand.
@@ -147,6 +148,10 @@ function SignupInner() {
 
   return (
     <div className="min-h-screen flex" style={{ background: '#000' }}>
+      <div className="absolute top-5 left-5 z-10">
+        <BackToVytal />
+      </div>
+
       <div className="hidden lg:flex flex-1 relative items-center justify-center overflow-hidden">
         <div
           className="absolute inset-0"

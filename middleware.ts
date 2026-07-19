@@ -6,6 +6,11 @@ import { NextResponse, type NextRequest } from 'next/server'
 // not usable from middleware's edge execution context. The read below is a
 // small, intentional duplication of that service's logic for this reason.
 import { CURRENT_POLICY_VERSIONS } from '@/lib/privacy/policies'
+// Same reasoning applies to product-context: it's a pure, dependency-free
+// function specifically so it's safe to import here (edge runtime) as well
+// as from server/client components — one shared post-auth destination rule
+// instead of duplicating it per call site (Phase 1 separation).
+import { resolveHomeForProfile } from '@/lib/product-context'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -29,12 +34,16 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const protectedPaths = ['/member-dashboard', '/gym-dashboard', '/admin', '/onboard', '/accept-policies']
+  const protectedPaths = ['/member-dashboard', '/gym-dashboard', '/admin', '/onboard', '/accept-policies', '/individual/app']
   const isProtected = protectedPaths.some(p => request.nextUrl.pathname.startsWith(p))
+  const isIndividualPath = request.nextUrl.pathname.startsWith('/individual/app')
 
   if (!user && isProtected) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    // Send an unauthenticated visitor to the login that matches the product
+    // context of the route they were trying to reach, not always the Gym
+    // one — this is the concrete fix for Phase 1's "no dead end" requirement.
+    url.pathname = isIndividualPath ? '/individual/login' : '/login'
     return NextResponse.redirect(url)
   }
 
@@ -66,24 +75,16 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (user && request.nextUrl.pathname === '/login') {
+  if (user && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/individual/login')) {
     const { data: profile } = await supabase
       .from('profiles')
-      .select('role, onboarding_complete')
+      .select('role, audience, onboarding_complete')
       .eq('user_id', user.id)
       .single()
 
     if (profile) {
       const url = request.nextUrl.clone()
-      if (profile.role === 'super_admin') {
-        url.pathname = '/admin'
-      } else if (profile.role === 'gym_owner' || profile.role === 'trainer') {
-        url.pathname = '/gym-dashboard'
-      } else if (!profile.onboarding_complete) {
-        url.pathname = '/onboard'
-      } else {
-        url.pathname = '/member-dashboard'
-      }
+      url.pathname = resolveHomeForProfile(profile)
       return NextResponse.redirect(url)
     }
   }

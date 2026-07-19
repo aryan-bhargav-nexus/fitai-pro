@@ -7,6 +7,7 @@ import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import BackToVytal from '@/components/auth/BackToVytal'
 
 // Free "try now" signup — no payment. Creates a free account (plan_tier 'free')
 // and drops the user into onboarding for their one free 3-day preview scan.
@@ -83,6 +84,10 @@ export default function TryFreePage() {
 
   return (
     <div className="min-h-screen flex" style={{ background: '#000' }}>
+      <div className="absolute top-5 left-5 z-10">
+        <BackToVytal />
+      </div>
+
       <div className="hidden lg:flex flex-1 relative items-center justify-center overflow-hidden">
         <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, rgba(59,130,246,0.06) 0%, transparent 70%)' }} />
         <div className="relative z-10 text-center px-12">

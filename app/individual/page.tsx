@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import HomeNav from '@/components/home-story/navigation/HomeNav'
-import HomeFooter from '@/components/home-story/footer/HomeFooter'
+import IndividualNav from '@/components/individual/IndividualNav'
+import IndividualFooter from '@/components/individual/IndividualFooter'
 import IndividualHero from '@/components/individual/IndividualHero'
 import IndividualFeatureCards from '@/components/individual/IndividualFeatureCards'
 import IndividualHowItWorks from '@/components/individual/IndividualHowItWorks'
@@ -62,7 +62,7 @@ export default function IndividualPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
 
-      <HomeNav />
+      <IndividualNav />
 
       <IndividualHero />
       <IndividualFeatureCards />
@@ -88,7 +88,7 @@ export default function IndividualPage() {
         </div>
       </section>
 
-      <HomeFooter />
+      <IndividualFooter />
     </main>
   )
 }
