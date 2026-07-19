@@ -41,10 +41,13 @@ const diets: { id: Diet; label: string }[] = [
   { id: 'vegan', label: 'Vegan (no animal products)' },
 ]
 
+// Kept in sync with lib/individual/exerciseLibrary.ts's EQUIPMENT_LABEL_MAP —
+// these exact labels are what Training Intelligence filters exercises by
+// (Phase 3, Part 3 & 7).
 const equipmentList = [
-  'Bodyweight only', 'Dumbbells', 'Barbell & plates', 'Kettlebells', 'Resistance bands',
-  'Pull-up bar', 'Bench', 'Cable machine', 'Treadmill', 'Stationary bike', 'Rowing machine',
-  'Full commercial gym',
+  'Bodyweight only', 'Dumbbells', 'Barbell & plates', 'Squat rack', 'Kettlebells', 'Resistance bands',
+  'Pull-up bar', 'Bench', 'Cable machine', 'Selectorized machines', 'Treadmill', 'Stationary bike',
+  'Rowing machine', 'Full commercial gym',
 ]
 
 const allergenList = [
@@ -87,6 +90,7 @@ export default function IndividualOnboardingPage() {
   const [goalTimeframe, setGoalTimeframe] = useState('')
   const [experience, setExperience] = useState<Experience | null>(null)
   const [daysPerWeek, setDaysPerWeek] = useState(4)
+  const [sessionDuration, setSessionDuration] = useState(45)
 
   // Step 2 — training & nutrition
   const [equipment, setEquipment] = useState<string[]>([])
@@ -118,6 +122,7 @@ export default function IndividualOnboardingPage() {
       if (p.primary_goal) setGoal(p.primary_goal)
       if (p.training_experience) setExperience(p.training_experience)
       if (p.days_available) setDaysPerWeek(p.days_available)
+      if (p.session_duration_minutes) setSessionDuration(p.session_duration_minutes)
       if (p.age) setAge(String(p.age))
       if (p.height_cm) setHeightCm(String(p.height_cm))
       if (p.weight_kg) setWeightKg(String(p.weight_kg))
@@ -200,6 +205,7 @@ export default function IndividualOnboardingPage() {
         supplements_ok: supplementsOk,
         height_cm: heightCm ? parseFloat(heightCm) : null,
         weight_kg: weightKg ? parseFloat(weightKg) : null,
+        session_duration_minutes: sessionDuration,
         // Only meaningful (and only asked) when BCA was skipped — never
         // written alongside a real scan, so it can never masquerade as a
         // measured result (Phase 2 Part 5).
@@ -369,6 +375,12 @@ export default function IndividualOnboardingPage() {
                 Days available to train: <span className="text-white">{daysPerWeek}</span> / week
               </label>
               <input type="range" min={2} max={6} value={daysPerWeek} onChange={e => setDaysPerWeek(Number(e.target.value))}
+                className="w-full mb-6" style={{ accentColor: INDIVIDUAL_COLORS.blue }} />
+
+              <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">
+                Typical session length: <span className="text-white">{sessionDuration} min</span>
+              </label>
+              <input type="range" min={20} max={90} step={5} value={sessionDuration} onChange={e => setSessionDuration(Number(e.target.value))}
                 className="w-full mb-8" style={{ accentColor: INDIVIDUAL_COLORS.blue }} />
 
               <button type="button" disabled={!canContinueStep1} onClick={() => setStep(2)}

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { generateTrainerAssessment, generateWorkoutPlan, generateNutritionPlan } from '@/lib/gemini'
+import {
+  generateIndividualWorkoutPlan, generateIndividualNutritionPlan, generateIndividualPlanRationale,
+  type IndividualProfileForAI,
+} from '@/lib/individual/generation'
+import { findAllergenViolations } from '@/lib/individual/safetyCheck'
 import { sendPlanReadyEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
 import { getPlan } from '@/lib/billing/plans'
@@ -121,6 +126,12 @@ export async function POST(req: NextRequest) {
 
     // Super admins (the founder's own account) get full, uncapped plans.
     const isAdmin = profile.role === 'super_admin'
+    // Phase 3: paid Individual accounts get the richer Split A/B Training
+    // Intelligence pipeline (lib/individual/generation.ts). Free-tier
+    // Individual and every Gym-audience profile are untouched below — see
+    // the isFree branch, which still serves the original 3-day taster this
+    // product already promises free-tier users.
+    const isIndividual = profile.audience === 'individual'
 
     // Scan caps by tier. Free = 1 lifetime scan; paid individuals = N per calendar month.
     const memberTier: string | null = profile.plan_tier || null
@@ -208,12 +219,68 @@ export async function POST(req: NextRequest) {
     let nutrition = FALLBACK_NUTRITION
 
     if (isFree) {
-      // Free preview: generate ONLY a 3-day workout taster. The rest is locked.
+      // Free preview: generate ONLY a 3-day workout taster. The rest is
+      // locked. Unchanged for Individual's free tier too — this is the same
+      // 3-day-taster promise made at signup (app/try/page.tsx); the new
+      // Split A/B Training Intelligence pipeline below is paid-tier only.
       try {
         workout = await generateWorkoutPlan({ ...profileForAI, preview: true }, inbodyForAI, 'Free 3-day workout preview.', getPrompt('workout_plan'))
       } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', memberId: profileId }) }
       assessment = FREE_ASSESSMENT
       nutrition = FREE_NUTRITION_LOCKED
+    } else if (isIndividual) {
+      // Phase 3 — Vytal Individual Training & Nutrition Intelligence:
+      // equipment-constrained exercise selection, Split A/B 4-week block,
+      // schema-validated output. See lib/individual/generation.ts and
+      // lib/individual/planSchema.ts. Falls back to the same
+      // FALLBACK_WORKOUT/FALLBACK_NUTRITION shape as every other path on
+      // failure — never silently stores malformed AI output as the active
+      // plan (Phase 3 Part 6).
+      const individualProfileForAI: IndividualProfileForAI = {
+        name: profileForAI.name,
+        age: profile.age,
+        gender: profile.gender,
+        primary_goal: profile.primary_goal,
+        target_goal: profile.target_goal || 'none specified',
+        goal_timeframe: profile.goal_timeframe || 'none specified',
+        training_experience: profile.training_experience,
+        days_available: profile.days_available,
+        session_duration_minutes: typeof profile.session_duration_minutes === 'number' ? profile.session_duration_minutes : 45,
+        available_equipment: Array.isArray(profile.available_equipment) && profile.available_equipment.length ? profile.available_equipment : 'standard gym assumed',
+        injury_history: profile.injury_history || 'None reported',
+        medical_considerations: profile.medical_considerations || 'None reported',
+        dietary_preference: profile.dietary_preference || 'not specified',
+        allergens: allergensCombined.length ? allergensCombined : 'none reported',
+        diet_budget: typeof profile.diet_budget === 'number' ? profile.diet_budget : 3000,
+        supplements_ok: profile.supplements_ok === true,
+        height_cm: typeof profile.height_cm === 'number' ? profile.height_cm : null,
+        weight_kg: typeof profile.weight_kg === 'number' ? profile.weight_kg : null,
+        body_type: profile.body_type || null,
+        plan_tier: tierLevel,
+      }
+
+      try {
+        assessment = await generateIndividualPlanRationale(individualProfileForAI)
+      } catch (e) { await logError('generate-plans:individual-rationale', e, { severity: 'warning', memberId: profileId }) }
+
+      try {
+        const plan = await generateIndividualWorkoutPlan(individualProfileForAI)
+        workout = JSON.stringify(plan)
+      } catch (e) { await logError('generate-plans:individual-workout', e, { severity: 'warning', memberId: profileId }) }
+
+      try {
+        const plan = await generateIndividualNutritionPlan(individualProfileForAI)
+        nutrition = JSON.stringify(plan)
+        // Deterministic allergen backstop (Phase 3 Part 9/15) — logged, never
+        // blocking: the plan the person is waiting on still ships, but a
+        // detected violation is a real, actionable signal worth recording.
+        if (allergensCombined.length) {
+          const violations = findAllergenViolations(plan, allergensCombined)
+          if (violations.length) {
+            await logError('generate-plans:individual-allergen-check', `Possible allergen violation(s): ${JSON.stringify(violations)}`, { severity: 'error', memberId: profileId })
+          }
+        }
+      } catch (e) { await logError('generate-plans:individual-nutrition', e, { severity: 'warning', memberId: profileId }) }
     } else {
       try {
         assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))

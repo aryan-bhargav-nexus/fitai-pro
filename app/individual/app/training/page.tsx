@@ -1,29 +1,36 @@
 import { createClient } from '@/lib/supabase/server'
 import WorkoutTab from '@/components/member/WorkoutTab'
+import WorkoutBlockView from '@/components/individual-app/WorkoutBlockView'
 import EmptyState from '@/components/individual-app/EmptyState'
+import { safeParseIndividualWorkoutPlan } from '@/lib/individual/planSchema'
 
-// Training — "What should I train, and why?" (Phase 0.3, Section 4).
-// Training Intelligence (Phase 0.2) — the module that will generate and
-// adapt this plan — is Phase 2+ work. Phase 1 surfaces the plan that
-// already exists from the shared generation pipeline (api/generate-plans,
-// used identically by both products today) inside Individual's own shell,
-// via the existing audience-neutral WorkoutTab renderer — not by reusing any
-// Gym-dashboard layout or navigation.
+// Training — "What should I train, and why?" (Phase 0.3, Section 4). Phase 3
+// upgrades this from a shared-format viewer to Vytal Individual's own
+// Split A/B Training Intelligence view (WorkoutBlockView) whenever the
+// stored plan carries `format: "individual_v1"`. Any plan without that
+// discriminator — every existing Gym plan, every free-tier Individual
+// 3-day-taster, and every pre-Phase-3 Individual plan — falls back to the
+// original, unmodified WorkoutTab exactly as before. No plan is ever left
+// unrenderable by this upgrade.
 export default async function IndividualTrainingPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   const { data: profile } = await supabase.from('profiles').select('id, plan_tier').eq('user_id', user!.id).single()
   const { data: plan } = profile
-    ? await supabase.from('plans').select('workout_plan').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
+    ? await supabase.from('plans').select('workout_plan, generated_at').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
     : { data: null }
+
+  const individualPlan = plan?.workout_plan ? safeParseIndividualWorkoutPlan(plan.workout_plan) : null
 
   return (
     <div className="max-w-3xl">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Training</h1>
       <p className="text-white/40 text-sm mb-8">What to train, and why.</p>
 
-      {plan?.workout_plan ? (
+      {individualPlan && plan?.generated_at ? (
+        <WorkoutBlockView plan={individualPlan} activationDate={plan.generated_at} />
+      ) : plan?.workout_plan ? (
         <WorkoutTab workoutPlan={plan.workout_plan} isFree={(profile as { plan_tier?: string } | null)?.plan_tier === 'free'} />
       ) : (
         <EmptyState

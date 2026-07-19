@@ -37,6 +37,19 @@ export function getFlashModel() {
   })
 }
 
+// Additive, non-breaking export — used only by Vytal Individual's Phase 3
+// generation (lib/individual/generation.ts). Gemini's native JSON mode
+// constrains output at the model level rather than relying purely on prompt
+// instructions + regex extraction (the pattern the existing Gym
+// generateWorkoutPlan/generateNutritionPlan below still use, unchanged).
+export function getFlashJsonModel() {
+  return genAI.getGenerativeModel({
+    model: MODEL,
+    safetySettings,
+    generationConfig: { ...baseConfig(0.4), responseMimeType: 'application/json' } as any,
+  })
+}
+
 export function getVisionModel() {
   return genAI.getGenerativeModel({
     model: MODEL,

@@ -6,7 +6,10 @@ import BcaReminderBanner, { type BcaReminderKind } from '@/components/individual
 import { getScanEntitlement } from '@/lib/services/scanEntitlement'
 
 interface WorkoutPlanShape { plan_name?: string; overview?: string; days?: unknown[] }
-interface NutritionPlanShape { overview?: string; daily_calories?: number }
+// Accepts either the legacy Gym-shared shape (`daily_calories`) or Phase 3's
+// Individual schema (`daily_calories_target`) — Home just wants a number to
+// show, and doesn't need to know which format produced it.
+interface NutritionPlanShape { overview?: string; daily_calories?: number; daily_calories_target?: number }
 
 function safeParse<T>(raw: string | null | undefined): T | null {
   if (!raw) return null
@@ -76,7 +79,10 @@ export default async function IndividualHomePage() {
           >
             <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.emerald }}>Nutrition</div>
             <p className="text-white/70 text-sm leading-relaxed">
-              {nutrition?.daily_calories ? `${nutrition.daily_calories.toLocaleString('en-IN')} kcal target today` : 'See what to eat today, and why.'}
+              {(() => {
+                const cal = nutrition?.daily_calories_target ?? nutrition?.daily_calories
+                return cal ? `${cal.toLocaleString('en-IN')} kcal target` : 'See what to eat today, and why.'
+              })()}
             </p>
             {nutrition?.overview && <p className="text-white/35 text-xs mt-2 line-clamp-2">{nutrition.overview}</p>}
           </Link>

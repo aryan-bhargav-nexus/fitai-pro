@@ -37,6 +37,9 @@ const CompleteProfileSchema = z.object({
   height_cm: z.number().min(50).max(280).nullable().optional(),
   weight_kg: z.number().min(20).max(400).nullable().optional(),
   body_type: z.enum(['leaner', 'athletic', 'fuller', 'prefer_not_to_say']).nullable().optional(),
+  // Phase 3, Training Intelligence Rule 10 — session length Vytal must fit
+  // generated workouts within. Optional/unused by the Gym flow.
+  session_duration_minutes: z.number().int().min(15).max(180).nullable().optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -98,6 +101,7 @@ export async function POST(req: NextRequest) {
         height_cm: input.height_cm ?? null,
         weight_kg: input.weight_kg ?? null,
         body_type: input.body_type ?? null,
+        session_duration_minutes: input.session_duration_minutes ?? null,
       })
       .eq('user_id', requestingUser.id)
       .select('id, gym_id, updated_at')
