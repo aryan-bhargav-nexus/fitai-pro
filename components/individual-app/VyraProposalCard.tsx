@@ -8,7 +8,8 @@ interface VyraProposalCardProps {
   whatChanges: string
   why: string
   whatStaysTheSame: string
-  onApply: () => Promise<void>
+  /** Returns whether the change actually succeeded — a card never claims "Applied" for a failed write (Phase 4 Finalization Part 3/6). */
+  onApply: () => Promise<{ ok: boolean; note?: string }>
   onCancel: () => void
 }
 
@@ -18,18 +19,26 @@ interface VyraProposalCardProps {
 export default function VyraProposalCard({ title, whatChanges, why, whatStaysTheSame, onApply, onCancel }: VyraProposalCardProps) {
   const [applying, setApplying] = useState(false)
   const [applied, setApplied] = useState(false)
+  const [note, setNote] = useState<string | undefined>(undefined)
 
   const apply = async () => {
     setApplying(true)
-    await onApply()
+    const result = await onApply()
     setApplying(false)
-    setApplied(true)
+    // Only the confirmed outcome is shown — a rejected/failed mutation
+    // leaves the card in its normal state so the person can see the error
+    // (surfaced via toast by the caller) and decide whether to retry.
+    if (result.ok) {
+      setApplied(true)
+      setNote(result.note)
+    }
   }
 
   if (applied) {
     return (
       <div className="rounded-xl p-4 text-xs" style={{ background: 'rgba(16,185,129,0.1)', border: `1px solid ${INDIVIDUAL_COLORS.emerald}55`, color: INDIVIDUAL_COLORS.emerald }}>
         Applied — {title.toLowerCase()} updated.
+        {note && <p className="mt-1.5" style={{ color: '#F59E0B' }}>{note}</p>}
       </div>
     )
   }
@@ -40,7 +49,7 @@ export default function VyraProposalCard({ title, whatChanges, why, whatStaysThe
       <dl className="space-y-2 text-xs mb-4">
         <div>
           <dt className="text-white/40 mb-0.5">What will change</dt>
-          <dd className="text-white/85">{whatChanges}</dd>
+          <dd className="text-white/85" style={{ whiteSpace: 'pre-line' }}>{whatChanges}</dd>
         </div>
         <div>
           <dt className="text-white/40 mb-0.5">Why</dt>

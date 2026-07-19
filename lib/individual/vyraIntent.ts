@@ -51,6 +51,10 @@ const INTERPRETATION_SCHEMA = z.object({
     memory_key: z.string(),
     memory_value: z.string(),
   }).nullable().optional(),
+  // Present only when durable_preference is a day-specific dietary rule
+  // (e.g. "no non-veg on Mondays") — triggers immediate application to the
+  // active plan (Phase 4 Finalization Part 1), not just future generations.
+  recurring_constraint_day: z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']).nullable().optional(),
 })
 export type VyraInterpretation = z.infer<typeof INTERPRETATION_SCHEMA>
 
@@ -58,9 +62,9 @@ const INTENT_GUIDE = `Classify the person's message into exactly one intent:
 - informational: a general question (e.g. "what does RIR mean?"). No target needed.
 - plan_explanation: asking why their plan looks the way it does (e.g. "why am I doing Romanian deadlifts?"). No target needed.
 - temporary_adjustment: a one-off, session-specific situation (e.g. "I only have 30 minutes today"). Never implies a permanent change. No target needed — just give a helpful one-time suggestion in response_text.
-- durable_preference: describes something persistent about their life (e.g. "I don't eat non-veg on Mondays", "my gym doesn't have a hack squat machine" when stated as a standing fact, not a one-time gripe). Fill proposed_durable_memory. If it also implies a specific plan change, also fill workout_target or nutrition_target.
+- durable_preference: describes something persistent about their life (e.g. "I don't eat non-veg on Mondays", "my gym doesn't have a hack squat machine" when stated as a standing fact, not a one-time gripe). Fill proposed_durable_memory. If it also implies a specific plan change, also fill workout_target or nutrition_target. If it is specifically a day-of-week dietary rule ("no X on [weekday]"), ALSO fill recurring_constraint_day with that weekday — this is what triggers updating the currently active plan immediately, not just future ones.
 - workout_modification: wants to replace a specific exercise in their ACTUAL plan. Fill workout_target with the day/split/exercise_id copied EXACTLY from the plan shown in their context — never invent an exercise_id not present in their plan.
-- nutrition_modification: wants to replace a specific meal or food in their ACTUAL plan. Fill nutrition_target.
+- nutrition_modification: wants to replace something in their ACTUAL nutrition plan. Fill nutrition_target with day/meal always. If they named a specific food item to swap (e.g. "replace the chicken"), also set target_food to that food's name, copied from their plan. If they want the WHOLE meal changed instead (e.g. "I don't like this breakfast", "replace my Monday dinner", "something different for lunch"), leave target_food null/absent — an absent target_food means whole-meal replacement, not an error.
 - schedule_change: describes a change to which days/how often they can train (e.g. "I can't train Wednesdays anymore"). No target — this needs a full plan regeneration, not a local edit; response_text should explain that honestly.
 - safety_escalation: should never be produced by you — a deterministic check already handles this before you're called. If you somehow see pain/injury/medical content, still classify it as safety_escalation and do NOT propose any exercise substitution.
 - unsupported: anything you cannot safely or reasonably do.
@@ -96,7 +100,7 @@ ${historyText || '(none yet)'}
 
 Person's new message: "${message}"
 
-Return ONLY JSON matching: {"intent": one of [${VYRA_INTENT_TYPES.join(', ')}], "response_text": "your concise, plain-language reply to show the person now — for modification intents, this should explain WHAT you're proposing and WHY, briefly", "workout_target": {"day":string,"split":"split_a"|"split_b","exercise_id":string} or null, "nutrition_target": {"day":string,"meal":string,"target_food":string or null} or null, "proposed_durable_memory": {"memory_type":string,"memory_key":string,"memory_value":string} or null}`
+Return ONLY JSON matching: {"intent": one of [${VYRA_INTENT_TYPES.join(', ')}], "response_text": "your concise, plain-language reply to show the person now — for modification intents, this should explain WHAT you're proposing and WHY, briefly", "workout_target": {"day":string,"split":"split_a"|"split_b","exercise_id":string} or null, "nutrition_target": {"day":string,"meal":string,"target_food":string or null} or null, "proposed_durable_memory": {"memory_type":string,"memory_key":string,"memory_value":string} or null, "recurring_constraint_day": one of [monday, tuesday, wednesday, thursday, friday, saturday, sunday] or null}`
 
   const result = await model.generateContent(prompt)
   const raw = JSON.parse(result.response.text())

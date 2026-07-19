@@ -4,7 +4,10 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { logError } from '@/lib/error-logger'
 import { assembleVyraContext } from '@/lib/individual/vyraContext'
 import { interpretVyraMessage } from '@/lib/individual/vyraIntent'
-import { buildWorkoutReplacementProposal, buildNutritionReplacementProposal } from '@/lib/individual/vyraMutations'
+import {
+  buildWorkoutReplacementProposal, buildNutritionReplacementProposal,
+  buildMealReplacementProposal, buildRecurringConstraintProposal,
+} from '@/lib/individual/vyraMutations'
 
 // VYRA's main conversational endpoint (Phase 4). Every step is server-scoped
 // to the authenticated session's own profile — never a client-supplied
@@ -53,12 +56,35 @@ export async function POST(req: NextRequest) {
 
     let workoutProposal: ReturnType<typeof buildWorkoutReplacementProposal> = null
     let nutritionProposal: Awaited<ReturnType<typeof buildNutritionReplacementProposal>> = null
+    let mealProposal: Awaited<ReturnType<typeof buildMealReplacementProposal>> = null
+    let recurringConstraintProposal: Awaited<ReturnType<typeof buildRecurringConstraintProposal>> = null
 
     if (interpretation.intent === 'workout_modification' && interpretation.workout_target) {
       workoutProposal = buildWorkoutReplacementProposal(context, interpretation.workout_target)
     }
     if (interpretation.intent === 'nutrition_modification' && interpretation.nutrition_target) {
-      nutritionProposal = await buildNutritionReplacementProposal(context, interpretation.nutrition_target)
+      if (interpretation.nutrition_target.target_food) {
+        nutritionProposal = await buildNutritionReplacementProposal(context, interpretation.nutrition_target)
+      } else {
+        // Phase 4 Finalization Part 2 — no specific food named means the
+        // person wants the whole meal replaced ("I don't like this
+        // breakfast," "replace my Monday dinner").
+        mealProposal = await buildMealReplacementProposal(context, interpretation.nutrition_target)
+      }
+    }
+    // Phase 4 Finalization Part 1 — a day-specific dietary constraint
+    // updates the ACTIVE plan immediately, bundled into one proposal, rather
+    // than only affecting future generations via memory alone.
+    let memoryProposal = interpretation.proposed_durable_memory || null
+    if (interpretation.intent === 'durable_preference' && interpretation.recurring_constraint_day) {
+      recurringConstraintProposal = await buildRecurringConstraintProposal(
+        context, interpretation.recurring_constraint_day, memoryProposal?.memory_value || message,
+      )
+      // The recurring-constraint proposal already carries the memory intent
+      // bundled into its own confirmation — showing a second, separate
+      // "remember this?" card for the same statement would be redundant and
+      // could let the two get confirmed independently of each other.
+      if (recurringConstraintProposal) memoryProposal = null
     }
 
     await supabase.from('chat_messages').insert({ member_id: profile.id, role: 'assistant', content: interpretation.response_text })
@@ -69,7 +95,9 @@ export async function POST(req: NextRequest) {
       planId: context.plan.planId,
       workoutProposal,
       nutritionProposal,
-      memoryProposal: interpretation.proposed_durable_memory || null,
+      mealProposal,
+      recurringConstraintProposal,
+      memoryProposal,
     })
   } catch (err) {
     await logError('vyra-chat', err, { severity: 'error' })

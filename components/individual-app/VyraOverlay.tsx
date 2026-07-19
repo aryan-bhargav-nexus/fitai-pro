@@ -14,6 +14,8 @@ interface ChatMessage {
   content: string
   workoutProposal?: WorkoutProposal | null
   nutritionProposal?: NutritionProposal | { rejected: true; reason: string } | null
+  mealProposal?: MealProposal | { rejected: true; reason: string } | null
+  recurringConstraintProposal?: RecurringConstraintProposal | { rejected: true; reason: string } | null
   memoryProposal?: { memoryType: string; memoryKey: string; memoryValue: string } | null
   planId?: string | null
 }
@@ -31,6 +33,29 @@ interface NutritionProposal {
   previous: { food: string }
   replacement: { food: string }
   reason: string
+}
+interface MealProposal {
+  type: 'replace_meal'
+  day: string
+  previousMeal: { meal: string }
+  newMeal: { meal: string; items: { food: string }[] }
+  reason: string
+}
+interface RecurringConstraintChange {
+  meal: string
+  previous: { food: string }
+  replacement: { food: string }
+}
+interface RecurringConstraintProposal {
+  type: 'add_recurring_dietary_constraint'
+  day: string
+  constraint: string
+  changes: RecurringConstraintChange[]
+  reason: string
+}
+
+function capitalize(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 // The reusable assistant surface (Phase 4 Part 4) — a bottom sheet on
@@ -68,11 +93,12 @@ export default function VyraOverlay({ initialPrefill, onClose }: { initialPrefil
         return
       }
 
-      const isAdaptation = data.intent === 'workout_modification' || data.intent === 'nutrition_modification' || data.intent === 'schedule_change'
+      const isAdaptation = data.intent === 'workout_modification' || data.intent === 'nutrition_modification' || data.intent === 'schedule_change' || data.recurringConstraintProposal
       setOrbState(isAdaptation ? 'adaptation' : 'insight')
       setMessages(prev => [...prev, {
         id: `a-${Date.now()}`, role: 'assistant', content: data.message,
         workoutProposal: data.workoutProposal, nutritionProposal: data.nutritionProposal,
+        mealProposal: data.mealProposal, recurringConstraintProposal: data.recurringConstraintProposal,
         memoryProposal: data.memoryProposal, planId: data.planId,
       }])
       setTimeout(() => setOrbState('idle'), 1200)
@@ -82,26 +108,62 @@ export default function VyraOverlay({ initialPrefill, onClose }: { initialPrefil
     }
   }
 
-  const applyWorkout = async (planId: string | null | undefined, proposal: WorkoutProposal) => {
-    if (!planId) { toast.error('No active plan to update.'); return }
+  const applyWorkout = async (planId: string | null | undefined, proposal: WorkoutProposal): Promise<{ ok: boolean }> => {
+    if (!planId) { toast.error('No active plan to update.'); return { ok: false } }
     const res = await fetch('/api/vyra/apply-mutation', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'workout', planId, proposal }),
     })
     const data = await res.json()
-    if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return }
+    if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return { ok: false } }
     toast.success('Updated with VYRA.')
+    return { ok: true }
   }
 
-  const applyNutrition = async (planId: string | null | undefined, proposal: NutritionProposal) => {
-    if (!planId) { toast.error('No active plan to update.'); return }
+  const applyNutrition = async (planId: string | null | undefined, proposal: NutritionProposal): Promise<{ ok: boolean }> => {
+    if (!planId) { toast.error('No active plan to update.'); return { ok: false } }
     const res = await fetch('/api/vyra/apply-mutation', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'nutrition', planId, proposal }),
     })
     const data = await res.json()
-    if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return }
+    if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return { ok: false } }
     toast.success('Updated with VYRA.')
+    return { ok: true }
+  }
+
+  const applyMeal = async (planId: string | null | undefined, proposal: MealProposal): Promise<{ ok: boolean }> => {
+    if (!planId) { toast.error('No active plan to update.'); return { ok: false } }
+    const res = await fetch('/api/vyra/apply-mutation', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'meal', planId, proposal }),
+    })
+    const data = await res.json()
+    if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return { ok: false } }
+    toast.success('Updated with VYRA.')
+    return { ok: true }
+  }
+
+  const applyRecurringConstraint = async (
+    planId: string | null | undefined, proposal: RecurringConstraintProposal, memory: { memoryType: string; memoryKey: string; memoryValue: string } | null,
+  ): Promise<{ ok: boolean; note?: string }> => {
+    if (!planId) { toast.error('No active plan to update.'); return { ok: false } }
+    if (!memory) { toast.error("Missing what to remember — please ask again."); return { ok: false } }
+    const res = await fetch('/api/vyra/apply-mutation', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'recurring_constraint', planId, proposal, memory }),
+    })
+    const data = await res.json()
+    if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return { ok: false } }
+    // Honest, asymmetric outcome reporting (Phase 4 Finalization Part 3/6):
+    // the plan write already succeeded by this point — a failed memory save
+    // is reported as a note, never silently dropped or claimed as full success.
+    if (data.memorySaved === false) {
+      toast.error(data.warning || "Plan updated, but I couldn't save this as a standing preference.")
+      return { ok: true, note: data.warning }
+    }
+    toast.success("Updated with VYRA, and I'll remember this.")
+    return { ok: true }
   }
 
   const confirmMemory = async (msgId: string, memory: { memoryType: string; memoryKey: string; memoryValue: string }) => {
@@ -178,10 +240,50 @@ export default function VyraOverlay({ initialPrefill, onClose }: { initialPrefil
                   />
                 </div>
               )}
-
               {m.nutritionProposal && 'rejected' in m.nutritionProposal && (
                 <p className="mt-2 text-xs text-white/40 rounded-xl p-3" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
                   {m.nutritionProposal.reason}
+                </p>
+              )}
+
+              {m.mealProposal && !('rejected' in m.mealProposal) && (
+                <div className="mt-2">
+                  <VyraProposalCard
+                    title="Replace meal"
+                    whatChanges={`${m.mealProposal.previousMeal.meal} (${m.mealProposal.day}) → ${m.mealProposal.newMeal.items.map(i => i.food).join(', ')}`}
+                    why={m.mealProposal.reason}
+                    whatStaysTheSame="Every other meal and day in your plan is unchanged."
+                    onApply={() => applyMeal(m.planId, m.mealProposal as MealProposal)}
+                    onCancel={() => setMessages(prev => prev.map(mm => mm.id === m.id ? { ...mm, mealProposal: null } : mm))}
+                  />
+                </div>
+              )}
+              {m.mealProposal && 'rejected' in m.mealProposal && (
+                <p className="mt-2 text-xs text-white/40 rounded-xl p-3" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+                  {m.mealProposal.reason}
+                </p>
+              )}
+
+              {m.recurringConstraintProposal && !('rejected' in m.recurringConstraintProposal) && (() => {
+                const rc: RecurringConstraintProposal = m.recurringConstraintProposal
+                return (
+                  <div className="mt-2">
+                    <VyraProposalCard
+                      title={`${capitalize(rc.day)} — recurring change`}
+                      whatChanges={rc.changes
+                        .map(c => `${capitalize(rc.day)} ${c.meal}\n${c.previous.food} → ${c.replacement.food}`)
+                        .join('\n\n')}
+                      why={rc.reason}
+                      whatStaysTheSame="Your overall nutrition objective and the rest of your weekly plan remain unchanged."
+                      onApply={() => applyRecurringConstraint(m.planId, rc, m.memoryProposal ?? null)}
+                      onCancel={() => setMessages(prev => prev.map(mm => mm.id === m.id ? { ...mm, recurringConstraintProposal: null } : mm))}
+                    />
+                  </div>
+                )
+              })()}
+              {m.recurringConstraintProposal && 'rejected' in m.recurringConstraintProposal && (
+                <p className="mt-2 text-xs text-white/40 rounded-xl p-3" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+                  {m.recurringConstraintProposal.reason}
                 </p>
               )}
 
