@@ -15,10 +15,20 @@ export default async function IndividualNutritionPage() {
 
   const { data: profile } = await supabase.from('profiles').select('id, plan_tier').eq('user_id', user!.id).single()
   const { data: plan } = profile
-    ? await supabase.from('plans').select('nutrition_plan').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
+    ? await supabase.from('plans').select('id, nutrition_plan').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
     : { data: null }
 
   const individualPlan = plan?.nutrition_plan ? safeParseIndividualNutritionPlan(plan.nutrition_plan) : null
+
+  let vyraEditedFoods: Set<string> | undefined
+  if (individualPlan && plan?.id) {
+    const { data: edits } = await supabase
+      .from('vyra_plan_edits')
+      .select('new_value')
+      .eq('plan_id', plan.id)
+      .eq('change_type', 'replace_meal_item')
+    vyraEditedFoods = new Set((edits || []).map(e => (e.new_value as { food?: string })?.food).filter((f): f is string => !!f))
+  }
 
   return (
     <div className="max-w-3xl">
@@ -26,7 +36,7 @@ export default async function IndividualNutritionPage() {
       <p className="text-white/40 text-sm mb-8">What to eat, and why.</p>
 
       {individualPlan ? (
-        <NutritionPlanView plan={individualPlan} />
+        <NutritionPlanView plan={individualPlan} vyraEditedFoods={vyraEditedFoods} />
       ) : plan?.nutrition_plan ? (
         <NutritionTab nutritionPlan={plan.nutrition_plan} />
       ) : (

@@ -6,6 +6,7 @@ import {
   type IndividualProfileForAI,
 } from '@/lib/individual/generation'
 import { findAllergenViolations } from '@/lib/individual/safetyCheck'
+import { getExcludedEquipmentTags, getRecurringDietaryConstraints } from '@/lib/individual/vyraMemory'
 import { sendPlanReadyEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
 import { getPlan } from '@/lib/billing/plans'
@@ -236,6 +237,16 @@ export async function POST(req: NextRequest) {
       // FALLBACK_WORKOUT/FALLBACK_NUTRITION shape as every other path on
       // failure — never silently stores malformed AI output as the active
       // plan (Phase 3 Part 6).
+      // Phase 4 Part 9/10: durable VYRA-confirmed equipment and dietary
+      // constraints must be consumed by generation, not just the one-time
+      // mutation that created them. Non-fatal — a lookup failure just means
+      // this generation runs without the extra constraint, same as before
+      // Phase 4 existed, never a hard failure of plan generation itself.
+      const [excludedEquipmentTags, recurringDietaryConstraints] = await Promise.all([
+        getExcludedEquipmentTags(supabase, profileId).catch(() => []),
+        getRecurringDietaryConstraints(supabase, profileId).catch(() => []),
+      ])
+
       const individualProfileForAI: IndividualProfileForAI = {
         name: profileForAI.name,
         age: profile.age,
@@ -257,6 +268,8 @@ export async function POST(req: NextRequest) {
         weight_kg: typeof profile.weight_kg === 'number' ? profile.weight_kg : null,
         body_type: profile.body_type || null,
         plan_tier: tierLevel,
+        excluded_equipment_tags: excludedEquipmentTags,
+        recurring_dietary_constraints: recurringDietaryConstraints,
       }
 
       try {

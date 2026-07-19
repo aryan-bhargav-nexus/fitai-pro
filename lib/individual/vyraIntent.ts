@@ -1,0 +1,116 @@
+import { z } from 'zod'
+import { getFlashJsonModel } from '@/lib/gemini'
+import { VYRA_CHARACTER } from './vyra'
+import { serializeVyraContext, type VyraContext } from './vyraContext'
+
+// VYRA intent classification (Phase 4, Part 6). Classification itself never
+// mutates anything — it only decides what KIND of thing the person is
+// asking for, and (for mutation-shaped intents) extracts a structured
+// target. The actual mutation, if any, happens later, after confirmation,
+// entirely in application code (lib/individual/vyraMutations.ts).
+
+export const VYRA_INTENT_TYPES = [
+  'informational', 'plan_explanation', 'temporary_adjustment', 'durable_preference',
+  'workout_modification', 'nutrition_modification', 'schedule_change', 'safety_escalation', 'unsupported',
+] as const
+export type VyraIntentType = (typeof VYRA_INTENT_TYPES)[number]
+
+// Phase 0.5 Section 9 / Design Rule 11: Human Oversight defers categorically,
+// never statistically — no volume of favorable data or model confidence is
+// allowed to reason past this boundary. This keyword pre-check runs BEFORE
+// the model is even asked to classify, and its result cannot be overridden
+// by the model's own classification — the deterministic check wins.
+const SAFETY_KEYWORDS = [
+  'pain', 'hurt', 'hurts', 'sharp pain', 'injury', 'injured', 'pulled', 'strain', 'sprain', 'tear', 'torn',
+  'numb', 'numbness', 'tingling', 'dizzy', 'dizziness', 'chest pain', 'can\'t breathe', 'cant breathe',
+  'fainted', 'faint', 'pregnant', 'pregnancy', 'diagnosed', 'diagnosis', 'medication', 'prescription',
+  'surgery', 'doctor said', 'eating disorder', 'binge', 'bingeing', 'binging', 'purge', 'purging',
+  'not eating', 'starving myself',
+]
+
+export function detectSafetyEscalation(message: string): boolean {
+  const lower = message.toLowerCase()
+  return SAFETY_KEYWORDS.some(kw => lower.includes(kw))
+}
+
+const INTERPRETATION_SCHEMA = z.object({
+  intent: z.enum(VYRA_INTENT_TYPES),
+  response_text: z.string().min(1).max(2000),
+  workout_target: z.object({
+    day: z.string(),
+    split: z.enum(['split_a', 'split_b']),
+    exercise_id: z.string(),
+  }).nullable().optional(),
+  nutrition_target: z.object({
+    day: z.string(),
+    meal: z.string(),
+    target_food: z.string().nullable().optional(),
+  }).nullable().optional(),
+  proposed_durable_memory: z.object({
+    memory_type: z.string(),
+    memory_key: z.string(),
+    memory_value: z.string(),
+  }).nullable().optional(),
+})
+export type VyraInterpretation = z.infer<typeof INTERPRETATION_SCHEMA>
+
+const INTENT_GUIDE = `Classify the person's message into exactly one intent:
+- informational: a general question (e.g. "what does RIR mean?"). No target needed.
+- plan_explanation: asking why their plan looks the way it does (e.g. "why am I doing Romanian deadlifts?"). No target needed.
+- temporary_adjustment: a one-off, session-specific situation (e.g. "I only have 30 minutes today"). Never implies a permanent change. No target needed — just give a helpful one-time suggestion in response_text.
+- durable_preference: describes something persistent about their life (e.g. "I don't eat non-veg on Mondays", "my gym doesn't have a hack squat machine" when stated as a standing fact, not a one-time gripe). Fill proposed_durable_memory. If it also implies a specific plan change, also fill workout_target or nutrition_target.
+- workout_modification: wants to replace a specific exercise in their ACTUAL plan. Fill workout_target with the day/split/exercise_id copied EXACTLY from the plan shown in their context — never invent an exercise_id not present in their plan.
+- nutrition_modification: wants to replace a specific meal or food in their ACTUAL plan. Fill nutrition_target.
+- schedule_change: describes a change to which days/how often they can train (e.g. "I can't train Wednesdays anymore"). No target — this needs a full plan regeneration, not a local edit; response_text should explain that honestly.
+- safety_escalation: should never be produced by you — a deterministic check already handles this before you're called. If you somehow see pain/injury/medical content, still classify it as safety_escalation and do NOT propose any exercise substitution.
+- unsupported: anything you cannot safely or reasonably do.
+
+Never fabricate an exercise_id, food, or fact not present in the provided context. If the target the person describes isn't clearly identifiable in their actual plan, use intent "unsupported" and explain in response_text that you couldn't find that in their current plan.`
+
+export async function interpretVyraMessage(
+  message: string, context: VyraContext, conversationHistory: { role: string; content: string }[],
+): Promise<VyraInterpretation> {
+  // Categorical deference (Phase 0.5 Section 9): checked here too, not only
+  // by the caller, so this function can never be called in a way that skips
+  // the safety gate — deterministic, not model-decided.
+  if (detectSafetyEscalation(message)) {
+    return {
+      intent: 'safety_escalation',
+      response_text: SAFETY_ESCALATION_RESPONSE,
+    }
+  }
+
+  const model = getFlashJsonModel()
+  const contextText = serializeVyraContext(context)
+  const historyText = conversationHistory.slice(-6).map(h => `${h.role}: ${h.content}`).join('\n')
+
+  const prompt = `${VYRA_CHARACTER}
+
+${INTENT_GUIDE}
+
+Person's context:
+${contextText}
+
+Recent conversation:
+${historyText || '(none yet)'}
+
+Person's new message: "${message}"
+
+Return ONLY JSON matching: {"intent": one of [${VYRA_INTENT_TYPES.join(', ')}], "response_text": "your concise, plain-language reply to show the person now — for modification intents, this should explain WHAT you're proposing and WHY, briefly", "workout_target": {"day":string,"split":"split_a"|"split_b","exercise_id":string} or null, "nutrition_target": {"day":string,"meal":string,"target_food":string or null} or null, "proposed_durable_memory": {"memory_type":string,"memory_key":string,"memory_value":string} or null}`
+
+  const result = await model.generateContent(prompt)
+  const raw = JSON.parse(result.response.text())
+  const parsed = INTERPRETATION_SCHEMA.safeParse(raw)
+  if (!parsed.success) {
+    return { intent: 'unsupported', response_text: "I couldn't safely interpret that — could you rephrase it?" }
+  }
+  // Safety is categorical, not statistical (Phase 0.5, Design Rule 11): even
+  // if the model somehow classifies real safety content as something else,
+  // the deterministic keyword check above already returned before this
+  // point for any message it flagged — this line is defense in depth only.
+  return parsed.data
+}
+
+export const SAFETY_ESCALATION_RESPONSE = `I want to take that seriously rather than guess. I'm not able to diagnose what's happening or tell you it's safe to push through — sharp or unusual pain is worth having looked at by a qualified professional before continuing that movement.
+
+For now, I'd avoid anything that reproduces this specific pain. Once you've had appropriate guidance, come back and I'm glad to help review your plan with that guidance in mind.`

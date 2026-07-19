@@ -3,9 +3,13 @@
 import { useState } from 'react'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import type { IndividualNutritionPlan, IndividualMeal, IndividualMealItem } from '@/lib/individual/planSchema'
+import { VYRA_NAME } from '@/lib/individual/vyra'
+import VyraTrigger from './VyraTrigger'
 
 interface NutritionPlanViewProps {
   plan: IndividualNutritionPlan
+  /** food names that are currently the result of a confirmed VYRA edit — Phase 4 Part 22. */
+  vyraEditedFoods?: Set<string>
 }
 
 // Phase 3 Part 12 — built from scratch for Vytal Individual, not the Gym
@@ -13,24 +17,26 @@ interface NutritionPlanViewProps {
 // one day's structure by default, with per-meal alternatives collapsed
 // behind a toggle, and any day-specific constraint (Phase 3 Part 10 —
 // groundwork for Phase 4's conversational editing) called out inline rather
-// than buried in JSON. The `format`/schema already supports a future
-// "Updated by Vytal Assistant" change-history badge per meal (Phase 4) —
-// intentionally not rendered here, this component just doesn't need to
-// change shape to add it later.
-export default function NutritionPlanView({ plan }: NutritionPlanViewProps) {
+// than buried in JSON. Phase 4 adds VYRA contextual entry points and a
+// subtle "Updated with VYRA" indicator — never implying VYRA is a licensed
+// dietitian (Phase 4 Part 22).
+export default function NutritionPlanView({ plan, vyraEditedFoods }: NutritionPlanViewProps) {
   const defaultDay = plan.days.find(d => d.day === 'default') || plan.days[0]
   const overrideDays = plan.days.filter(d => d.day !== 'default')
 
   return (
     <div>
       <div className="rounded-2xl p-5 mb-6" style={{ background: 'rgba(16,185,129,0.08)', border: `1px solid ${INDIVIDUAL_COLORS.emerald}55` }}>
-        <div className="text-[11px] font-bold uppercase tracking-widest mb-1" style={{ color: INDIVIDUAL_COLORS.emerald }}>Your target</div>
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-1">
+          <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: INDIVIDUAL_COLORS.emerald }}>Your target</div>
+          <VyraTrigger prefill={`Explain why my current nutrition plan aligns with my goal.`} label={`Ask ${VYRA_NAME} about this plan`} />
+        </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-white text-sm mb-2">
           <span>{plan.daily_calories_target.toLocaleString('en-IN')} kcal</span>
           <span className="text-white/40">P {plan.protein_g_target}g · C {plan.carbs_g_target}g · F {plan.fats_g_target}g</span>
         </div>
         <p className="text-white/50 text-xs leading-relaxed">{plan.overview}</p>
-        <p className="text-white/25 text-[11px] mt-2">Estimated values — not lab-precise.</p>
+        <p className="text-white/25 text-[11px] mt-2">Estimated values — not lab-precise. {VYRA_NAME} is not a licensed dietitian.</p>
       </div>
 
       {overrideDays.length > 0 && (
@@ -44,7 +50,7 @@ export default function NutritionPlanView({ plan }: NutritionPlanViewProps) {
 
       <div className="space-y-4">
         {defaultDay.meals.map((meal, i) => (
-          <MealCard key={`${meal.meal}-${i}`} meal={meal} />
+          <MealCard key={`${meal.meal}-${i}`} meal={meal} vyraEditedFoods={vyraEditedFoods} />
         ))}
       </div>
 
@@ -70,7 +76,7 @@ export default function NutritionPlanView({ plan }: NutritionPlanViewProps) {
   )
 }
 
-function MealCard({ meal }: { meal: IndividualMeal }) {
+function MealCard({ meal, vyraEditedFoods }: { meal: IndividualMeal; vyraEditedFoods?: Set<string> }) {
   const [altIndex, setAltIndex] = useState<number | null>(null)
   const activeItems = altIndex === null ? meal.items : meal.alternatives?.[altIndex] || meal.items
 
@@ -81,12 +87,15 @@ function MealCard({ meal }: { meal: IndividualMeal }) {
           <span className="text-white text-sm font-semibold">{meal.meal}</span>
           {meal.time && <span className="text-white/30 text-xs ml-2">{meal.time}</span>}
         </div>
-        {meal.dietary_tags.length > 0 && (
-          <span className="text-white/25 text-[10px] uppercase tracking-wider">{meal.dietary_tags.join(' · ')}</span>
-        )}
+        <div className="flex items-center gap-2">
+          {meal.dietary_tags.length > 0 && (
+            <span className="text-white/25 text-[10px] uppercase tracking-wider">{meal.dietary_tags.join(' · ')}</span>
+          )}
+          <VyraTrigger prefill={`Suggest a substitution for something in my ${meal.meal}.`} label={`Ask ${VYRA_NAME}`} />
+        </div>
       </div>
       <div className="px-5 py-4 space-y-2">
-        {activeItems.map((item, i) => <MealItemRow key={`${item.food}-${i}`} item={item} />)}
+        {activeItems.map((item, i) => <MealItemRow key={`${item.food}-${i}`} item={item} edited={vyraEditedFoods?.has(item.food)} />)}
       </div>
       {meal.alternatives && meal.alternatives.length > 0 && (
         <div className="px-5 pb-4 flex gap-2 flex-wrap">
@@ -108,10 +117,17 @@ function MealCard({ meal }: { meal: IndividualMeal }) {
   )
 }
 
-function MealItemRow({ item }: { item: IndividualMealItem }) {
+function MealItemRow({ item, edited }: { item: IndividualMealItem; edited?: boolean }) {
   return (
     <div className="flex items-center justify-between text-xs">
-      <span className="text-white/70">{item.food}{item.quantity ? ` — ${item.quantity}` : ''}</span>
+      <span className="text-white/70 flex items-center gap-2">
+        {item.food}{item.quantity ? ` — ${item.quantity}` : ''}
+        {edited && (
+          <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,0.12)', color: '#F59E0B' }}>
+            Updated with {VYRA_NAME}
+          </span>
+        )}
+      </span>
       <span className="text-white/30">
         {[item.calories != null ? `${item.calories} kcal` : null, item.approx_cost].filter(Boolean).join(' · ')}
       </span>

@@ -18,10 +18,22 @@ export default async function IndividualTrainingPage() {
 
   const { data: profile } = await supabase.from('profiles').select('id, plan_tier').eq('user_id', user!.id).single()
   const { data: plan } = profile
-    ? await supabase.from('plans').select('workout_plan, generated_at').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
+    ? await supabase.from('plans').select('id, workout_plan, generated_at').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
     : { data: null }
 
   const individualPlan = plan?.workout_plan ? safeParseIndividualWorkoutPlan(plan.workout_plan) : null
+
+  // Phase 4 Part 21: a subtle "Updated with VYRA" indicator on any exercise
+  // that is currently the result of a confirmed VYRA edit for this plan.
+  let vyraEditedExerciseIds: Set<string> | undefined
+  if (individualPlan && plan?.id) {
+    const { data: edits } = await supabase
+      .from('vyra_plan_edits')
+      .select('new_value')
+      .eq('plan_id', plan.id)
+      .eq('change_type', 'replace_exercise')
+    vyraEditedExerciseIds = new Set((edits || []).map(e => (e.new_value as { exercise_id?: string })?.exercise_id).filter((id): id is string => !!id))
+  }
 
   return (
     <div className="max-w-3xl">
@@ -29,7 +41,7 @@ export default async function IndividualTrainingPage() {
       <p className="text-white/40 text-sm mb-8">What to train, and why.</p>
 
       {individualPlan && plan?.generated_at ? (
-        <WorkoutBlockView plan={individualPlan} activationDate={plan.generated_at} />
+        <WorkoutBlockView plan={individualPlan} activationDate={plan.generated_at} vyraEditedExerciseIds={vyraEditedExerciseIds} />
       ) : plan?.workout_plan ? (
         <WorkoutTab workoutPlan={plan.workout_plan} isFree={(profile as { plan_tier?: string } | null)?.plan_tier === 'free'} />
       ) : (

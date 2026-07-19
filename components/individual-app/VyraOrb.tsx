@@ -1,0 +1,42 @@
+'use client'
+
+import { motion } from 'framer-motion'
+import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import type { VyraVisualState } from '@/lib/individual/vyra'
+
+interface VyraOrbProps {
+  state: VyraVisualState
+  size?: number
+}
+
+// VYRA's V1 visual presence (Phase 4, Part 2) — deliberately abstract, not a
+// human avatar or cartoon mascot: a "living intelligence" gradient orb.
+// Lightweight on purpose (a single animated div, no WebGL/3D despite
+// react-three-fiber being available elsewhere in this codebase) so it stays
+// performant everywhere it's reused: Home, the assistant overlay,
+// contextual entry points, and future check-in/insight surfaces.
+const STATE_CONFIG: Record<VyraVisualState, { scale: number[]; opacity: number[]; duration: number; boxShadow: string }> = {
+  idle: { scale: [1, 1.04, 1], opacity: [0.85, 1, 0.85], duration: 3.2, boxShadow: '0 0 24px rgba(59,130,246,0.25)' },
+  listening: { scale: [1, 1.1, 1], opacity: [0.9, 1, 0.9], duration: 1.1, boxShadow: '0 0 32px rgba(16,185,129,0.35)' },
+  thinking: { scale: [1, 1.08, 0.96, 1.08, 1], opacity: [0.8, 1, 0.8, 1, 0.8], duration: 1.6, boxShadow: '0 0 30px rgba(59,130,246,0.4)' },
+  insight: { scale: [1, 1.15, 1], opacity: [0.9, 1, 0.9], duration: 0.9, boxShadow: '0 0 40px rgba(16,185,129,0.5)' },
+  adaptation: { scale: [1, 1.06, 1], opacity: [0.85, 1, 0.85], duration: 2.2, boxShadow: '0 0 36px rgba(245,158,11,0.4)' },
+}
+
+export default function VyraOrb({ state, size = 40 }: VyraOrbProps) {
+  const cfg = STATE_CONFIG[state]
+  return (
+    <motion.div
+      aria-hidden="true"
+      animate={{ scale: cfg.scale, opacity: cfg.opacity }}
+      transition={{ duration: cfg.duration, repeat: Infinity, ease: 'easeInOut' }}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        background: INDIVIDUAL_COLORS.gradient,
+        boxShadow: cfg.boxShadow,
+      }}
+    />
+  )
+}

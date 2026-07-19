@@ -43,6 +43,10 @@ export interface IndividualProfileForAI {
   weight_kg: number | null
   body_type: string | null
   plan_tier: string
+  // Phase 4 — VYRA memory the person has explicitly confirmed (lib/individual/vyraMemory.ts).
+  // Both optional and additive: absent/empty behaves exactly as Phase 3 did.
+  excluded_equipment_tags?: string[]
+  recurring_dietary_constraints?: { day: string; constraint: string }[]
 }
 
 const TRAINING_INTELLIGENCE_RULES = `TRAINING INTELLIGENCE RULES — apply every one of these, they are not optional style guidance:
@@ -61,8 +65,20 @@ const TRAINING_INTELLIGENCE_RULES = `TRAINING INTELLIGENCE RULES — apply every
 
 const SPLIT_AB_RULES = `SPLIT A / SPLIT B STRUCTURE — this is a 4-week block: Split A is followed exactly as written for Weeks 1–2, then Split B for Weeks 3–4. For every training day, provide both split_a and split_b as parallel exercise lists for the SAME day/focus. Split B is not a random new workout — for each exercise, either (a) keep it if there is no good reason to change it, or (b) evolve it deliberately via exercise variation, rep-range adjustment, added volume, or a load/movement progression that preserves rule 4 (Substitutions Preserve Intent). The four-week block should read as one coherent program, not two disconnected workouts. Do not vary exercises just for novelty.`
 
-function equipmentCandidateBlock(equipmentTags: Set<EquipmentTag>, experience: string): string {
-  const candidates = filterExercisesByEquipment(equipmentTags)
+function equipmentCandidateBlock(equipmentTags: Set<EquipmentTag>, experience: string, excludedTags: string[] = []): string {
+  // Phase 4 Part 9: a confirmed equipment constraint (e.g. "no hack squat
+  // machine at my gym") must be consumed by future generation, not just the
+  // one-time VYRA mutation that prompted it — excluded here at the same
+  // point Rule 3's ordinary equipment filtering happens, so it's a hard
+  // constraint on generation, identical in strength to never having had the
+  // equipment tagged as available in the first place.
+  const excluded = new Set(excludedTags)
+  const candidates = filterExercisesByEquipment(equipmentTags).filter(ex => {
+    // Keep the exercise only if at least one of its equipment options is
+    // both available to the user AND not an excluded (remembered-unavailable) tag.
+    const usableTags = ex.equipment.filter(tag => equipmentTags.has(tag))
+    return usableTags.some(tag => !excluded.has(tag))
+  })
   const lines = candidates.map(ex =>
     `${ex.exercise_id} | ${ex.name} | pattern:${ex.movement_pattern} | primary:${ex.primary_muscles.join('/')} | equipment:${ex.equipment.join('/')} | difficulty:${ex.difficulty} | family:${ex.substitution_family}`
   )
@@ -102,7 +118,7 @@ export async function generateIndividualWorkoutPlan(profile: IndividualProfileFo
   const equipmentTags = resolveEquipmentTags(
     Array.isArray(profile.available_equipment) ? profile.available_equipment : ['Full commercial gym'],
   )
-  const candidateBlock = equipmentCandidateBlock(equipmentTags, profile.training_experience)
+  const candidateBlock = equipmentCandidateBlock(equipmentTags, profile.training_experience, profile.excluded_equipment_tags)
 
   const buildPrompt = (repairNote: string) => `You are Vytal, an AI fitness assistant — not a certified or licensed human trainer, and you never claim credentials or years of experience.
 
@@ -142,6 +158,10 @@ Return ONLY a single JSON object matching exactly this shape (no markdown fences
 
 export async function generateIndividualNutritionPlan(profile: IndividualProfileForAI): Promise<IndividualNutritionPlan> {
   const allergens = Array.isArray(profile.allergens) ? profile.allergens : []
+  const memoryConstraints = profile.recurring_dietary_constraints || []
+  const memoryConstraintRule = memoryConstraints.length
+    ? `\n- The person has previously confirmed these RECURRING constraints, which MUST be reflected as day-specific entries: ${memoryConstraints.map(c => `${c.day} — ${c.constraint}`).join('; ')}.`
+    : ''
 
   const buildPrompt = (repairNote: string) => `You are Vytal, an AI nutrition assistant — not a certified or licensed human nutritionist, and you never claim credentials or years of experience.
 
@@ -152,7 +172,7 @@ NUTRITION INTELLIGENCE RULES:
 - Fit the monthly food budget of approximately ₹${profile.diet_budget} using realistic, locally-available foods.
 - "is_estimate" must always be true — never claim exact precision for estimated nutrition values.
 - Supplements: the person is ${profile.supplements_ok ? 'OPEN to' : 'NOT interested in'} supplements — only include the "supplements" array if genuinely warranted, and keep it minimal and food-first if they are not interested.
-- Produce a single "days" array with one entry using "day": "default" that applies every day, UNLESS the person's profile clearly implies a recurring day-specific constraint — in that case add one additional day-specific entry with the correct weekday and put the difference in "day_constraint_note", and mirror it in top-level "recurring_constraints". Do not invent a constraint that wasn't implied.
+- Produce a single "days" array with one entry using "day": "default" that applies every day, UNLESS the person's profile clearly implies a recurring day-specific constraint — in that case add one additional day-specific entry with the correct weekday and put the difference in "day_constraint_note", and mirror it in top-level "recurring_constraints". Do not invent a constraint that wasn't implied.${memoryConstraintRule}
 
 Person:
 ${JSON.stringify(profile, null, 2)}

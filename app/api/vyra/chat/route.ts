@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { checkRateLimit } from '@/lib/rate-limit'
+import { logError } from '@/lib/error-logger'
+import { assembleVyraContext } from '@/lib/individual/vyraContext'
+import { interpretVyraMessage } from '@/lib/individual/vyraIntent'
+import { buildWorkoutReplacementProposal, buildNutritionReplacementProposal } from '@/lib/individual/vyraMutations'
+
+// VYRA's main conversational endpoint (Phase 4). Every step is server-scoped
+// to the authenticated session's own profile — never a client-supplied
+// member id (Phase 4 Part 24). Classification and proposal-building never
+// write to the plan; only /api/vyra/apply-mutation does that, and only
+// after explicit confirmation.
+export async function POST(req: NextRequest) {
+  try {
+    const userSupabase = createClient()
+    const { data: { user } } = await userSupabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    if (!(await checkRateLimit(`vyra-chat:${user.id}`, 20, 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many messages. Please slow down.' }, { status: 429 })
+    }
+
+    const { message } = await req.json()
+    if (!message || typeof message !== 'string' || !message.trim()) {
+      return NextResponse.json({ error: 'A message is required.' }, { status: 400 })
+    }
+    if (message.length > 2000) {
+      return NextResponse.json({ error: 'Message is too long.' }, { status: 400 })
+    }
+
+    const supabase = createServiceClient()
+
+    const { data: profile } = await supabase.from('profiles').select('id, audience').eq('user_id', user.id).single()
+    if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
+    // VYRA only activates in the Vytal Individual product context (Phase 4 Part 28).
+    if (profile.audience !== 'individual') return NextResponse.json({ error: 'Not available' }, { status: 403 })
+
+    const context = await assembleVyraContext(supabase, user.id)
+    if (!context) return NextResponse.json({ error: 'Could not load your context' }, { status: 404 })
+
+    const { data: historyRows } = await supabase
+      .from('chat_messages')
+      .select('role, content')
+      .eq('member_id', profile.id)
+      .order('created_at', { ascending: false })
+      .limit(10)
+    const history = (historyRows || []).reverse()
+
+    await supabase.from('chat_messages').insert({ member_id: profile.id, role: 'user', content: message })
+
+    const interpretation = await interpretVyraMessage(message, context, history)
+
+    let workoutProposal: ReturnType<typeof buildWorkoutReplacementProposal> = null
+    let nutritionProposal: Awaited<ReturnType<typeof buildNutritionReplacementProposal>> = null
+
+    if (interpretation.intent === 'workout_modification' && interpretation.workout_target) {
+      workoutProposal = buildWorkoutReplacementProposal(context, interpretation.workout_target)
+    }
+    if (interpretation.intent === 'nutrition_modification' && interpretation.nutrition_target) {
+      nutritionProposal = await buildNutritionReplacementProposal(context, interpretation.nutrition_target)
+    }
+
+    await supabase.from('chat_messages').insert({ member_id: profile.id, role: 'assistant', content: interpretation.response_text })
+
+    return NextResponse.json({
+      intent: interpretation.intent,
+      message: interpretation.response_text,
+      planId: context.plan.planId,
+      workoutProposal,
+      nutritionProposal,
+      memoryProposal: interpretation.proposed_durable_memory || null,
+    })
+  } catch (err) {
+    await logError('vyra-chat', err, { severity: 'error' })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
+  }
+}

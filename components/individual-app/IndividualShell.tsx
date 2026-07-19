@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import VyraProvider from './VyraProvider'
+import VyraFloatingButton from './VyraFloatingButton'
 
 // Vytal Individual's own application shell — Phase 1 Part 5. Built from
 // scratch: its own layout, its own nav, its own header, its own information
@@ -32,6 +34,7 @@ export default function IndividualShell({ name, email, children }: IndividualShe
   const firstName = (name || email || 'there').split(' ')[0]
 
   return (
+    <VyraProvider>
     <div className="min-h-screen flex" style={{ background: INDIVIDUAL_COLORS.bg }}>
       {/* Desktop sidebar */}
       <aside
@@ -131,6 +134,9 @@ export default function IndividualShell({ name, email, children }: IndividualShe
           ))}
         </nav>
       </div>
+
+      <VyraFloatingButton />
     </div>
+    </VyraProvider>
   )
 }

@@ -4,11 +4,15 @@ import { useState } from 'react'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import { getActiveBlock } from '@/lib/individual/splitLogic'
 import type { IndividualWorkoutPlan, IndividualTrainingDay, IndividualExercisePrescription } from '@/lib/individual/planSchema'
+import { VYRA_NAME } from '@/lib/individual/vyra'
 import NextBlockButton from './NextBlockButton'
+import VyraTrigger from './VyraTrigger'
 
 interface WorkoutBlockViewProps {
   plan: IndividualWorkoutPlan
   activationDate: string
+  /** exercise_ids that are currently the result of a confirmed VYRA edit — Phase 4 Part 21. */
+  vyraEditedExerciseIds?: Set<string>
 }
 
 // Phase 3 Part 8 — built from scratch for Vytal Individual, not the Gym
@@ -16,7 +20,7 @@ interface WorkoutBlockViewProps {
 // impossible to misread which split is active right now. Active-block
 // computation is imported, deterministic application logic (splitLogic.ts)
 // — never recalculated ad hoc here, and never asked of the AI.
-export default function WorkoutBlockView({ plan, activationDate }: WorkoutBlockViewProps) {
+export default function WorkoutBlockView({ plan, activationDate, vyraEditedExerciseIds }: WorkoutBlockViewProps) {
   const status = getActiveBlock(activationDate)
   const [showUpcoming, setShowUpcoming] = useState(false)
 
@@ -35,20 +39,23 @@ export default function WorkoutBlockView({ plan, activationDate }: WorkoutBlockV
         className="rounded-2xl p-5 mb-6"
         style={{ background: 'rgba(59,130,246,0.08)', border: `1px solid ${INDIVIDUAL_COLORS.blue}55` }}
       >
-        <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-widest mb-1" style={{ color: INDIVIDUAL_COLORS.blue }}>
               {status.label}
             </div>
             <p className="text-white/60 text-sm">{activeFocus}</p>
           </div>
-          <span className="text-white/30 text-xs shrink-0">Training week {Math.min(status.weekNumber, 4)} of 4</span>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="text-white/30 text-xs">Training week {Math.min(status.weekNumber, 4)} of 4</span>
+            <VyraTrigger prefill={`Explain why my current training plan ("${plan.plan_name}") looks the way it does.`} label={`Ask ${VYRA_NAME} about this plan`} />
+          </div>
         </div>
       </div>
 
       <div className="space-y-4">
         {plan.days.map(day => (
-          <DayCard key={day.day} day={day} exercises={day[activeSplitKey]} />
+          <DayCard key={day.day} day={day} exercises={day[activeSplitKey]} vyraEditedExerciseIds={vyraEditedExerciseIds} />
         ))}
       </div>
 
@@ -67,7 +74,7 @@ export default function WorkoutBlockView({ plan, activationDate }: WorkoutBlockV
       {showUpcoming && (
         <div className="space-y-4 mt-4 opacity-70">
           {plan.days.map(day => (
-            <DayCard key={`${day.day}-upcoming`} day={day} exercises={day[upcomingSplitKey]} />
+            <DayCard key={`${day.day}-upcoming`} day={day} exercises={day[upcomingSplitKey]} vyraEditedExerciseIds={vyraEditedExerciseIds} />
           ))}
         </div>
       )}
@@ -77,7 +84,7 @@ export default function WorkoutBlockView({ plan, activationDate }: WorkoutBlockV
   )
 }
 
-function DayCard({ day, exercises }: { day: IndividualTrainingDay; exercises: IndividualExercisePrescription[] }) {
+function DayCard({ day, exercises, vyraEditedExerciseIds }: { day: IndividualTrainingDay; exercises: IndividualExercisePrescription[]; vyraEditedExerciseIds?: Set<string> }) {
   const [expanded, setExpanded] = useState(false)
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
@@ -93,16 +100,24 @@ function DayCard({ day, exercises }: { day: IndividualTrainingDay; exercises: In
           {day.warmup && <p className="text-white/35 text-xs pt-4"><span className="text-white/50 font-medium">Warm-up:</span> {day.warmup}</p>}
           {exercises.map((ex, i) => (
             <div key={`${ex.exercise_id}-${i}`} className="rounded-xl p-4" style={{ background: '#0a0a0a' }}>
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center justify-between mb-1.5 gap-2">
                 <span className="text-white text-sm font-medium">{ex.name}</span>
-                <span className="text-white/30 text-[11px]">{ex.sets} × {ex.reps}</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  {vyraEditedExerciseIds?.has(ex.exercise_id) && (
+                    <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,0.12)', color: '#F59E0B' }}>
+                      Updated with {VYRA_NAME}
+                    </span>
+                  )}
+                  <span className="text-white/30 text-[11px]">{ex.sets} × {ex.reps}</span>
+                </div>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/40 mb-2">
                 <span>Rest {ex.rest_seconds}s</span>
                 <span>Effort: {ex.effort}</span>
               </div>
               <p className="text-white/45 text-xs leading-relaxed">{ex.intent}</p>
-              <p className="text-white/30 text-[11px] mt-1.5"><span className="text-white/40">Progression:</span> {ex.progression}</p>
+              <p className="text-white/30 text-[11px] mt-1.5 mb-2"><span className="text-white/40">Progression:</span> {ex.progression}</p>
+              <VyraTrigger prefill={`My gym doesn't have the equipment for ${ex.name} — can you suggest an alternative?`} label={`Ask ${VYRA_NAME}`} />
             </div>
           ))}
           {day.cooldown && <p className="text-white/35 text-xs"><span className="text-white/50 font-medium">Cool-down:</span> {day.cooldown}</p>}

@@ -4,6 +4,11 @@ import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import EmptyState from '@/components/individual-app/EmptyState'
 import BcaReminderBanner, { type BcaReminderKind } from '@/components/individual-app/BcaReminderBanner'
 import { getScanEntitlement } from '@/lib/services/scanEntitlement'
+import { detectRecoveryAdaptationTrigger } from '@/lib/individual/checkinPatterns'
+import { VYRA_NAME } from '@/lib/individual/vyra'
+import VyraTrigger from '@/components/individual-app/VyraTrigger'
+import CheckinPrompt from '@/components/individual-app/CheckinPrompt'
+import AdaptationProposalBanner from '@/components/individual-app/AdaptationProposalBanner'
 
 interface WorkoutPlanShape { plan_name?: string; overview?: string; days?: unknown[] }
 // Accepts either the legacy Gym-shared shape (`daily_calories`) or Phase 3's
@@ -47,6 +52,7 @@ export default async function IndividualHomePage() {
     if (daysSince >= BCA_REMINDER_THRESHOLD_DAYS) reminderKind = 'due'
   }
   const entitlement = reminderKind && profile ? await getScanEntitlement(supabase, profile) : null
+  const adaptationPattern = profile ? await detectRecoveryAdaptationTrigger(supabase, profile.id) : null
 
   const firstName = (profile?.name || '').split(' ')[0] || 'there'
   const workout = safeParse<WorkoutPlanShape>(plan?.workout_plan)
@@ -56,6 +62,14 @@ export default async function IndividualHomePage() {
     <div className="max-w-3xl">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Welcome back, {firstName}.</h1>
       <p className="text-white/40 text-sm mb-6">Here&rsquo;s what&rsquo;s here for you today.</p>
+
+      <div className="mb-6">
+        <VyraTrigger variant="prominent" label={`Ask ${VYRA_NAME}`} />
+      </div>
+
+      {adaptationPattern?.detected && <AdaptationProposalBanner />}
+
+      <CheckinPrompt />
 
       {reminderKind && <BcaReminderBanner kind={reminderKind} remaining={entitlement?.remaining ?? null} />}
 
