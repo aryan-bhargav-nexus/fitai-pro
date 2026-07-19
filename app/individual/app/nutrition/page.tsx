@@ -26,7 +26,7 @@ export default async function IndividualNutritionPage() {
         <EmptyState
           title="No nutrition plan yet"
           description="Nutrition Intelligence generates guidance once your profile, goals, and first body composition reading are in. Complete onboarding to get your first plan."
-          action={{ label: 'Go to onboarding', href: '/onboard' }}
+          action={{ label: 'Go to onboarding', href: '/individual/onboarding' }}
         />
       )}
     </div>

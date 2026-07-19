@@ -1,0 +1,241 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
+import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+
+type Goal = 'fat_loss' | 'muscle_gain' | 'strength' | 'fitness'
+type Experience = 'beginner' | 'intermediate' | 'advanced'
+type Diet = 'vegetarian' | 'vegan' | 'eggetarian' | 'non_vegetarian'
+type BodyType = 'leaner' | 'athletic' | 'fuller' | 'prefer_not_to_say'
+
+interface ProfileEditFormProps {
+  initial: {
+    primary_goal: Goal | null
+    target_goal: string | null
+    goal_timeframe: string | null
+    training_experience: Experience | null
+    days_available: number | null
+    dietary_preference: Diet | null
+    diet_budget: number | null
+    supplements_ok: boolean | null
+    injury_history: string | null
+    height_cm: number | null
+    weight_kg: number | null
+    body_type: BodyType | null
+    age: number | null
+  }
+  /** Whether a real BCA scan is already on file — see body-type note below. */
+  hasBca: boolean
+}
+
+const goalOptions: { id: Goal; label: string }[] = [
+  { id: 'fat_loss', label: 'Fat Loss' }, { id: 'muscle_gain', label: 'Muscle Gain' },
+  { id: 'strength', label: 'Strength' }, { id: 'fitness', label: 'Fitness' },
+]
+const experienceOptions: { id: Experience; label: string }[] = [
+  { id: 'beginner', label: 'Beginner' }, { id: 'intermediate', label: 'Intermediate' }, { id: 'advanced', label: 'Advanced' },
+]
+const dietOptions: { id: Diet; label: string }[] = [
+  { id: 'vegetarian', label: 'Vegetarian' }, { id: 'eggetarian', label: 'Eggetarian' },
+  { id: 'non_vegetarian', label: 'Non-vegetarian' }, { id: 'vegan', label: 'Vegan' },
+]
+const bodyTypeOptions: { id: BodyType; label: string }[] = [
+  { id: 'leaner', label: 'Leaner build' }, { id: 'athletic', label: 'Athletic / muscular build' },
+  { id: 'fuller', label: 'Fuller build' }, { id: 'prefer_not_to_say', label: 'Prefer not to say' },
+]
+
+const inputStyle = { background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, outline: 'none' } as const
+
+// Phase 2 Part 10. Reuses the exact same /api/complete-profile endpoint
+// onboarding uses — no parallel write path, no divergence in validation.
+// Deliberately does NOT trigger plan regeneration: editing a goal or
+// constraint here updates the stored facts Vytal has about you, but your
+// current plan stays exactly as it is until you choose to refresh it
+// (upload a new BCA, or a future adaptive-update feature in Phase 4).
+// That boundary is stated to the user after saving, not hidden.
+export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProps) {
+  const router = useRouter()
+  const [saving, setSaving] = useState(false)
+  const [goal, setGoal] = useState(initial.primary_goal)
+  const [targetGoal, setTargetGoal] = useState(initial.target_goal || '')
+  const [goalTimeframe, setGoalTimeframe] = useState(initial.goal_timeframe || '')
+  const [experience, setExperience] = useState(initial.training_experience)
+  const [daysAvailable, setDaysAvailable] = useState(initial.days_available || 4)
+  const [diet, setDiet] = useState(initial.dietary_preference)
+  const [dietBudget, setDietBudget] = useState(initial.diet_budget || 3000)
+  const [supplementsOk, setSupplementsOk] = useState(initial.supplements_ok)
+  const [injuries, setInjuries] = useState(initial.injury_history || '')
+  const [heightCm, setHeightCm] = useState(initial.height_cm ? String(initial.height_cm) : '')
+  const [weightKg, setWeightKg] = useState(initial.weight_kg ? String(initial.weight_kg) : '')
+  const [bodyType, setBodyType] = useState(initial.body_type)
+  const [age, setAge] = useState(initial.age ? String(initial.age) : '')
+
+  const save = async () => {
+    if (!goal || !experience || !diet || !age) {
+      toast.error('Goal, experience, diet, and age are required.')
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await fetch('/api/complete-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          primary_goal: goal,
+          training_experience: experience,
+          dietary_preference: diet,
+          days_available: daysAvailable,
+          age: parseInt(age),
+          injury_history: injuries || null,
+          target_goal: targetGoal || null,
+          goal_timeframe: goalTimeframe || null,
+          diet_budget: dietBudget,
+          supplements_ok: supplementsOk,
+          height_cm: heightCm ? parseFloat(heightCm) : null,
+          weight_kg: weightKg ? parseFloat(weightKg) : null,
+          body_type: bodyType,
+        }),
+      })
+      if (!res.ok) {
+        const { error } = await res.json().catch(() => ({ error: 'Could not save your changes.' }))
+        toast.error(error || 'Could not save your changes.')
+        setSaving(false)
+        return
+      }
+      toast.success("Saved. Your current plan won't update automatically — refresh it anytime from Home.", { duration: 5000 })
+      router.push('/individual/app/profile')
+      router.refresh()
+    } catch {
+      toast.error('An unexpected error occurred.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Age</label>
+          <input type="number" value={age} onChange={e => setAge(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Height (cm)</label>
+          <input type="number" value={heightCm} onChange={e => setHeightCm(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Weight (kg)</label>
+          <input type="number" value={weightKg} onChange={e => setWeightKg(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Days available / week</label>
+          <input type="number" min={1} max={7} value={daysAvailable} onChange={e => setDaysAvailable(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Goal</label>
+        <div className="flex flex-wrap gap-2">
+          {goalOptions.map(o => (
+            <button key={o.id} type="button" onClick={() => setGoal(o.id)}
+              className="px-4 py-2 rounded-full text-xs font-medium"
+              style={{ background: goal === o.id ? 'rgba(59,130,246,0.15)' : INDIVIDUAL_COLORS.card, border: `1px solid ${goal === o.id ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`, color: goal === o.id ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Specific target</label>
+          <input type="text" value={targetGoal} onChange={e => setTargetGoal(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Timeframe</label>
+          <input type="text" value={goalTimeframe} onChange={e => setGoalTimeframe(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Training experience</label>
+        <div className="flex flex-wrap gap-2">
+          {experienceOptions.map(o => (
+            <button key={o.id} type="button" onClick={() => setExperience(o.id)}
+              className="px-4 py-2 rounded-full text-xs font-medium"
+              style={{ background: experience === o.id ? 'rgba(59,130,246,0.15)' : INDIVIDUAL_COLORS.card, border: `1px solid ${experience === o.id ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`, color: experience === o.id ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Dietary preference</label>
+        <div className="flex flex-wrap gap-2">
+          {dietOptions.map(o => (
+            <button key={o.id} type="button" onClick={() => setDiet(o.id)}
+              className="px-4 py-2 rounded-full text-xs font-medium"
+              style={{ background: diet === o.id ? 'rgba(16,185,129,0.15)' : INDIVIDUAL_COLORS.card, border: `1px solid ${diet === o.id ? INDIVIDUAL_COLORS.emerald : INDIVIDUAL_COLORS.cardBorder}`, color: diet === o.id ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">
+          Monthly food budget: <span className="text-white">₹{dietBudget.toLocaleString('en-IN')}</span>
+        </label>
+        <input type="range" min={1000} max={20000} step={500} value={dietBudget} onChange={e => setDietBudget(Number(e.target.value))} className="w-full" style={{ accentColor: INDIVIDUAL_COLORS.emerald }} />
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Open to supplements?</label>
+        <div className="flex gap-2">
+          {[{ v: true, l: 'Yes' }, { v: false, l: 'No' }].map(o => (
+            <button key={String(o.v)} type="button" onClick={() => setSupplementsOk(o.v)}
+              className="px-5 py-2 rounded-xl text-sm font-medium"
+              style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${supplementsOk === o.v ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`, color: supplementsOk === o.v ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              {o.l}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {!hasBca && (
+        <div>
+          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Self-described build</label>
+          <p className="text-white/30 text-[11px] mb-2">A respectful visual starting point only — never a substitute for a measured BCA.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {bodyTypeOptions.map(o => (
+              <button key={o.id} type="button" onClick={() => setBodyType(o.id)}
+                className="px-4 py-2.5 rounded-xl text-xs font-medium text-left"
+                style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${bodyType === o.id ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`, color: bodyType === o.id ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Injuries or physical limitations</label>
+        <textarea value={injuries} onChange={e => setInjuries(e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl text-white text-sm resize-none" style={inputStyle} />
+      </div>
+
+      <div className="flex gap-3 pt-2">
+        <button type="button" onClick={() => router.push('/individual/app/profile')}
+          className="px-6 py-3.5 rounded-xl font-semibold text-sm" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.6)' }}>
+          Cancel
+        </button>
+        <button type="button" disabled={saving} onClick={save}
+          className="flex-1 py-3.5 rounded-xl font-bold text-black text-sm"
+          style={{ background: saving ? 'rgba(59,130,246,0.4)' : INDIVIDUAL_COLORS.gradient }}>
+          {saving ? 'Saving...' : 'Save changes'}
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -27,7 +27,7 @@ export default async function IndividualProgressPage() {
         <EmptyState
           title="No progress yet"
           description="Trend needs more than one reading. Once you've uploaded a first body composition scan, this is where you'll watch it evolve over time."
-          action={{ label: 'Go to onboarding', href: '/onboard' }}
+          action={{ label: 'Go to onboarding', href: '/individual/onboarding' }}
         />
       )}
     </div>

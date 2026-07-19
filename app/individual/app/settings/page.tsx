@@ -1,0 +1,63 @@
+import { createClient } from '@/lib/supabase/server'
+import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import ChangePasswordButton from '@/components/individual-app/ChangePasswordButton'
+
+// Settings — "How do I want this product to behave?" (Phase 0.3, Section 4).
+// Phase 2 Part 11: only genuinely functional pieces are wired up (Account →
+// password reset, sign out); Notifications and Units/Display have no
+// backing preference store yet, so they're honestly marked, not faked.
+export default async function IndividualSettingsPage() {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const { data: profile } = await supabase.from('profiles').select('email').eq('user_id', user!.id).single()
+
+  return (
+    <div className="max-w-xl">
+      <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Settings</h1>
+      <p className="text-white/40 text-sm mb-8">How Vytal behaves for you.</p>
+
+      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Account</div>
+      <div className="rounded-2xl overflow-hidden mb-8" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+          <div>
+            <div className="text-white/80 text-sm font-medium">Email</div>
+            <div className="text-white/30 text-xs mt-0.5">{profile?.email}</div>
+          </div>
+        </div>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+          <div>
+            <div className="text-white/80 text-sm font-medium">Password</div>
+            <div className="text-white/30 text-xs mt-0.5">Sends a reset link to your email</div>
+          </div>
+          <ChangePasswordButton email={profile?.email || ''} />
+        </div>
+        <div className="flex items-center justify-between px-5 py-4">
+          <div>
+            <div className="text-white/80 text-sm font-medium">Sign out everywhere</div>
+            <div className="text-white/30 text-xs mt-0.5">End your session on this and every device</div>
+          </div>
+          <a href="/auth/signout?next=/individual/login" className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}>
+            Sign out
+          </a>
+        </div>
+      </div>
+
+      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Preferences</div>
+      <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+        {[
+          { label: 'Notification preferences', desc: 'Choose what Vytal proactively tells you, and when' },
+          { label: 'Automation preferences', desc: 'Auto-apply minor plan changes, or ask every time' },
+          { label: 'Units & display', desc: 'Metric or imperial, and other display preferences' },
+        ].map((item, i, arr) => (
+          <div key={item.label} className="flex items-center justify-between px-5 py-4" style={{ borderBottom: i < arr.length - 1 ? `1px solid ${INDIVIDUAL_COLORS.cardBorder}` : 'none' }}>
+            <div>
+              <div className="text-white/60 text-sm font-medium">{item.label}</div>
+              <div className="text-white/25 text-xs mt-0.5">{item.desc}</div>
+            </div>
+            <span className="text-white/20 text-[10px] uppercase tracking-widest shrink-0 ml-4">Coming soon</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

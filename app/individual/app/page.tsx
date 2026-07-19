@@ -2,31 +2,59 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import EmptyState from '@/components/individual-app/EmptyState'
+import BcaReminderBanner, { type BcaReminderKind } from '@/components/individual-app/BcaReminderBanner'
+import { getScanEntitlement } from '@/lib/services/scanEntitlement'
 
-// Home — "What matters today?" (Phase 0.3, Section 4). Phase 1 keeps this
-// intentionally light: a real, personal snapshot from data that already
-// exists (Profile, current plan), with no fabricated Home Intelligence
-// prioritization — that module doesn't exist yet (Phase 2+).
+interface WorkoutPlanShape { plan_name?: string; overview?: string; days?: unknown[] }
+interface NutritionPlanShape { overview?: string; daily_calories?: number }
+
+function safeParse<T>(raw: string | null | undefined): T | null {
+  if (!raw) return null
+  try { return JSON.parse(raw) as T } catch { return null }
+}
+
+const BCA_REMINDER_THRESHOLD_DAYS = 30
+
+// Home — "What matters today?" (Phase 0.3, Section 4). Phase 2 keeps this
+// honest rather than exhaustive: real Profile/plan/BCA data that already
+// exists, a session-scoped BCA reminder (Part 7/8), and links onward — no
+// fabricated Home Intelligence prioritization, which is Phase 3/4 work.
 export default async function IndividualHomePage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, name, primary_goal, target_goal')
+    .select('id, name, primary_goal, target_goal, role, plan_tier')
     .eq('user_id', user!.id)
     .single()
 
-  const { data: plan } = profile
-    ? await supabase.from('plans').select('id, generated_at').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
-    : { data: null }
+  const [{ data: plan }, { data: latestBca }] = profile
+    ? await Promise.all([
+        supabase.from('plans').select('id, generated_at, workout_plan, nutrition_plan').eq('member_id', profile.id).eq('is_current', true).maybeSingle(),
+        supabase.from('inbody_reports').select('created_at, body_fat_percentage, smm_kg, weight_kg').eq('member_id', profile.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      ])
+    : [{ data: null }, { data: null }]
+
+  let reminderKind: BcaReminderKind | null = null
+  if (!latestBca) {
+    reminderKind = 'never'
+  } else {
+    const daysSince = (Date.now() - new Date(latestBca.created_at).getTime()) / 86_400_000
+    if (daysSince >= BCA_REMINDER_THRESHOLD_DAYS) reminderKind = 'due'
+  }
+  const entitlement = reminderKind && profile ? await getScanEntitlement(supabase, profile) : null
 
   const firstName = (profile?.name || '').split(' ')[0] || 'there'
+  const workout = safeParse<WorkoutPlanShape>(plan?.workout_plan)
+  const nutrition = safeParse<NutritionPlanShape>(plan?.nutrition_plan)
 
   return (
     <div className="max-w-3xl">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Welcome back, {firstName}.</h1>
-      <p className="text-white/40 text-sm mb-8">Here&rsquo;s what&rsquo;s here for you today.</p>
+      <p className="text-white/40 text-sm mb-6">Here&rsquo;s what&rsquo;s here for you today.</p>
+
+      {reminderKind && <BcaReminderBanner kind={reminderKind} remaining={entitlement?.remaining ?? null} />}
 
       {plan ? (
         <div className="grid sm:grid-cols-2 gap-4">
@@ -36,7 +64,10 @@ export default async function IndividualHomePage() {
             style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
           >
             <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.blue }}>Training</div>
-            <p className="text-white/70 text-sm leading-relaxed">Your current plan is ready — see what to train, and why.</p>
+            <p className="text-white/70 text-sm leading-relaxed">
+              {workout?.plan_name || (workout?.days?.length ? `${workout.days.length}-day plan ready` : 'Your current plan is ready')}
+            </p>
+            {workout?.overview && <p className="text-white/35 text-xs mt-2 line-clamp-2">{workout.overview}</p>}
           </Link>
           <Link
             href="/individual/app/nutrition"
@@ -44,15 +75,37 @@ export default async function IndividualHomePage() {
             style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
           >
             <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.emerald }}>Nutrition</div>
-            <p className="text-white/70 text-sm leading-relaxed">See what to eat today, and why.</p>
+            <p className="text-white/70 text-sm leading-relaxed">
+              {nutrition?.daily_calories ? `${nutrition.daily_calories.toLocaleString('en-IN')} kcal target today` : 'See what to eat today, and why.'}
+            </p>
+            {nutrition?.overview && <p className="text-white/35 text-xs mt-2 line-clamp-2">{nutrition.overview}</p>}
           </Link>
         </div>
       ) : (
         <EmptyState
           title="Your plan is being put together"
           description="We couldn't find a current plan yet. If you just finished onboarding, this can take a moment — refresh shortly, or head back to onboarding if it hasn't started."
-          action={{ label: 'Go to onboarding', href: '/onboard' }}
+          action={{ label: 'Go to onboarding', href: '/individual/onboarding' }}
         />
+      )}
+
+      {latestBca && (
+        <Link
+          href="/individual/app/progress"
+          className="mt-4 rounded-2xl p-5 flex items-center justify-between block transition-colors"
+          style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+        >
+          <div>
+            <div className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Latest body composition</div>
+            <p className="text-white/70 text-sm">
+              {[
+                latestBca.body_fat_percentage != null ? `${latestBca.body_fat_percentage}% body fat` : null,
+                latestBca.smm_kg != null ? `${latestBca.smm_kg}kg muscle mass` : null,
+              ].filter(Boolean).join(' · ') || 'Scan on file'}
+            </p>
+          </div>
+          <span className="text-white/30 text-xs">View progress →</span>
+        </Link>
       )}
 
       {(profile?.target_goal || profile?.primary_goal) && (

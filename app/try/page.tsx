@@ -38,7 +38,7 @@ export default function TryFreePage() {
       const res = await fetch('/api/signup-individual', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, next: '/onboard' }),
+        body: JSON.stringify({ name, email, password, next: '/individual/onboarding' }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -53,7 +53,7 @@ export default function TryFreePage() {
         const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
         if (!signInErr) {
           toast.success('Welcome to Vytal! Let’s build your free preview.')
-          router.push('/onboard')
+          router.push('/individual/onboarding')
           return
         }
       }
@@ -73,7 +73,7 @@ export default function TryFreePage() {
       const { error } = await supabase.auth.resend({
         type: 'signup',
         email,
-        options: { emailRedirectTo: `${window.location.origin}/onboard` },
+        options: { emailRedirectTo: `${window.location.origin}/individual/onboarding` },
       })
       if (error) { toast.error(error.message); return }
       toast.success('Verification email sent again — check your inbox.')

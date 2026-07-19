@@ -30,6 +30,10 @@ export function productContextForAudience(audience?: string | null): ProductCont
 export function resolveHomeForProfile(profile: ProfileForRouting): string {
   if (profile.role === 'super_admin') return '/admin'
   if (profile.role === 'gym_owner' || profile.role === 'trainer') return '/gym-dashboard'
-  if (!profile.onboarding_complete) return '/onboard'
+  if (!profile.onboarding_complete) {
+    // Individual gets its own dedicated onboarding (Phase 2) — the Gym
+    // product's /onboard wizard is untouched for everyone else.
+    return productContextForAudience(profile.audience) === 'individual' ? '/individual/onboarding' : '/onboard'
+  }
   return productContextForAudience(profile.audience) === 'individual' ? '/individual/app' : '/member-dashboard'
 }

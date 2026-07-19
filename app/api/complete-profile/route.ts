@@ -32,6 +32,11 @@ const CompleteProfileSchema = z.object({
   competition_date: z.string().max(200).nullable().optional(),
   diet_budget: z.number().int().min(0).max(1000000).nullable().optional(),
   supplements_ok: z.boolean().nullable().optional(),
+  // Vytal Individual's self-reported baseline (Phase 2) — optional, and
+  // unused by the Gym onboarding flow, which simply never sends them.
+  height_cm: z.number().min(50).max(280).nullable().optional(),
+  weight_kg: z.number().min(20).max(400).nullable().optional(),
+  body_type: z.enum(['leaner', 'athletic', 'fuller', 'prefer_not_to_say']).nullable().optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -90,6 +95,9 @@ export async function POST(req: NextRequest) {
         competition_date: input.competition_date || null,
         diet_budget: input.diet_budget ?? null,
         supplements_ok: input.supplements_ok ?? null,
+        height_cm: input.height_cm ?? null,
+        weight_kg: input.weight_kg ?? null,
+        body_type: input.body_type ?? null,
       })
       .eq('user_id', requestingUser.id)
       .select('id, gym_id, updated_at')

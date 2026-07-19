@@ -34,9 +34,9 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const protectedPaths = ['/member-dashboard', '/gym-dashboard', '/admin', '/onboard', '/accept-policies', '/individual/app']
+  const protectedPaths = ['/member-dashboard', '/gym-dashboard', '/admin', '/onboard', '/accept-policies', '/individual/app', '/individual/onboarding']
   const isProtected = protectedPaths.some(p => request.nextUrl.pathname.startsWith(p))
-  const isIndividualPath = request.nextUrl.pathname.startsWith('/individual/app')
+  const isIndividualPath = request.nextUrl.pathname.startsWith('/individual/')
 
   if (!user && isProtected) {
     const url = request.nextUrl.clone()

@@ -22,11 +22,12 @@ export default async function IndividualAppLayout({ children }: { children: Reac
 
   if (!profile) redirect('/individual/login')
 
-  if (profile.audience !== 'individual') {
-    redirect(resolveHomeForProfile(profile))
-  }
-  if (!profile.onboarding_complete) {
-    redirect('/onboard')
+  // Single source of truth for "does this profile belong here right now" —
+  // covers both wrong product context (Gym/trainer/admin) and incomplete
+  // onboarding (→ /individual/onboarding, Phase 2) in one check.
+  const home = resolveHomeForProfile(profile)
+  if (home !== '/individual/app') {
+    redirect(home)
   }
 
   return (

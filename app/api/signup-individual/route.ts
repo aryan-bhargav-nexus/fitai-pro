@@ -54,7 +54,10 @@ export async function POST(req: NextRequest) {
 
     // Where the confirmation link should land the user after verifying. Restrict
     // to a same-origin relative path so we can't be used as an open redirect.
-    const safeNext = typeof next === 'string' && next.startsWith('/') ? next : '/onboard'
+    // Every account created through this route is audience: 'individual'
+    // below, so the dedicated Individual onboarding is always the correct
+    // fallback destination (Phase 2) — not the shared Gym-flavored /onboard.
+    const safeNext = typeof next === 'string' && next.startsWith('/') ? next : '/individual/onboarding'
 
     const service = createServiceClient()
 

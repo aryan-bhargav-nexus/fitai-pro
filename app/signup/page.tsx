@@ -132,7 +132,10 @@ function SignupInner() {
       theme: { color: '#3B82F6' },
       handler: () => {
         toast.success('Payment successful! Setting up your plan…')
-        router.push('/onboard')
+        // This page only ever sells individual-audience plans (see `plan`
+        // above), so the dedicated Individual onboarding is always correct
+        // here — Phase 2.
+        router.push('/individual/onboarding')
       },
       modal: {
         ondismiss: () => {
