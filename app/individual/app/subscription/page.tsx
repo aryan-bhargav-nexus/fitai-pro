@@ -13,6 +13,12 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day
 // date, real BCA/regeneration usage against real allowances — every number
 // here is read from the same server-authoritative state the entitlement
 // checks themselves enforce, never a separately-maintained display copy.
+//
+// Phase 6.7 Part 14: `plan_tier` is the SELECTED plan (what begins after the
+// trial); `effectiveTier` is what's actually granted right now (always
+// Starter while trialing — Phase 6.7 Part 4). This page must never show
+// "Current plan: Pro" while the person is still on the Starter trial — see
+// the "Current access" vs "Selected plan after trial" split below.
 export default async function IndividualSubscriptionPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -20,6 +26,7 @@ export default async function IndividualSubscriptionPage() {
     .from('profiles')
     .select('id, role, plan_tier, subscription_status, current_period_end, current_period_start, trial_started_at, trial_ends_at, first_charge_due_at, pending_plan_key, razorpay_subscription_id, past_due_since')
     .eq('user_id', user!.id)
+    .eq('audience', 'individual')
     .single()
 
   if (!profile) {
@@ -36,7 +43,10 @@ export default async function IndividualSubscriptionPage() {
 
   const now = new Date()
   const effectiveTier = getEffectiveEntitlementTier({ subscription_status: status, plan_tier: profile.plan_tier, past_due_since: profile.past_due_since }, now)
-  const plan = effectiveTier ? getPlan(effectiveTier) : null
+  const plan = effectiveTier ? getPlan(effectiveTier) : null // what's actually granted right now
+  // The plan selected for POST-TRIAL billing — during trialing/trial_cancelled
+  // this can differ from `plan` (e.g. selected Pro, currently on Starter).
+  const selectedPlan = profile.plan_tier ? getPlan(profile.plan_tier) : null
   // Go-live Part 10 — within the grace window the person keeps access (banner
   // reassures); once it closes, entitlements pause (no data is ever deleted).
   const inPastDueGrace = isPastDue && isPastDueGraceActive({ past_due_since: profile.past_due_since }, now)
@@ -55,7 +65,9 @@ export default async function IndividualSubscriptionPage() {
 
       <div className="rounded-2xl p-6 mb-6" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
         <div className="flex items-center justify-between mb-1">
-          <div className="text-xs font-bold uppercase tracking-widest" style={{ color: INDIVIDUAL_COLORS.emerald }}>Current plan</div>
+          <div className="text-xs font-bold uppercase tracking-widest" style={{ color: INDIVIDUAL_COLORS.emerald }}>
+            {(isTrialing || isTrialCancelled) ? 'Current access' : 'Current plan'}
+          </div>
           {isTrialing && (
             <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: 'rgba(59,130,246,0.15)', color: INDIVIDUAL_COLORS.blue }}>
               Free trial
@@ -72,8 +84,13 @@ export default async function IndividualSubscriptionPage() {
             </span>
           )}
         </div>
+        {/* Phase 6.7 Part 14 — never render the SELECTED plan's label here
+            while trialing/trial_cancelled; `plan` is already the effective
+            (Starter) tier for those two statuses, never the selected one. */}
         <div className="text-white font-syne font-bold text-2xl mb-2">
-          {plan?.label || (isPendingAuth ? 'Awaiting authorization' : 'Free preview')}
+          {(isTrialing || isTrialCancelled)
+            ? `${plan?.label || 'Starter'} Trial`
+            : plan?.label || (isPendingAuth ? 'Awaiting authorization' : 'Free preview')}
         </div>
 
         {isFree && (
@@ -84,11 +101,22 @@ export default async function IndividualSubscriptionPage() {
             We&rsquo;re waiting for your bank/payment app to confirm your {getPlan(profile.pending_plan_key || '')?.label || 'selected plan'} authorization. This can take a few minutes — refresh this page shortly.
           </p>
         )}
-        {(isTrialing || isTrialCancelled) && profile.trial_ends_at && (
+        {isTrialing && profile.trial_ends_at && (
+          <div className="text-white/50 text-sm space-y-1.5">
+            <p>Your {TRIAL_LENGTH_DAYS}-day Starter trial ends <strong className="text-white">{fmtDate(profile.trial_ends_at)}</strong>.</p>
+            {selectedPlan && (
+              <div className="pt-2 mt-2 space-y-1" style={{ borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+                <div className="flex justify-between"><span className="text-white/40">Selected plan after trial</span><span className="text-white">{selectedPlan.label}</span></div>
+                <div className="flex justify-between"><span className="text-white/40">Upcoming price</span><span className="text-white">₹{selectedPlan.priceInr}/month</span></div>
+                <div className="flex justify-between"><span className="text-white/40">Expected first charge</span><span className="text-white">{fmtDate(profile.first_charge_due_at || profile.trial_ends_at)}</span></div>
+                <div className="flex justify-between"><span className="text-white/40">Auto-renewal</span><span className="text-white">Enabled — cancel any time before your first charge to avoid billing</span></div>
+              </div>
+            )}
+          </div>
+        )}
+        {isTrialCancelled && profile.trial_ends_at && (
           <p className="text-white/50 text-sm">
-            {isTrialing
-              ? <>Your {TRIAL_LENGTH_DAYS}-day trial ends <strong className="text-white">{fmtDate(profile.trial_ends_at)}</strong> — {plan && `₹${plan.priceInr}/month`} begins automatically unless you cancel first.</>
-              : <>Cancelled — you keep access until <strong className="text-white">{fmtDate(profile.trial_ends_at)}</strong>, and you will not be charged.</>}
+            Cancelled — you keep Starter access until <strong className="text-white">{fmtDate(profile.trial_ends_at)}</strong>. You will not be charged, and your {selectedPlan?.label || 'selected'} selection will not begin.
           </p>
         )}
         {isActive && plan && (

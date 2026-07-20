@@ -40,6 +40,11 @@ const CompleteProfileSchema = z.object({
   // Phase 3, Training Intelligence Rule 10 — session length Vytal must fit
   // generated workouts within. Optional/unused by the Gym flow.
   session_duration_minutes: z.number().int().min(15).max(180).nullable().optional(),
+  // Phase 6.6: which of the caller's product-context rows this update
+  // targets. Every pre-6.6 caller omits it, resolving to is_primary=true —
+  // zero behavior change for existing traffic. Individual's own onboarding/
+  // profile-edit flows pass 'individual' explicitly.
+  audience: z.enum(['individual']).optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -66,10 +71,16 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServiceClient()
 
+    // Phase 6.6: scoped to the SPECIFIC product-context row this update is
+    // for — never an ambiguous "whichever row matches user_id" match, which
+    // would throw for a dual-context caller and, on the UPDATE below, would
+    // silently write to every row this identity owns if left unscoped.
+    const contextFilter = input.audience ? { audience: input.audience } : { is_primary: true }
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('id, gym_id')
       .eq('user_id', requestingUser.id)
+      .match(contextFilter)
       .single()
 
     if (profileError || !profile) {
@@ -103,7 +114,11 @@ export async function POST(req: NextRequest) {
         body_type: input.body_type ?? null,
         session_duration_minutes: input.session_duration_minutes ?? null,
       })
-      .eq('user_id', requestingUser.id)
+      // Phase 6.6: scoped to the exact profile row resolved above (by id,
+      // not user_id) — a dual-context person completing/editing ONE
+      // product's profile must never silently update the OTHER context's
+      // row too.
+      .eq('id', profile.id)
       .select('id, gym_id, updated_at')
       .single()
 

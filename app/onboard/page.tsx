@@ -98,7 +98,7 @@ export default function OnboardPage() {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-      const { data: p } = await supabase.from('profiles').select('audience').eq('user_id', user.id).single()
+      const { data: p } = await supabase.from('profiles').select('audience').eq('user_id', user.id).eq('is_primary', true).single()
       if (p?.audience) setAudience(p.audience)
     })()
   }, [])
@@ -116,7 +116,7 @@ export default function OnboardPage() {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-      const { data: p } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
+      const { data: p } = await supabase.from('profiles').select('*').eq('user_id', user.id).eq('is_primary', true).single()
       if (p) {
         if (p.primary_goal) setGoal(p.primary_goal as Goal)
         if (p.training_experience) setExperience(p.training_experience as Experience)

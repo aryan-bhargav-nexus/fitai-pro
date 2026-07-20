@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import ChangePasswordButton from '@/components/individual-app/ChangePasswordButton'
 import ReplayWalkthroughButtons from '@/components/individual-app/ReplayWalkthroughButtons'
+import { getMyProfileContexts, labelContexts } from '@/lib/identity/multiProduct'
 
 // Settings — "How do I want this product to behave?" (Phase 0.3, Section 4).
 // Phase 2 Part 11: only genuinely functional pieces are wired up (Account →
@@ -10,7 +11,14 @@ import ReplayWalkthroughButtons from '@/components/individual-app/ReplayWalkthro
 export default async function IndividualSettingsPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const { data: profile } = await supabase.from('profiles').select('email').eq('user_id', user!.id).single()
+  const { data: profile } = await supabase.from('profiles').select('email').eq('user_id', user!.id).eq('audience', 'individual').single()
+
+  // Phase 6.6 Part 20 — "Your Vytal Access." Informational/navigational
+  // only; never exposes role/audience/gym_id literals (labelContexts
+  // already produces human-readable labels). Empty for a single-context
+  // person — the section below simply doesn't render for them.
+  const contexts = await getMyProfileContexts(supabase)
+  const accessOptions = contexts.length > 1 ? await labelContexts(supabase, contexts) : []
 
   return (
     <div className="max-w-xl" data-tour="settings-overview">
@@ -42,6 +50,25 @@ export default async function IndividualSettingsPage() {
           </a>
         </div>
       </div>
+
+      {accessOptions.length > 1 && (
+        <>
+          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Your Vytal Access</div>
+          <div className="rounded-2xl overflow-hidden mb-8" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+            {accessOptions.map((opt, i) => (
+              <div key={opt.profileId} className="flex items-center justify-between px-5 py-4" style={{ borderBottom: i < accessOptions.length - 1 ? `1px solid ${INDIVIDUAL_COLORS.cardBorder}` : 'none' }}>
+                <div>
+                  <div className="text-white/80 text-sm font-medium">{opt.label}</div>
+                  <div className="text-white/30 text-xs mt-0.5">{opt.sublabel}</div>
+                </div>
+                <a href={opt.route} className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}>
+                  Open
+                </a>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Walkthroughs</div>
       <div className="mb-8">

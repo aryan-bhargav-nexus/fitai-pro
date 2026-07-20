@@ -76,6 +76,11 @@ export function computeIndividualSubscriptionPatch(input: ComputePatchInput): Su
     // for someone who has already trialed before, this is informational
     // only (their access is granted later, by an actual charge event) so a
     // second free trial can never be farmed via repeated authentications.
+    //
+    // `plan_tier` is set to the SELECTED plan (Starter/Pro/Elite) here, but
+    // that is never the in-trial entitlement itself (Phase 6.7 Part 4) — see
+    // lib/individual/trialState.getEffectiveEntitlementTier, which
+    // substitutes the fixed Starter entitlement for it while trialing.
     if (hasEverTrialed || !plan) return null
     const trialEndsAt = new Date(now.getTime() + TRIAL_LENGTH_DAYS * 86_400_000)
     return {

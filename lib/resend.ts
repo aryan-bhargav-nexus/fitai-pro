@@ -213,22 +213,31 @@ export async function sendIndividualWaitlistConfirmation(data: { firstName: stri
   return sent
 }
 
-// Phase 6 Part 9/10/11 — Day 13/14 trial reminders. Same disclosure content
-// both days (plan, exact amount, exact charge date, recurring-billing
-// notice, manage/cancel path per Phase 0.6 Section 8's no-manufactured-
-// urgency rule) — only the headline urgency differs, and even that stays
-// factual ("in 2 days" / "tomorrow"), never manipulative.
-function trialReminderHtml(opts: { firstName: string; headline: string; body: string; planLabel: string; priceInr: number; chargeDate: string }) {
-  const inr = '₹' + opts.priceInr.toLocaleString('en-IN')
+// Phase 6 Part 9/10/11, reconciled to the 7-day trial by Phase 6.7 Part 7/8
+// — Day 5/6 trial reminders. Same disclosure content both days (current
+// Starter trial access, selected plan, exact amount, exact charge date,
+// recurring-billing notice, manage/cancel path per Phase 0.6 Section 8's
+// no-manufactured-urgency rule) — only the headline urgency differs, and
+// even that stays factual ("in 2 days" / "tomorrow"), never manipulative.
+//
+// Phase 6.7 Part 4/7: CURRENT trial access (always Starter) and the
+// UPCOMING selected paid plan (Starter/Pro/Elite) are never conflated —
+// the copy states both explicitly, exactly as Part 7's worked example
+// requires ("You're currently enjoying Vytal Starter during your free
+// trial. Your selected Pro subscription is scheduled to begin on...").
+function trialReminderHtml(opts: { firstName: string; headline: string; selectedPlanLabel: string; selectedPriceInr: number; chargeDate: string }) {
+  const inr = '₹' + opts.selectedPriceInr.toLocaleString('en-IN')
+  const body = `You're currently enjoying Vytal Starter during your free trial. Your selected ${opts.selectedPlanLabel} subscription is scheduled to begin on ${opts.chargeDate} at ${inr}/month.`
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#071018;color:#fff;margin:0;padding:0">
     <div style="max-width:560px;margin:0 auto;padding:40px 24px">
       <div style="font-size:22px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#10B981);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:28px">Vytal</div>
       <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:28px">
         <h1 style="font-size:22px;font-weight:700;margin:0 0 12px;color:#fff">Hi ${escapeHtml(opts.firstName)}, ${escapeHtml(opts.headline)}</h1>
-        <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">${escapeHtml(opts.body)}</p>
+        <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">${escapeHtml(body)}</p>
         <table style="width:100%;font-size:14px;margin:20px 0;border-collapse:collapse">
-          <tr><td style="padding:6px 0;color:#6B7280">Plan</td><td style="padding:6px 0;color:#fff;text-align:right">${escapeHtml(opts.planLabel)}</td></tr>
-          <tr><td style="padding:6px 0;color:#6B7280">Amount</td><td style="padding:6px 0;color:#fff;text-align:right">${inr}/month</td></tr>
+          <tr><td style="padding:6px 0;color:#6B7280">Current access</td><td style="padding:6px 0;color:#fff;text-align:right">Vytal Starter (trial)</td></tr>
+          <tr><td style="padding:6px 0;color:#6B7280">Selected plan</td><td style="padding:6px 0;color:#fff;text-align:right">${escapeHtml(opts.selectedPlanLabel)}</td></tr>
+          <tr><td style="padding:6px 0;color:#6B7280">Price after trial</td><td style="padding:6px 0;color:#fff;text-align:right">${inr}/month</td></tr>
           <tr><td style="padding:6px 0;color:#6B7280">First charge</td><td style="padding:6px 0;color:#fff;text-align:right">${escapeHtml(opts.chargeDate)}</td></tr>
         </table>
         <p style="color:#6B7280;line-height:1.7;margin:0 0 16px;font-size:13px">Your subscription will renew automatically each month according to your payment authorization, until you cancel. You can manage or cancel any time from Settings.</p>
@@ -239,7 +248,7 @@ function trialReminderHtml(opts: { firstName: string; headline: string; body: st
   </body></html>`
 }
 
-export async function sendTrialDay13ReminderEmail(data: { to: string; firstName: string; planLabel: string; priceInr: number; chargeDate: string }) {
+export async function sendTrialDay5ReminderEmail(data: { to: string; firstName: string; selectedPlanLabel: string; selectedPriceInr: number; chargeDate: string }) {
   const resend = getResend()
   const { data: sent, error } = await resend.emails.send({
     from: FROM_EMAIL,
@@ -247,18 +256,17 @@ export async function sendTrialDay13ReminderEmail(data: { to: string; firstName:
     subject: 'Your Vytal trial ends in 2 days',
     html: trialReminderHtml({
       firstName: data.firstName,
-      headline: 'your trial ends in 2 days.',
-      body: `Your Vytal ${data.planLabel} subscription is scheduled to begin on ${data.chargeDate}.`,
-      planLabel: data.planLabel,
-      priceInr: data.priceInr,
+      headline: 'your 7-day trial ends in 2 days.',
+      selectedPlanLabel: data.selectedPlanLabel,
+      selectedPriceInr: data.selectedPriceInr,
       chargeDate: data.chargeDate,
     }),
   })
-  if (error) throw new Error(`Failed to send trial day-13 reminder: ${error.message}`)
+  if (error) throw new Error(`Failed to send trial day-5 reminder: ${error.message}`)
   return sent
 }
 
-export async function sendTrialDay14ReminderEmail(data: { to: string; firstName: string; planLabel: string; priceInr: number; chargeDate: string }) {
+export async function sendTrialDay6ReminderEmail(data: { to: string; firstName: string; selectedPlanLabel: string; selectedPriceInr: number; chargeDate: string }) {
   const resend = getResend()
   const { data: sent, error } = await resend.emails.send({
     from: FROM_EMAIL,
@@ -266,24 +274,26 @@ export async function sendTrialDay14ReminderEmail(data: { to: string; firstName:
     subject: 'Your Vytal trial ends tomorrow',
     html: trialReminderHtml({
       firstName: data.firstName,
-      headline: 'your trial ends tomorrow.',
-      body: `Your Vytal ${data.planLabel} subscription is scheduled to begin on ${data.chargeDate}.`,
-      planLabel: data.planLabel,
-      priceInr: data.priceInr,
+      headline: 'your Vytal trial ends tomorrow.',
+      selectedPlanLabel: data.selectedPlanLabel,
+      selectedPriceInr: data.selectedPriceInr,
       chargeDate: data.chargeDate,
     }),
   })
-  if (error) throw new Error(`Failed to send trial day-14 reminder: ${error.message}`)
+  if (error) throw new Error(`Failed to send trial day-6 reminder: ${error.message}`)
   return sent
 }
 
-// Phase 6.5 Part 14 — the Vytal Individual waitlist launch announcement.
-// Built and ready; NOT wired to any automatic trigger anywhere in this
-// codebase — only /api/admin/waitlist-launch can call this, and only a
-// super_admin, in an explicit `send` or `test` request, can reach that
-// route. No trial language: the 15-day trial has not been verified against
-// a real/TEST-mode Razorpay account (Phase 6 report Section 2), so this
-// copy stays deliberately trial-silent per the brief's own instruction.
+// Phase 6.5 Part 14, reconciled to the 7-day trial by Phase 6.7 Part 15/22 —
+// the Vytal Individual waitlist launch announcement. Built and ready; NOT
+// wired to any automatic trigger anywhere in this codebase — only
+// /api/admin/waitlist-launch can call this, and only a super_admin, in an
+// explicit `send` or `test` request, can reach that route. No trial
+// language: the 7-day trial has not been verified against a real/TEST-mode
+// Razorpay account (Phase 6 report Section 2), so this copy stays
+// deliberately trial-silent until the production billing/trial funnel
+// passes final launch verification (Phase 6.7 Part 15) — never advertise a
+// duration this codebase hasn't proven end-to-end.
 export async function sendLaunchAnnouncementEmail(data: { to: string; firstName: string }) {
   const resend = getResend()
   const firstName = (data.firstName || 'there').trim() || 'there'

@@ -11,6 +11,7 @@ export default async function IndividualProfileEditPage() {
     .from('profiles')
     .select('id, primary_goal, target_goal, goal_timeframe, training_experience, days_available, dietary_preference, diet_budget, supplements_ok, injury_history, height_cm, weight_kg, body_type, age')
     .eq('user_id', user.id)
+    .eq('audience', 'individual')
     .single()
 
   if (!profile) redirect('/individual/login')

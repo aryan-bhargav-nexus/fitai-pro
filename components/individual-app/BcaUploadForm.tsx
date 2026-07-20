@@ -39,6 +39,7 @@ export default function BcaUploadForm() {
       const uploadForm = new FormData()
       uploadForm.append('file', imageFile)
       uploadForm.append('memberId', user.id)
+      uploadForm.append('audience', 'individual')
       const uploadRes = await fetch('/api/upload-inbody', { method: 'POST', body: uploadForm })
       if (!uploadRes.ok) {
         const { error } = await uploadRes.json()
@@ -49,7 +50,7 @@ export default function BcaUploadForm() {
       const extractRes = await fetch('/api/extract-inbody', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path, memberId: user.id }),
+        body: JSON.stringify({ path, memberId: user.id, audience: 'individual' }),
       })
       if (!extractRes.ok) {
         let msg = 'Failed to read your BCA report. Please upload a clear photo and try again.'
@@ -60,7 +61,7 @@ export default function BcaUploadForm() {
       const generateRes = await fetch('/api/generate-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: user.id, source: 'bca' }),
+        body: JSON.stringify({ memberId: user.id, source: 'bca', audience: 'individual' }),
       })
       if (!generateRes.ok) {
         let msg = 'Your BCA was saved, but we could not refresh your plan.'

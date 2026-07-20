@@ -122,9 +122,23 @@ drop policy if exists "Anyone authenticated can read prompts" on public.ai_promp
 -- ------------------------------------------------------------
 update storage.buckets set public = false where id = 'inbody-images';
 
+-- Pre-hardening policy names (dropped so their broader/looser rules never
+-- coexist with the owner-scoped ones below).
 drop policy if exists "Authenticated users can upload inbody images" on storage.objects;
 drop policy if exists "Anyone can view inbody images" on storage.objects;
 drop policy if exists "Users can delete their own inbody images" on storage.objects;
+-- Phase 6.7 hotfix — this block previously dropped only the pre-hardening
+-- names above, not the three names it actually creates below, so a second
+-- run of this file (already applied once) failed with `policy "Users
+-- upload own inbody images" for table "objects" already exists` — the same
+-- non-idempotency bug found and fixed in supabase/multi-product-identity.sql
+-- (see that file's Phase 6.7 hotfix comment). Fixed the same way: drop each
+-- policy this block creates before re-creating it. The `using`/`with check`
+-- conditions below are byte-for-byte unchanged — re-creating them is
+-- security-equivalent, never weaker.
+drop policy if exists "Users upload own inbody images" on storage.objects;
+drop policy if exists "Users read own inbody images" on storage.objects;
+drop policy if exists "Users delete own inbody images" on storage.objects;
 
 -- Upload: only into your own <authUserId>-prefixed path.
 create policy "Users upload own inbody images"

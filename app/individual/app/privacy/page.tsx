@@ -12,7 +12,7 @@ export default async function IndividualPrivacyPage() {
   const { data: { user } } = await supabase.auth.getUser()
 
   const service = createServiceClient()
-  const { data: profile } = await service.from('profiles').select('id').eq('user_id', user!.id).single()
+  const { data: profile } = await service.from('profiles').select('id').eq('user_id', user!.id).eq('audience', 'individual').single()
   const requests = profile ? await listMemberDataRequests(service, profile.id) : []
   const hasPendingDeletion = requests.some(r => r.request_type === 'deletion' && r.status !== 'completed' && r.status !== 'rejected')
 

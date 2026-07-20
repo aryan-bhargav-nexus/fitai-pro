@@ -16,6 +16,7 @@ export default async function IndividualBcaPage() {
     .from('profiles')
     .select('id, role, plan_tier, subscription_status, trial_started_at, current_period_start')
     .eq('user_id', user!.id)
+    .eq('audience', 'individual')
     .single()
 
   const entitlement = profile ? await getScanEntitlement(supabase, profile) : null

@@ -47,10 +47,14 @@ export interface VyraContext {
 }
 
 export async function assembleVyraContext(supabase: SupabaseClient, userId: string): Promise<VyraContext | null> {
+  // Phase 6.6: scoped to the Individual-audience row specifically — a
+  // dual-context person whose primary identity is Gym must still get VYRA
+  // grounded in their real Individual data, never an ambiguous default.
   const { data: profile } = await supabase
     .from('profiles')
     .select('id, name, primary_goal, target_goal, height_cm, weight_kg, body_type, training_experience, days_available, session_duration_minutes, available_equipment, dietary_preference, allergens, other_allergens, injury_history')
     .eq('user_id', userId)
+    .eq('audience', 'individual')
     .single()
 
   if (!profile) return null

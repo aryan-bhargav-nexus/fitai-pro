@@ -35,6 +35,7 @@ export default async function IndividualHomePage() {
     .from('profiles')
     .select('id, name, primary_goal, target_goal, role, plan_tier, subscription_status, trial_started_at, current_period_start')
     .eq('user_id', user!.id)
+    .eq('audience', 'individual')
     .single()
 
   const [{ data: plan }, { data: latestBca }] = profile

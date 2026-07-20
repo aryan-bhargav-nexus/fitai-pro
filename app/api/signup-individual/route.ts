@@ -61,10 +61,19 @@ export async function POST(req: NextRequest) {
 
     const service = createServiceClient()
 
-    // Reject if this email already has an account.
+    // Reject if this email already has an account. Phase 6.6 Part 22: this
+    // is deliberately NOT "email invalid" — it's an existing-identity signal,
+    // with a machine-readable `code` so the client can route to "sign in to
+    // add this product" rather than a dead-end error. If that identity
+    // doesn't yet have an Individual context, signing in lets them reach
+    // /api/individual/add-context (Phase 6.6 Part 4) to add one — no second
+    // email, no duplicate auth user.
     const { data: existing } = await service.from('profiles').select('id').eq('email', email).maybeSingle()
     if (existing) {
-      return NextResponse.json({ error: 'An account with this email already exists. Try signing in.' }, { status: 409 })
+      return NextResponse.json({
+        error: 'An account with this email already exists.',
+        code: 'ACCOUNT_EXISTS',
+      }, { status: 409 })
     }
 
     // Use the standard signUp so Supabase sends its confirmation email. When
@@ -82,7 +91,7 @@ export async function POST(req: NextRequest) {
 
     if (signUpErr || !signUpData.user) {
       if (signUpErr?.message?.toLowerCase().includes('already') || signUpErr?.message?.toLowerCase().includes('registered')) {
-        return NextResponse.json({ error: 'An account with this email already exists. Try signing in.' }, { status: 409 })
+        return NextResponse.json({ error: 'An account with this email already exists.', code: 'ACCOUNT_EXISTS' }, { status: 409 })
       }
       return NextResponse.json({ error: signUpErr?.message || 'Could not create account.' }, { status: 400 })
     }

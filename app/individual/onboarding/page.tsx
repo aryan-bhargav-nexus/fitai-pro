@@ -117,7 +117,7 @@ export default function IndividualOnboardingPage() {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/individual/login'); return }
-      const { data: p } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle()
+      const { data: p } = await supabase.from('profiles').select('*').eq('user_id', user.id).eq('audience', 'individual').maybeSingle()
       if (!p) return
       if (p.primary_goal) setGoal(p.primary_goal)
       if (p.training_experience) setExperience(p.training_experience)
@@ -179,6 +179,7 @@ export default function IndividualOnboardingPage() {
         const uploadForm = new FormData()
         uploadForm.append('file', imageFile)
         uploadForm.append('memberId', user.id)
+        uploadForm.append('audience', 'individual')
         const uploadRes = await fetch('/api/upload-inbody', { method: 'POST', body: uploadForm })
         if (!uploadRes.ok) {
           const { error } = await uploadRes.json()
@@ -210,6 +211,7 @@ export default function IndividualOnboardingPage() {
         // written alongside a real scan, so it can never masquerade as a
         // measured result (Phase 2 Part 5).
         body_type: bcaChoice === 'skip' ? bodyType : null,
+        audience: 'individual' as const,
       }
 
       const profileRes = await fetch('/api/complete-profile', {
@@ -227,7 +229,7 @@ export default function IndividualOnboardingPage() {
         const extractRes = await fetch('/api/extract-inbody', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path, memberId: user.id }),
+          body: JSON.stringify({ path, memberId: user.id, audience: 'individual' }),
         })
         if (!extractRes.ok) {
           let msg = 'Failed to read your BCA report. Please upload a clear photo and try again.'
@@ -239,7 +241,7 @@ export default function IndividualOnboardingPage() {
       const generateRes = await fetch('/api/generate-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: user.id, source: 'onboarding' }),
+        body: JSON.stringify({ memberId: user.id, source: 'onboarding', audience: 'individual' }),
       })
       if (!generateRes.ok) {
         let msg = 'Failed to generate your plans'

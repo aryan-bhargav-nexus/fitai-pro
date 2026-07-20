@@ -18,7 +18,7 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const service = createServiceClient()
-    const { data: profile } = await service.from('profiles').select('id, audience').eq('user_id', user.id).single()
+    const { data: profile } = await service.from('profiles').select('id, audience').eq('user_id', user.id).eq('audience', 'individual').single()
     if (!profile || profile.audience !== 'individual') return NextResponse.json({ error: 'Not available' }, { status: 403 })
 
     const question = await selectNextCheckinQuestion(service, profile.id)
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const service = createServiceClient()
-    const { data: profile } = await service.from('profiles').select('id, audience').eq('user_id', user.id).single()
+    const { data: profile } = await service.from('profiles').select('id, audience').eq('user_id', user.id).eq('audience', 'individual').single()
     if (!profile || profile.audience !== 'individual') return NextResponse.json({ error: 'Not available' }, { status: 403 })
 
     if (!(await checkRateLimit(`vyra-checkin:${profile.id}`, 10, 60 * 60 * 1000))) {

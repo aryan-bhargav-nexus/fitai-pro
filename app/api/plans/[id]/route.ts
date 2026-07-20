@@ -30,6 +30,7 @@ export async function PATCH(
       .from('profiles')
       .select('id, role, gym_id')
       .eq('user_id', requestingUser.id)
+      .eq('is_primary', true)
       .single()
 
     if (!requesterProfile || !['gym_owner', 'trainer', 'super_admin'].includes(requesterProfile.role)) {

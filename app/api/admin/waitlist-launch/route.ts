@@ -28,7 +28,7 @@ async function requireSuperAdmin() {
   const { data: { user } } = await userSupabase.auth.getUser()
   if (!user) return null
   const supabase = createServiceClient()
-  const { data: profile } = await supabase.from('profiles').select('role').eq('user_id', user.id).single()
+  const { data: profile } = await supabase.from('profiles').select('role').eq('user_id', user.id).eq('is_primary', true).single()
   if (profile?.role !== 'super_admin') return null
   return supabase
 }

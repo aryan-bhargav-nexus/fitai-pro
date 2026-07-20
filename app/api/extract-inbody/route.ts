@@ -28,6 +28,13 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const memberId: string | undefined = body.memberId
     let path: string | undefined = body.path
+    // Phase 6.6: this route is shared across every product — a dual-context
+    // caller may own more than one profiles row per user_id. An explicit
+    // `audience` field (matching /api/generate-plans' pattern) lets an
+    // Individual-context caller target their real Individual row; every
+    // existing caller omits it and keeps resolving to the primary row,
+    // exactly as this query always has (zero behavior change).
+    const requestedAudience: string | undefined = body.audience
 
     if (!path && typeof body.imageUrl === 'string') {
       const m = body.imageUrl.match(/inbody\/[^?]+/)
@@ -73,11 +80,10 @@ export async function POST(req: NextRequest) {
     }
 
     // DB foreign keys reference profiles.id, so resolve it from the auth user id
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('id, gym_id')
-      .eq('user_id', memberId)
-      .single()
+    const profileQuery = supabase.from('profiles').select('id, gym_id').eq('user_id', memberId)
+    const { data: profile, error: profileError } = requestedAudience
+      ? await profileQuery.eq('audience', requestedAudience).single()
+      : await profileQuery.eq('is_primary', true).single()
     if (profileError || !profile) {
       return NextResponse.json({ error: 'Profile not found for this member' }, { status: 404 })
     }

@@ -76,7 +76,7 @@ async function ensureUser(supabase: SB, email: string, name: string, role: strin
   }
   const { data: created, error } = await supabase.auth.admin.createUser({ email, password: DEMO_PASSWORD!, email_confirm: true, user_metadata: { name, role } })
   if (error || !created.user) throw new Error(`create ${email} failed: ${error?.message}`)
-  const { data: prof } = await supabase.from('profiles').select('id').eq('user_id', created.user.id).single()
+  const { data: prof } = await supabase.from('profiles').select('id').eq('user_id', created.user.id).eq('is_primary', true).single()
   if (!prof) throw new Error(`profile not created for ${email}`)
   return { userId: created.user.id, profileId: prof.id }
 }

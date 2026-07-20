@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
       .from('profiles')
       .select('role')
       .eq('user_id', requestingUser.id)
+      .eq('is_primary', true)
       .single()
 
     if (!reqProfile || reqProfile.role !== 'super_admin') {

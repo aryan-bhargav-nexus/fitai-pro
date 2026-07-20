@@ -9,7 +9,12 @@ import { z } from 'zod'
 // at it. See docs/architecture/events-and-state.md for the full rationale.
 
 export const MemberCreatedPayload = z.object({
-  creation_method: z.enum(['signup_individual', 'staff_created']),
+  creation_method: z.enum([
+    'signup_individual', 'staff_created',
+    // Phase 6.6 — multi-product identity: a second product-context row
+    // added to an ALREADY EXISTING auth identity, never a new auth user.
+    'individual_add_context', 'staff_created_linked_existing_identity',
+  ]),
 })
 export type MemberCreatedPayload = z.infer<typeof MemberCreatedPayload>
 

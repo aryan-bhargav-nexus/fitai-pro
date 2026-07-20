@@ -33,10 +33,16 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServiceClient()
 
+    // Phase 6.6: is_primary disambiguates in case the calling owner has since
+    // added a second product context of their own (e.g. also subscribed to
+    // Vytal Individual) — their Gym-owner identity is always their primary
+    // row (Individual, added second, is never primary), so this keeps
+    // resolving to the correct identity exactly as it always has.
     const { data: requesterProfile } = await supabase
       .from('profiles')
       .select('id, role, gym_id')
       .eq('user_id', requestingUser.id)
+      .eq('is_primary', true)
       .single()
 
     if (!requesterProfile || requesterProfile.role !== 'gym_owner') {
@@ -65,6 +71,76 @@ export async function POST(req: NextRequest) {
           { status: 403 },
         )
       }
+    }
+
+    // Phase 6.6 Part 5/7/22 — same-email collision handling. If this email
+    // already belongs to a Vytal identity (e.g. an existing Individual
+    // subscriber the gym wants to add as a member), LINK a new gym-context
+    // profile row to that existing auth identity instead of attempting
+    // auth.admin.createUser() again, which Supabase Auth would reject
+    // outright (duplicate email) — previously surfaced to the gym owner as
+    // an opaque, unexplained failure with no way to proceed.
+    const { data: existingRows } = await supabase
+      .from('profiles')
+      .select('id, user_id, name, email, audience, gym_id')
+      .eq('email', email)
+
+    if (existingRows && existingRows.length > 0) {
+      const alreadyThisGym = existingRows.find(r => r.gym_id === gymId)
+      if (alreadyThisGym) {
+        return NextResponse.json({ error: 'This person is already a member of this gym.' }, { status: 409 })
+      }
+
+      const existingUserId = existingRows[0].user_id
+      const { data: linkedProfile, error: linkError } = await supabase
+        .from('profiles')
+        .insert({
+          user_id: existingUserId,
+          gym_id: gymId,
+          role: 'member',
+          name: existingRows[0].name || name,
+          email,
+          audience: gymAudience,
+          onboarding_complete: false,
+          is_primary: false,
+        })
+        .select('id, gym_id')
+        .single()
+
+      if (linkError || !linkedProfile) {
+        // Most likely cause: unique(user_id, audience) — this identity
+        // already has a row of this SAME audience (e.g. already a member of
+        // a DIFFERENT gym; two concurrent 'gym' contexts for one person
+        // aren't supported in V1 — see Phase 6.6 report Section 3/37).
+        return NextResponse.json({
+          error: 'This email already belongs to a Vytal account that can’t be added to this gym automatically. Please contact support.',
+        }, { status: 409 })
+      }
+
+      const emitResult = await emitMemberEvent(supabase, {
+        eventType: 'member.created',
+        memberId: linkedProfile.id,
+        gymId: linkedProfile.gym_id,
+        payload: { creation_method: 'staff_created_linked_existing_identity' },
+        actorType: 'owner',
+        actorId: requesterProfile.id,
+        source: 'create-member',
+      })
+      if (emitResult.ok && !emitResult.duplicate) {
+        await applyEventToMemberState(supabase, {
+          id: emitResult.event.id,
+          member_id: linkedProfile.id,
+          gym_id: linkedProfile.gym_id,
+          event_type: 'member.created',
+          event_data: emitResult.event.event_data,
+          occurred_at: emitResult.event.occurred_at,
+        })
+      }
+
+      // No temp password / welcome-credentials email — this person already
+      // has a working Vytal login. A "you've been added" notification is a
+      // real gap (Phase 6.6 report Section 37), not silently faked here.
+      return NextResponse.json({ success: true, userId: existingUserId, linkedExistingAccount: true })
     }
 
     const tempPassword = generateTempPassword()

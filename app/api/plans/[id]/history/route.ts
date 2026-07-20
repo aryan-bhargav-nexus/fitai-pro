@@ -29,6 +29,7 @@ export async function GET(
       .from('profiles')
       .select('id, role, gym_id')
       .eq('user_id', requestingUser.id)
+      .eq('is_primary', true)
       .single()
 
     if (!requesterProfile) {

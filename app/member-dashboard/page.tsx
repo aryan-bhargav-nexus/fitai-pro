@@ -15,6 +15,7 @@ export default async function MemberDashboardPage() {
     .from('profiles')
     .select('*')
     .eq('user_id', user.id)
+    .eq('is_primary', true)
     .single()
 
   if (!profile) redirect('/login')

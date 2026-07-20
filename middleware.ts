@@ -10,7 +10,8 @@ import { CURRENT_POLICY_VERSIONS } from '@/lib/privacy/policies'
 // function specifically so it's safe to import here (edge runtime) as well
 // as from server/client components — one shared post-auth destination rule
 // instead of duplicating it per call site (Phase 1 separation).
-import { resolveHomeForProfile } from '@/lib/product-context'
+// Edge-safe (no next/headers) — same reasoning as product-context.ts above.
+import { resolveLoginRouting } from '@/lib/identity/multiProduct'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -34,7 +35,7 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const protectedPaths = ['/member-dashboard', '/gym-dashboard', '/admin', '/onboard', '/accept-policies', '/individual/app', '/individual/onboarding']
+  const protectedPaths = ['/member-dashboard', '/gym-dashboard', '/admin', '/onboard', '/accept-policies', '/individual/app', '/individual/onboarding', '/choose-context']
   const isProtected = protectedPaths.some(p => request.nextUrl.pathname.startsWith(p))
   const isIndividualPath = request.nextUrl.pathname.startsWith('/individual/')
 
@@ -56,7 +57,11 @@ export async function middleware(request: NextRequest) {
   // acceptance — an existing user with no row on file is treated exactly
   // like a brand-new one.
   if (user && isProtected && !request.nextUrl.pathname.startsWith('/accept-policies')) {
-    const { data: memberProfile } = await supabase.from('profiles').select('id').eq('user_id', user.id).maybeSingle()
+    // Phase 6.6: is_primary disambiguates for a dual-context identity —
+    // checked against their primary context's acceptance record, exactly
+    // the single row this query already resolved to for every existing
+    // (single-context) user before this migration.
+    const { data: memberProfile } = await supabase.from('profiles').select('id').eq('user_id', user.id).eq('is_primary', true).maybeSingle()
     if (memberProfile) {
       const { count } = await supabase
         .from('policy_acceptances')
@@ -75,16 +80,29 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (user && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/individual/login')) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, audience, onboarding_complete')
-      .eq('user_id', user.id)
-      .single()
+  // Phase 6.6 Part 4/22: `?link=1` marks arrival at /individual/login
+  // specifically to add an Individual context to an already-authenticated
+  // OTHER identity (see app/individual/signup/page.tsx's "account exists"
+  // prompt) — exempted from the auto-redirect below so the page itself can
+  // run its add-context flow instead of being bounced away first.
+  const isLinkingFlow = request.nextUrl.pathname === '/individual/login' && request.nextUrl.searchParams.get('link') === '1'
 
-    if (profile) {
-      const url = request.nextUrl.clone()
-      url.pathname = resolveHomeForProfile(profile)
+  if (user && !isLinkingFlow && (request.nextUrl.pathname === '/login' || request.nextUrl.pathname === '/individual/login')) {
+    // Phase 6.6 Part 9/10/11 — multi-context-aware login routing. Every
+    // context this identity owns is resolved server-side (never trusts the
+    // request); a single-context person routes exactly as
+    // resolveHomeForProfile always routed them (zero behavior change). A
+    // multi-context person routes to their last-used context if they have
+    // one recorded, otherwise to the context chooser — never guessed from
+    // profiles.audience alone.
+    const { routing } = await resolveLoginRouting(supabase, user.id)
+    const url = request.nextUrl.clone()
+    if (routing.type === 'none') {
+      // No profile row at all — fall through to whatever page-level
+      // handling exists rather than redirecting into a dead end.
+    } else {
+      url.pathname = routing.type === 'chooser' ? '/choose-context' : routing.route
+      url.search = ''
       return NextResponse.redirect(url)
     }
   }

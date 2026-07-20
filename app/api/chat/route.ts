@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     const supabase = createServiceClient()
 
     // DB foreign keys reference profiles.id, so resolve it from the auth user id
-    const profileRes = await supabase.from('profiles').select('*').eq('user_id', memberId).single()
+    const profileRes = await supabase.from('profiles').select('*').eq('user_id', memberId).eq('is_primary', true).single()
     const profile = profileRes.data
     const profileId = profile?.id
 

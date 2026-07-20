@@ -55,13 +55,17 @@ export async function createPlan(name: string, amountPaise: number, description:
 
 // Create a subscription against a plan. total_count = number of billing cycles.
 //
-// Phase 6 Part 4/6: `startAt` is Razorpay's documented mechanism for a free
-// trial on a recurring subscription — the customer authorizes the mandate
-// now (via Razorpay Checkout, same client-side flow already used for
-// immediate-charge plans), but the first actual charge is deferred to
-// `startAt`. This is how "establish authorization before the trial, first
-// real charge only after 15 days" is implemented without ever handling a
-// raw card/payment credential ourselves.
+// Phase 6 Part 4/6, reconciled to 7 days by Phase 6.7: `startAt` is
+// Razorpay's documented mechanism for a free trial on a recurring
+// subscription — the customer authorizes the mandate now (via Razorpay
+// Checkout, same client-side flow already used for immediate-charge plans),
+// but the first actual charge is deferred to `startAt`. This is how
+// "establish authorization before the trial, first real charge only after
+// TRIAL_LENGTH_DAYS (7) days" is implemented without ever handling a raw
+// card/payment credential ourselves. `startAt` is computed by the caller
+// (app/api/razorpay/create-subscription/route.ts) from the single canonical
+// TRIAL_LENGTH_DAYS constant — never a second, independently-hardcoded
+// number here.
 //
 // CONFIDENCE NOTE (Phase 6 report, Section 2): `start_at` on subscription
 // creation, and the `subscription.authenticated` webhook event firing once

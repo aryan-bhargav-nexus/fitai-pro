@@ -46,7 +46,9 @@ beforeEach(async () => {
 
 function seedProfile(opts: { token: string; userId: string; profileId: string; role: string; gymId: string | null }) {
   hoisted.users[opts.token] = { id: opts.userId }
-  ;(hoisted.db.profiles ||= []).push({ id: opts.profileId, user_id: opts.userId, role: opts.role, gym_id: opts.gymId })
+  // Phase 6.6: is_primary=true — single-context fixture, matching the
+  // migration's backfill for all existing accounts.
+  ;(hoisted.db.profiles ||= []).push({ id: opts.profileId, user_id: opts.userId, role: opts.role, gym_id: opts.gymId, is_primary: true })
 }
 
 function seedPlan(id: string, memberId: string) {

@@ -52,20 +52,31 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Plan not set up in Razorpay yet.' }, { status: 400 })
     }
 
+    // Phase 6.6: resolved by (user_id, audience) — the SPECIFIC product
+    // context this checkout is for — not an ambiguous "whichever row is
+    // primary" lookup. A dual-context person (e.g. an existing Gym member
+    // who added an Individual context) purchasing Individual must have this
+    // resolve to their Individual row, never their Gym row, regardless of
+    // which one is primary for them.
     const { data: profile } = await supabase
       .from('profiles')
       .select('id, gym_id, role, audience, trial_started_at, subscription_status, razorpay_subscription_id')
       .eq('user_id', user.id)
-      .single()
-    if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
+      .eq('audience', plan.audience)
+      .maybeSingle()
+    if (!profile) {
+      return NextResponse.json({
+        error: plan.audience === 'individual'
+          ? 'Add Vytal Individual to your account first.'
+          : 'Profile not found for this product.',
+      }, { status: 404 })
+    }
 
     const isIndividual = plan.audience === 'individual'
-    // Phase 6.5 — cross-audience isolation. A Trainer/Gym/Academy-audience
-    // account (role='gym_owner', audience!='individual') must never be able
-    // to purchase an Individual plan through a manipulated request, which
-    // would otherwise write individual_* entitlement onto a non-Individual
-    // profile row with no further checks. Equally, only an org owner may buy
-    // an org (Trainer/Academy/Gym) plan — unchanged, pre-existing check.
+    // Phase 6.5/6.6 — cross-audience isolation. Retained as a defensive
+    // second check even though the audience-scoped query above already
+    // makes a cross-audience match structurally impossible — belt and
+    // suspenders against a future change to the query above.
     if (!canPurchaseAudiencePlan(plan.audience, profile.audience)) {
       return NextResponse.json({ error: 'This plan is only available on an Individual account.' }, { status: 403 })
     }
@@ -90,15 +101,33 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Phase 6 Part 4/7: a person who has never trialed gets the 15-day trial
-    // — authorization now, first real charge deferred via `startAt`. Someone
-    // who has already trialed once (ever, per hasEverTrialed) is charged
-    // immediately instead of getting a second trial (Part 7's "prevent
-    // repeatedly creating trials to farm entitlements"); this still lets a
-    // genuinely lapsed subscriber resubscribe normally (Phase 0.6 Section 5's
-    // Reactivation), just without a second free window.
+    // Phase 6 Part 4/7, reconciled to 7 days by Phase 6.7: a person who has
+    // never trialed gets the 7-day trial — authorization now, first real
+    // charge deferred via `startAt`. The trial ALWAYS grants Starter-level
+    // entitlement regardless of which plan they select here (Phase 6.7 Part
+    // 4 — enforced in lib/individual/trialState.getEffectiveEntitlementTier,
+    // not here); `planKey` is only ever the plan they're authorizing for
+    // POST-TRIAL billing. Someone who has already trialed once (ever, per
+    // hasEverTrialed) is charged immediately instead of getting a second
+    // trial (Part 7's "prevent repeatedly creating trials to farm
+    // entitlements"); this still lets a genuinely lapsed subscriber
+    // resubscribe normally (Phase 0.6 Section 5's Reactivation), just
+    // without a second free window.
     // Trainer/Academy/Gym subscriptions are entirely unaffected — this
     // branch only ever runs for `audience: 'individual'` (Phase 6 Part 18).
+    // Phase 6.7 Part 3 — KNOWN, DOCUMENTED TIMING GAP: `startAt` is computed
+    // from `TRIAL_LENGTH_DAYS` measured from NOW (checkout start), but the
+    // trial's own `trial_started_at`/`trial_ends_at` (lib/individual/
+    // subscriptionWebhookLogic.ts) are stamped later, from the
+    // `subscription.authenticated` webhook's own clock. The gap between "user
+    // clicks subscribe" and "Razorpay confirms the mandate" is normally
+    // seconds, occasionally minutes — never re-derived or trusted from the
+    // client either way. The two clocks are never reconciled after the fact;
+    // Razorpay's first charge fires at `startAt` regardless of the exact
+    // `trial_ends_at` value stored here, so a real-world trial is "7 days
+    // plus this small authorization delay," not exactly 7×86400 seconds.
+    // This has been true since Phase 6 (previously a 15-day version of the
+    // same gap) and is unchanged by this phase beyond the new 7-day number.
     const grantsTrial = isIndividual && !hasEverTrialed(profile)
     const startAt = grantsTrial ? Math.floor(Date.now() / 1000) + TRIAL_LENGTH_DAYS * 86_400 : undefined
 

@@ -30,6 +30,7 @@ export default async function IndividualProfilePage() {
     .from('profiles')
     .select('name, email, age, gender, primary_goal, target_goal, training_experience, dietary_preference, plan_tier, height_cm, weight_kg, body_type')
     .eq('user_id', user!.id)
+    .eq('audience', 'individual')
     .single()
 
   const rows: [string, string | number | null | undefined][] = [

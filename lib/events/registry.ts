@@ -147,6 +147,7 @@ export function isKnownEventType(eventType: string): eventType is MemberEventTyp
 // strings" from becoming de facto source values (per the approved design).
 export const EVENT_SOURCES = [
   'signup-individual',
+  'individual-add-context',
   'create-member',
   'onboarding',
   'bca-upload',

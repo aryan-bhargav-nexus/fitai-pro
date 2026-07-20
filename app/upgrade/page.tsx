@@ -20,11 +20,16 @@ function loadRazorpay(): Promise<boolean> {
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
 
-// Phase 6 Part 4/6/21 — the Individual trial-first checkout. Establishes
-// Razorpay recurring-payment authorization; the actual trial does not
-// activate here (that only happens once the webhook confirms authorization
-// — Phase 6 Part 5) — this page only ever reports that authorization was
-// *submitted*, never that a trial or subscription is now active.
+// Phase 6 Part 4/6/21, reconciled by Phase 6.7 Part 13 — the Individual
+// trial-first checkout. Establishes Razorpay recurring-payment authorization;
+// the actual trial does not activate here (that only happens once the
+// webhook confirms authorization — Phase 6 Part 5) — this page only ever
+// reports that authorization was *submitted*, never that a trial or
+// subscription is now active.
+//
+// Phase 6.7 Part 4/13: the trial ALWAYS grants Starter access, whichever
+// plan is selected here — this page must never claim the selected plan
+// itself is usable during the trial, only that it's what begins afterward.
 export default function UpgradePage() {
   const router = useRouter()
   const plans = plansForAudience('individual')
@@ -53,13 +58,13 @@ export default function UpgradePage() {
       subscription_id: sub.subscriptionId,
       name: 'Vytal',
       description: sub.trial
-        ? `Vytal ${sub.planLabel} — ${TRIAL_LENGTH_DAYS}-day free trial, then ${inr(sub.priceInr)}/month`
+        ? `${TRIAL_LENGTH_DAYS}-day free trial of Vytal Starter, then ${sub.planLabel} at ${inr(sub.priceInr)}/month`
         : `Vytal ${sub.planLabel} — ${inr(sub.priceInr)}/month`,
       theme: { color: '#3B82F6' },
       handler: () => {
         toast.success(
           sub.trial
-            ? `Authorization confirmed — your ${TRIAL_LENGTH_DAYS}-day trial is starting.`
+            ? `Authorization confirmed — enjoy ${TRIAL_LENGTH_DAYS} days of Vytal Starter. Your ${sub.planLabel} subscription begins automatically after.`
             : 'Authorization confirmed — activating your subscription.',
         )
         router.push('/individual/app/subscription')
@@ -74,7 +79,7 @@ export default function UpgradePage() {
       <div className="max-w-4xl mx-auto px-6 py-14">
         <Link href="/individual/app" className="text-white/40 hover:text-white text-sm">← Back to Vytal</Link>
         <h1 className="font-syne font-black text-3xl md:text-4xl text-white mt-8 mb-2">Choose your plan</h1>
-        <p className="text-white/40 mb-10">Start a {TRIAL_LENGTH_DAYS}-day free trial — full access to your selected plan. We&rsquo;ll ask you to authorize recurring payment now, but you won&rsquo;t be charged until the trial ends.</p>
+        <p className="text-white/40 mb-10">Start with {TRIAL_LENGTH_DAYS} days of Vytal Starter, free. Choose the plan you want below for what begins automatically after your trial — we&rsquo;ll ask you to authorize recurring payment now, but you won&rsquo;t be charged until the trial ends.</p>
 
         <div className="grid sm:grid-cols-3 gap-4 mb-10">
           {plans.map(p => {
@@ -102,6 +107,9 @@ export default function UpgradePage() {
                   <div>{p.bcaPerMonth ?? 0} BCA {p.bcaPerMonth === 1 ? 'analysis' : 'analyses'} / month</div>
                   <div>{p.regenerationsPerMonth ?? 0} plan regeneration{p.regenerationsPerMonth === 1 ? '' : 's'} / month</div>
                 </div>
+                <div className="text-white/30 text-[11px] mt-3">
+                  ₹{p.priceInr}/mo after your {TRIAL_LENGTH_DAYS}-day Starter trial
+                </div>
               </button>
             )
           })}
@@ -113,10 +121,10 @@ export default function UpgradePage() {
           className="w-full sm:w-auto px-10 py-4 rounded-xl font-bold text-black text-base inline-flex items-center justify-center gap-3"
           style={{ background: loading ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: loading ? 'none' : '0 0 30px rgba(59,130,246,0.3)' }}
         >
-          {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Start free trial — then ${inr(selected?.priceInr || 0)}/mo →`)}
+          {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Start free Starter trial — then ${inr(selected?.priceInr || 0)}/mo →`)}
         </button>
         <p className="text-white/25 text-xs mt-4">
-          {TRIAL_LENGTH_DAYS} days free, then {inr(selected?.priceInr || 0)}/month, billed automatically until you cancel. Cancel any time during your trial and you won&rsquo;t be charged.
+          Your {TRIAL_LENGTH_DAYS}-day trial includes Vytal Starter access. After the trial, your {selected?.label || 'selected'} subscription begins automatically at {inr(selected?.priceInr || 0)}/month unless you cancel. Cancel any time during your trial and you won&rsquo;t be charged.
         </p>
       </div>
     </div>

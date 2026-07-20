@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
@@ -9,15 +9,25 @@ import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import BackToVytal from '@/components/auth/BackToVytal'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
-import { resolveHomeForProfile } from '@/lib/product-context'
+import { resolveHomeForContexts } from '@/lib/product-context'
 
 // Vytal Individual's own login — dedicated product context, copy, and
 // post-auth destination. Reuses the same Supabase auth backend as the Gym
 // product (Identity is shared, per Phase 0.1 Section 1 — one continuous
 // identity across products); nothing about the credential system is
 // duplicated here, only the surrounding product experience.
-export default function IndividualLoginPage() {
+//
+// Phase 6.6 Part 4/22: a `?link=1` query param marks arrival from the
+// "this email already has an account — sign in to add Vytal Individual"
+// prompt (see app/individual/signup/page.tsx). After a successful sign-in
+// with that flag set, this page calls /api/individual/add-context BEFORE
+// routing anywhere — turning "wrong door" into "add a second door,"
+// instead of just bouncing the person to their existing Gym account as
+// this page used to do unconditionally.
+function IndividualLoginInner() {
   const router = useRouter()
+  const params = useSearchParams()
+  const linking = params.get('link') === '1'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -53,15 +63,44 @@ export default function IndividualLoginPage() {
         return
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role, audience, onboarding_complete')
-        .eq('user_id', data.user.id)
-        .single()
+      if (linking) {
+        // Adding Vytal Individual to an existing (e.g. Gym-member) identity
+        // — server-authoritative: the route re-resolves the session itself,
+        // this call carries no client-asserted identity or product claim.
+        const addRes = await fetch('/api/individual/add-context', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ agreedToPolicies: true }),
+        })
+        const addData = await addRes.json().catch(() => ({}))
+        if (addRes.ok) {
+          toast.success('Vytal Individual added to your account.')
+          router.push('/individual/onboarding')
+          return
+        }
+        toast.error(addData.error || 'Could not add Vytal Individual right now.')
+        setLoading(false)
+        return
+      }
 
-      if (profileError || !profile) {
+      const { data: contexts, error: contextsError } = await supabase.rpc('get_my_profile_contexts')
+      if (contextsError || !contexts) {
         toast.error('Could not load your account. Contact support.')
         setLoading(false)
+        return
+      }
+
+      const routing = resolveHomeForContexts(contexts)
+      if (routing.type === 'none') {
+        toast.error('Could not load your account. Contact support.')
+        setLoading(false)
+        return
+      }
+      if (routing.type === 'chooser' || routing.type === 'last_used') {
+        // Multiple contexts and no unambiguous single destination — hand
+        // off to the context chooser rather than guessing (Phase 6.6 Part 19).
+        toast.success('Welcome back!')
+        router.push('/choose-context')
         return
       }
 
@@ -69,13 +108,12 @@ export default function IndividualLoginPage() {
       // Individual account just because they arrived at this URL. A Gym
       // owner or trainer who lands here (e.g. an old bookmark) is routed to
       // their real product context instead of being shown Individual UI.
-      const destination = resolveHomeForProfile(profile)
-      if (destination === '/gym-dashboard' || destination === '/admin') {
+      if (routing.route === '/gym-dashboard' || routing.route === '/admin') {
         toast('This account belongs to Vytal for Gyms — taking you there.', { icon: 'ℹ️' })
       } else {
         toast.success('Welcome back!')
       }
-      router.push(destination)
+      router.push(routing.route)
     } catch {
       toast.error('An unexpected error occurred.')
       setLoading(false)
@@ -123,7 +161,11 @@ export default function IndividualLoginPage() {
           </div>
 
           <h1 className="font-syne font-black text-3xl text-white mb-2">Welcome back</h1>
-          <p className="text-white/40 mb-10">Sign in to continue your personal intelligence.</p>
+          {linking ? (
+            <p className="text-white/40 mb-10">Sign in with your existing Vytal account to add Vytal Individual to it.</p>
+          ) : (
+            <p className="text-white/40 mb-10">Sign in to continue your personal intelligence.</p>
+          )}
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
@@ -187,5 +229,13 @@ export default function IndividualLoginPage() {
         </motion.div>
       </div>
     </div>
+  )
+}
+
+export default function IndividualLoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" style={{ background: INDIVIDUAL_COLORS.bg }} />}>
+      <IndividualLoginInner />
+    </Suspense>
   )
 }

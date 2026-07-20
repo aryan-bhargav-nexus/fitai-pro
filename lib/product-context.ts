@@ -27,6 +27,15 @@ export function productContextForAudience(audience?: string | null): ProductCont
 
 // Server-authoritative post-auth destination. Never trust a client-supplied
 // "next" for this decision — always derive it from the profile row.
+//
+// Phase 6.6 note: unchanged, and deliberately kept as the single-profile
+// resolver — every existing call site that has exactly one profiles row
+// (which, per the multi-product-identity migration, is every account until
+// it explicitly gains a second context) continues to route through this
+// function with zero behavior change. Multi-context routing is a separate,
+// additive function below (resolveHomeForContexts) — this one is not
+// replaced, because most of the codebase legitimately only ever has one
+// profile row to reason about.
 export function resolveHomeForProfile(profile: ProfileForRouting): string {
   if (profile.role === 'super_admin') return '/admin'
   if (profile.role === 'gym_owner' || profile.role === 'trainer') return '/gym-dashboard'
@@ -36,4 +45,57 @@ export function resolveHomeForProfile(profile: ProfileForRouting): string {
     return productContextForAudience(profile.audience) === 'individual' ? '/individual/onboarding' : '/onboard'
   }
   return productContextForAudience(profile.audience) === 'individual' ? '/individual/app' : '/member-dashboard'
+}
+
+// ============================================================
+// Phase 6.6 — Multi-Product Identity
+// ============================================================
+// A single auth identity may now own more than one `profiles` row (one per
+// product context: 'individual', 'gym', 'academy', 'trainer' — see
+// supabase/multi-product-identity.sql). This section is the pure routing
+// logic over that SET of rows; it never queries the database itself (kept
+// edge-safe, like the rest of this file) — callers fetch the rows via
+// get_my_profile_contexts() (or an equivalent query) and pass them in.
+
+export interface ProfileContext {
+  id: string
+  audience: string
+  role: string
+  gym_id: string | null
+  is_primary: boolean
+  onboarding_complete: boolean
+}
+
+export interface ContextRoutingOption {
+  profileId: string
+  productContext: ProductContext
+  route: string
+}
+
+function routeForContext(ctx: ProfileContext): ContextRoutingOption {
+  return { profileId: ctx.id, productContext: productContextForAudience(ctx.audience), route: resolveHomeForProfile(ctx) }
+}
+
+export type MultiContextRouting =
+  | { type: 'none' } // no profile row at all — caller should send to signup/login
+  | { type: 'single'; route: string }
+  | { type: 'chooser'; options: ContextRoutingOption[] } // 2+ contexts, no valid last-used hint
+  | { type: 'last_used'; route: string; options: ContextRoutingOption[] } // 2+ contexts, route directly, but the option list is still available (e.g. for a switcher)
+
+// Server-authoritative. `lastUsedProfileId`, if provided, is ONLY ever used
+// as a hint to pick among the person's OWN already-validated contexts — it
+// is never trusted as authorization for a context the person doesn't
+// actually own (Phase 6.6 Part 10): the option is only honored if it's
+// found in `contexts`, which the caller must have already fetched
+// server-side, scoped to `auth.uid()`.
+export function resolveHomeForContexts(contexts: ProfileContext[], lastUsedProfileId?: string | null): MultiContextRouting {
+  if (contexts.length === 0) return { type: 'none' }
+  if (contexts.length === 1) return { type: 'single', route: resolveHomeForProfile(contexts[0]) }
+
+  const options = contexts.map(routeForContext)
+  if (lastUsedProfileId) {
+    const match = options.find(o => o.profileId === lastUsedProfileId)
+    if (match) return { type: 'last_used', route: match.route, options }
+  }
+  return { type: 'chooser', options }
 }

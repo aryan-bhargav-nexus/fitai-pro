@@ -11,7 +11,7 @@ export default async function IndividualProgressPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: profile } = await supabase.from('profiles').select('id').eq('user_id', user!.id).single()
+  const { data: profile } = await supabase.from('profiles').select('id').eq('user_id', user!.id).eq('audience', 'individual').single()
   const { data: history } = profile
     ? await supabase.from('inbody_reports').select('*').eq('member_id', profile.id).order('created_at', { ascending: true })
     : { data: [] as InBodyReport[] }

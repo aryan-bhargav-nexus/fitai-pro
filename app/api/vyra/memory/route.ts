@@ -14,7 +14,7 @@ import { createDurableMemory, listMemory, deleteMemory } from '@/lib/individual/
 async function resolveProfile(userSupabase: ReturnType<typeof createClient>, service: ReturnType<typeof createServiceClient>) {
   const { data: { user } } = await userSupabase.auth.getUser()
   if (!user) return null
-  const { data: profile } = await service.from('profiles').select('id, audience').eq('user_id', user.id).single()
+  const { data: profile } = await service.from('profiles').select('id, audience').eq('user_id', user.id).eq('audience', 'individual').single()
   if (!profile || profile.audience !== 'individual') return null
   return profile
 }

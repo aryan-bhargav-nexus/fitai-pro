@@ -8,6 +8,7 @@
 
 import {
   TRIAL_LENGTH_DAYS,
+  TRIAL_ENTITLEMENT_PLAN_KEY,
   PAST_DUE_GRACE_DAYS,
   ACTIVE_INDIVIDUAL_SUB_STATUSES,
   type SubscriptionStatus,
@@ -17,11 +18,14 @@ const DAY_MS = 86_400_000
 
 export interface TrialProfileState {
   subscription_status: SubscriptionStatus | string | null
+  // The plan selected for POST-TRIAL billing (Starter/Pro/Elite) — never the
+  // in-trial entitlement itself (Phase 6.7 Part 4). See
+  // getEffectiveEntitlementTier for the tier actually enforced right now.
   plan_tier: string | null
   trial_started_at: string | null
   trial_ends_at: string | null
-  day_13_reminder_sent_at: string | null
-  day_14_reminder_sent_at: string | null
+  day_5_reminder_sent_at: string | null
+  day_6_reminder_sent_at: string | null
   // Production go-live Part 10 — when the subscription entered past_due, or
   // null if it isn't/was never past_due. Drives the fixed grace window below.
   past_due_since?: string | null
@@ -51,18 +55,27 @@ export function isPastDueGraceActive(
   return now.getTime() < graceEnds
 }
 
-// Phase 6 Part 7 / go-live Part 10: during the trial, the person gets the
-// full entitlement of the tier they selected — this is the single place that
-// "which tier's limits currently apply" is decided, so entitlement checks,
-// the Subscription UI, and reminder copy can never disagree. For past_due it
-// now grants the tier ONLY within the 3-day grace window, then returns null
-// (entitlements pause — data is never touched, only enforcement).
+// Phase 6.7 Part 4 (superseding Phase 6 Part 7's "full entitlement of the
+// selected tier" trial behavior) — this is the single place that "which
+// tier's limits currently apply RIGHT NOW" is decided, so entitlement
+// checks, the Subscription UI, and reminder copy can never disagree.
+//
+// The founder's final trial policy: EVERY trial's entitlement is Starter,
+// full stop, regardless of which plan (Starter/Pro/Elite) the person
+// selected for post-trial billing — `profile.plan_tier` is never read as the
+// in-trial entitlement, only as the selected plan once billing is real
+// (`active`, or `past_due`'s grace window on an already-active subscription).
+// This is what stops a Pro/Elite selection from silently unlocking Pro/Elite
+// features during the free trial.
 export function getEffectiveEntitlementTier(
   profile: Pick<TrialProfileState, 'subscription_status' | 'plan_tier' | 'past_due_since'>,
   now: Date = new Date(),
 ): string | null {
   const status = profile.subscription_status
-  if (status === 'trialing' || status === 'trial_cancelled' || status === 'active') {
+  if (status === 'trialing' || status === 'trial_cancelled') {
+    return TRIAL_ENTITLEMENT_PLAN_KEY
+  }
+  if (status === 'active') {
     return profile.plan_tier
   }
   if (status === 'past_due') {
@@ -117,25 +130,28 @@ export function hasActiveTrialAccess(
   return new Date(profile.trial_ends_at).getTime() > now.getTime()
 }
 
-// Phase 6 Part 9/10/11: a Day 13/14 reminder is only ever sent to someone
-// still on track to convert (`trialing`) — never to a cancelled trial
-// (Part 11's "cancelled trial not incorrectly reminded as converting"), and
-// never twice (idempotent on the *_reminder_sent_at columns, not on
-// whether the cron happens to run twice on the same day).
-export function shouldSendDay13Reminder(profile: TrialProfileState, now: Date): boolean {
+// Phase 6 Part 9/10/11, reconciled to the 7-day trial by Phase 6.7 Part 7/8:
+// a Day 5/6 reminder is only ever sent to someone still on track to convert
+// (`trialing`) — never to a cancelled trial (Part 11's "cancelled trial not
+// incorrectly reminded as converting"), and never twice (idempotent on the
+// *_reminder_sent_at columns, not on whether the cron happens to run twice
+// on the same day). The "N days before trial_ends_at" offsets are invariant
+// to trial length — Day 5 is 2 days before end, Day 6 is 1 day before end,
+// exactly as Day 13/14 were for the old 15-day trial.
+export function shouldSendDay5Reminder(profile: TrialProfileState, now: Date): boolean {
   if (profile.subscription_status !== 'trialing') return false
-  if (profile.day_13_reminder_sent_at) return false
+  if (profile.day_5_reminder_sent_at) return false
   if (!profile.trial_ends_at) return false
-  const day13At = new Date(profile.trial_ends_at).getTime() - 2 * DAY_MS
-  return now.getTime() >= day13At
+  const day5At = new Date(profile.trial_ends_at).getTime() - 2 * DAY_MS
+  return now.getTime() >= day5At
 }
 
-export function shouldSendDay14Reminder(profile: TrialProfileState, now: Date): boolean {
+export function shouldSendDay6Reminder(profile: TrialProfileState, now: Date): boolean {
   if (profile.subscription_status !== 'trialing') return false
-  if (profile.day_14_reminder_sent_at) return false
+  if (profile.day_6_reminder_sent_at) return false
   if (!profile.trial_ends_at) return false
-  const day14At = new Date(profile.trial_ends_at).getTime() - 1 * DAY_MS
-  return now.getTime() >= day14At
+  const day6At = new Date(profile.trial_ends_at).getTime() - 1 * DAY_MS
+  return now.getTime() >= day6At
 }
 
 // Phase 6 Part 13: Razorpay's subscription entity carries `paid_count` — the

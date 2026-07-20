@@ -148,16 +148,26 @@ export const razorpayPlanId = (key: string): string | undefined =>
 export type SubscriptionStatus =
   | 'inactive'              // never subscribed
   | 'pending_authorization' // Razorpay subscription created, checkout opened — mandate not yet confirmed server-side
-  | 'trialing'               // authorization confirmed (webhook), 15-day trial active
+  | 'trialing'               // authorization confirmed (webhook), 7-day Starter trial active
   | 'trial_cancelled'        // person cancelled during the trial — access continues only through trial_ends_at, never charged
   | 'active'                 // paid and current (trial converted, or a plan change while active)
   | 'past_due'               // a renewal charge failed, in grace window
   | 'cancelled'              // ended — no further billing, no further access beyond the paid period already covered
   | 'expired'                // paid period ended without renewal (failed retries exhausted) — see Section 10's Free Experience
 
-// Phase 6 Part 4: the trial length is a fixed, disclosed window — the same
-// number everywhere it's computed or displayed, never re-derived ad hoc.
-export const TRIAL_LENGTH_DAYS = 15
+// Phase 6 Part 4, reconciled to 7 days by Phase 6.7: the trial length is a
+// fixed, disclosed window — the same number everywhere it's computed or
+// displayed, never re-derived ad hoc.
+export const TRIAL_LENGTH_DAYS = 7
+
+// Phase 6.7 Part 4 — the founder's final trial policy: every trial's
+// ENTITLEMENT is always Starter, regardless of which plan (Starter/Pro/Elite)
+// the person selected for post-trial billing. `profiles.plan_tier` continues
+// to store the SELECTED plan throughout trialing (see
+// lib/individual/subscriptionWebhookLogic.ts) — this constant is what
+// lib/individual/trialState.getEffectiveEntitlementTier substitutes for it
+// while a trial is in progress, so the two concepts can never be conflated.
+export const TRIAL_ENTITLEMENT_PLAN_KEY = 'individual_solo'
 
 // Production go-live Part 10 — V1 payment-failure policy. When a recurring
 // charge fails (subscription enters past_due), the person keeps full access

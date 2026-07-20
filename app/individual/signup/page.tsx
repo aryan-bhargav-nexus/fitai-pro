@@ -26,6 +26,10 @@ export default function IndividualSignupPage() {
   const [agreed, setAgreed] = useState(false)
   const [loading, setLoading] = useState(false)
   const [awaitingVerification, setAwaitingVerification] = useState(false)
+  // Phase 6.6 Part 4/22 — this email already belongs to a Vytal identity
+  // (e.g. an existing Gym member). Distinguished from every other error:
+  // the fix is "sign in," never "use a different email."
+  const [accountExists, setAccountExists] = useState(false)
 
   const focus = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = `${INDIVIDUAL_COLORS.blue}80`)
   const blur = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = INDIVIDUAL_COLORS.cardBorder)
@@ -49,6 +53,11 @@ export default function IndividualSignupPage() {
       })
       const data = await res.json()
       if (!res.ok) {
+        if (data.code === 'ACCOUNT_EXISTS') {
+          setAccountExists(true)
+          setLoading(false)
+          return
+        }
         toast.error(data.error || 'Could not create your account.')
         setLoading(false)
         return
@@ -117,7 +126,29 @@ export default function IndividualSignupPage() {
             Free to start · Private Beta
           </div>
 
-          {awaitingVerification ? (
+          {accountExists ? (
+            <div>
+              <h1 className="font-syne font-black text-3xl text-white mb-3">You already have a Vytal account</h1>
+              <p className="text-white/50 leading-relaxed mb-8">
+                <span className="text-white font-semibold">{email}</span> is already signed up with Vytal. Sign in
+                and we&rsquo;ll add Vytal Individual to that same account — no new account, no second password.
+              </p>
+              <Link
+                href={`/individual/login?link=1`}
+                className="block text-center w-full py-3.5 rounded-xl font-semibold text-black text-sm transition-all"
+                style={{ background: INDIVIDUAL_COLORS.gradient }}
+              >
+                Sign in to add Vytal Individual
+              </Link>
+              <button
+                type="button"
+                onClick={() => setAccountExists(false)}
+                className="w-full py-3 text-white/40 hover:text-white/70 text-xs mt-4 transition-colors"
+              >
+                ← Use a different email instead
+              </button>
+            </div>
+          ) : awaitingVerification ? (
             <div>
               <h1 className="font-syne font-black text-3xl text-white mb-3">Check your email</h1>
               <p className="text-white/50 leading-relaxed mb-2">

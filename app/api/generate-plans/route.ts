@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many plan generations. Please try again later.' }, { status: 429 })
     }
 
-    const { memberId, source } = await req.json()
+    const { memberId, source, audience: requestedAudience } = await req.json()
     if (!memberId) {
       return NextResponse.json({ error: 'memberId is required' }, { status: 400 })
     }
@@ -83,12 +83,20 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServiceClient()
 
-    // Resolve the member's profile first — DB foreign keys reference profiles.id
-    const profileRes = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', memberId)
-      .single()
+    // Resolve the member's profile first — DB foreign keys reference profiles.id.
+    // Phase 6.6: this route is shared across every product (Gym/Academy/
+    // Trainer/Individual), and one auth identity may now own more than one
+    // profiles row. Every EXISTING caller omits `audience`, which resolves
+    // to the primary row exactly as this query always has (zero behavior
+    // change for 100% of current traffic); the Individual-context call
+    // sites (onboarding, BCA upload, next-block) now explicitly pass
+    // `audience: 'individual'` so a dual-context person's Individual
+    // generation always targets their real Individual profile row, never
+    // whichever row happens to be primary for them.
+    const profileQuery = supabase.from('profiles').select('*').eq('user_id', memberId)
+    const profileRes = requestedAudience
+      ? await profileQuery.eq('audience', requestedAudience).single()
+      : await profileQuery.eq('is_primary', true).single()
 
     if (profileRes.error || !profileRes.data) {
       return NextResponse.json({ error: 'Member profile not found' }, { status: 404 })
@@ -191,7 +199,10 @@ export async function POST(req: NextRequest) {
     const [inbodyRes, promptsRes, gymRes] = await Promise.all([
       supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: false }).limit(1).single(),
       supabase.from('ai_prompts').select('*'),
-      supabase.from('profiles').select('*, gyms(name, profiles!gyms_owner_id_fkey(email))').eq('user_id', memberId).single(),
+      // Phase 6.6: scoped by profiles.id (the exact row already resolved
+      // above), not user_id — avoids re-introducing the same
+      // multi-row-per-user_id ambiguity a second time in this same request.
+      supabase.from('profiles').select('*, gyms(name, profiles!gyms_owner_id_fkey(email))').eq('id', profileId).single(),
     ])
     // inbody may be null if extraction failed — that's fine
     const inbody = inbodyRes.data || {}
@@ -376,7 +387,12 @@ export async function POST(req: NextRequest) {
       isProfileUpdate ? 'Adapted to updated profile preferences' : null,
     )
 
-    await supabase.from('profiles').update({ onboarding_complete: true }).eq('user_id', memberId)
+    // Phase 6.6: scoped to THIS specific profile row (profileId), never a
+    // bare user_id match — a dual-context person completing onboarding in
+    // ONE product must never mark the OTHER product's context as onboarded
+    // too (an unmodified `.eq('user_id', memberId)` here would update every
+    // row this identity owns).
+    await supabase.from('profiles').update({ onboarding_complete: true }).eq('id', profileId)
 
     // Non-fatal: event/state bookkeeping must never block the plan response
     // the member is waiting on.

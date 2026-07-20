@@ -23,6 +23,7 @@ export async function POST() {
       .from('profiles')
       .select('id, gym_id')
       .eq('user_id', requestingUser.id)
+      .eq('is_primary', true)
       .single()
     if (profileError || !profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
 

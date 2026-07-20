@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
     .from('profiles')
     .select('id, role, gym_id')
     .eq('user_id', user.id)
+    .eq('is_primary', true)
     .single()
 
   if (!profile || !['gym_owner', 'trainer', 'super_admin'].includes(profile.role as string)) {
@@ -72,6 +73,7 @@ export async function PATCH(req: NextRequest) {
     .from('profiles')
     .select('id, role, gym_id')
     .eq('user_id', user.id)
+    .eq('is_primary', true)
     .single()
 
   if (!profile || !['gym_owner', 'trainer', 'super_admin'].includes(profile.role as string)) {
@@ -173,6 +175,7 @@ export async function POST(req: NextRequest) {
     .from('profiles')
     .select('id, role, gym_id')
     .eq('user_id', user.id)
+    .eq('is_primary', true)
     .single()
 
   if (!profile || !['gym_owner', 'trainer'].includes(profile.role as string)) {

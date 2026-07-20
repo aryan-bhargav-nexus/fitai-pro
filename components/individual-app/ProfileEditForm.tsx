@@ -96,6 +96,7 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
           height_cm: heightCm ? parseFloat(heightCm) : null,
           weight_kg: weightKg ? parseFloat(weightKg) : null,
           body_type: bodyType,
+          audience: 'individual',
         }),
       })
       if (!res.ok) {

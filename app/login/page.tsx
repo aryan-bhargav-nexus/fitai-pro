@@ -70,6 +70,7 @@ export default function LoginPage() {
         .from('profiles')
         .select('role, onboarding_complete')
         .eq('user_id', data.user.id)
+        .eq('is_primary', true)
         .single()
 
       if (profileError || !profile) {

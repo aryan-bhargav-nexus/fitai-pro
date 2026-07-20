@@ -7,6 +7,8 @@ import VyraProvider from './VyraProvider'
 import VyraFloatingButton from './VyraFloatingButton'
 import PwaWalkthroughTrigger from './pwa/PwaWalkthroughTrigger'
 import ProductTourProvider from './tour/ProductTourProvider'
+import ProductSwitcher from '@/components/identity/ProductSwitcher'
+import type { ContextLabel } from '@/lib/identity/multiProduct'
 
 // Vytal Individual's own application shell — Phase 1 Part 5. Built from
 // scratch: its own layout, its own nav, its own header, its own information
@@ -30,10 +32,13 @@ interface IndividualShellProps {
   onboardingComplete: boolean
   /** Phase 6 Part 19 — true once subscription_status is webhook-confirmed 'trialing' or 'active'. Gates both walkthroughs' automatic first-run. */
   entitlementActive: boolean
+  /** Phase 6.6 Part 8 — empty unless this identity has 2+ product contexts. */
+  switcherOptions: ContextLabel[]
+  currentProfileId: string
   children: React.ReactNode
 }
 
-export default function IndividualShell({ name, email, onboardingComplete, entitlementActive, children }: IndividualShellProps) {
+export default function IndividualShell({ name, email, onboardingComplete, entitlementActive, switcherOptions, currentProfileId, children }: IndividualShellProps) {
   const pathname = usePathname()
   const isActive = (href: string) => (href === '/individual/app' ? pathname === href : pathname.startsWith(href))
   const firstName = (name || email || 'there').split(' ')[0]
@@ -74,6 +79,11 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
         </nav>
 
         <div className="flex flex-col gap-1 pt-4" style={{ borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+          {switcherOptions.length > 1 && (
+            <div className="px-0 pb-3">
+              <ProductSwitcher options={switcherOptions} currentProfileId={currentProfileId} accent={INDIVIDUAL_COLORS.blue} />
+            </div>
+          )}
           <Link
             href="/individual/app/profile"
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"

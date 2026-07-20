@@ -16,7 +16,7 @@ export default async function IndividualTrainingPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: profile } = await supabase.from('profiles').select('id, plan_tier').eq('user_id', user!.id).single()
+  const { data: profile } = await supabase.from('profiles').select('id, plan_tier').eq('user_id', user!.id).eq('audience', 'individual').single()
   const { data: plan } = profile
     ? await supabase.from('plans').select('id, workout_plan, generated_at').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
     : { data: null }

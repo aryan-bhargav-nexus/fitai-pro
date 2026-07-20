@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
     .from('profiles')
     .select('id, role, gym_id')
     .eq('user_id', user.id)
+    .eq('is_primary', true)
     .single()
 
   if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })

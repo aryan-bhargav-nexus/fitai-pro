@@ -5,14 +5,14 @@ const NOW = new Date('2026-01-01T00:00:00Z')
 const PLAN = { key: 'individual_pro', memberCap: 1 }
 
 describe('computeIndividualSubscriptionPatch — subscription.authenticated', () => {
-  it('grants a new trial for someone who has never trialed', () => {
+  it('grants a new 7-day trial for someone who has never trialed — plan_tier stores the SELECTED plan, not the trial entitlement (Phase 6.7 Part 4)', () => {
     const patch = computeIndividualSubscriptionPatch({
       eventType: 'subscription.authenticated', now: NOW, paidCount: null, subCurrentStart: null, subCurrentEnd: null,
       plan: PLAN, profile: { subscription_status: 'pending_authorization', trial_started_at: null },
     })
     expect(patch).toMatchObject({ subscription_status: 'trialing', plan_tier: 'individual_pro', member_cap: 1 })
     expect(patch?.trial_started_at).toBe(NOW.toISOString())
-    expect(patch?.trial_ends_at).toBe('2026-01-16T00:00:00.000Z')
+    expect(patch?.trial_ends_at).toBe('2026-01-08T00:00:00.000Z')
     expect(patch?.first_charge_due_at).toBe(patch?.trial_ends_at)
   })
 

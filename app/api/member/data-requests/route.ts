@@ -16,6 +16,7 @@ async function resolveProfile(requestingUserId: string) {
     .from('profiles')
     .select('id, gym_id')
     .eq('user_id', requestingUserId)
+    .eq('is_primary', true)
     .single()
   return { supabase, profile, error }
 }

@@ -28,7 +28,7 @@ export default function NextBlockButton() {
       const res = await fetch('/api/generate-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: user.id, source: 'regeneration' }),
+        body: JSON.stringify({ memberId: user.id, source: 'regeneration', audience: 'individual' }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {

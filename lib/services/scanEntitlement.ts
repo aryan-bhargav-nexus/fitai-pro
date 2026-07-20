@@ -52,8 +52,8 @@ export async function getScanEntitlement(
       subscription_status: profile.subscription_status ?? null,
       trial_started_at: profile.trial_started_at ?? null,
       trial_ends_at: null,
-      day_13_reminder_sent_at: null,
-      day_14_reminder_sent_at: null,
+      day_5_reminder_sent_at: null,
+      day_6_reminder_sent_at: null,
       current_period_start: profile.current_period_start ?? null,
     })
     return { cap: bca.cap, used: bca.used, remaining: bca.remaining, isFree: false }

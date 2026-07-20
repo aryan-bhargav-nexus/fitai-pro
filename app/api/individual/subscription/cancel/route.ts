@@ -25,6 +25,7 @@ export async function POST() {
       .from('profiles')
       .select('id, audience, subscription_status, razorpay_subscription_id')
       .eq('user_id', user.id)
+      .eq('audience', 'individual')
       .single()
     if (!profile || profile.audience !== 'individual') {
       return NextResponse.json({ error: 'Not available' }, { status: 403 })

@@ -18,6 +18,7 @@ async function resolveMember(req: NextRequest) {
     .from('profiles')
     .select('id, role, gym_id')
     .eq('user_id', user.id)
+    .eq('is_primary', true)
     .single()
 
   if (!profile || profile.role !== 'member') return { error: 'Only members can check in', status: 403 as const }

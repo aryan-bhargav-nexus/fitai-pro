@@ -27,6 +27,7 @@ export async function POST(req: NextRequest) {
       .from('profiles')
       .select('role, gym_id')
       .eq('user_id', requestingUser.id)
+      .eq('is_primary', true)
       .single()
 
     if (!requesterProfile || requesterProfile.role !== 'gym_owner') {

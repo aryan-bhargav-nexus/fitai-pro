@@ -13,6 +13,7 @@ export default async function AdminPage() {
     .from('profiles')
     .select('*')
     .eq('user_id', user.id)
+    .eq('is_primary', true)
     .single()
 
   if (!profile || profile.role !== 'super_admin') redirect('/login')

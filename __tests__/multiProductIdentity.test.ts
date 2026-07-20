@@ -1,0 +1,57 @@
+import { describe, it, expect } from 'vitest'
+import { resolveHomeForContexts, resolveHomeForProfile, type ProfileContext } from '@/lib/product-context'
+
+function ctx(overrides: Partial<ProfileContext> = {}): ProfileContext {
+  return { id: 'p1', audience: 'gym', role: 'member', gym_id: 'g1', is_primary: true, onboarding_complete: true, ...overrides }
+}
+
+describe('resolveHomeForContexts — Phase 6.6 Part 9/10/11 (Scenarios C/D)', () => {
+  it('Scenario D — single-context login routes directly, identically to resolveHomeForProfile', () => {
+    const context = ctx({ id: 'p1', audience: 'individual', role: 'member' })
+    const result = resolveHomeForContexts([context])
+    expect(result).toEqual({ type: 'single', route: resolveHomeForProfile(context) })
+    expect(result).toEqual({ type: 'single', route: '/individual/app' })
+  })
+
+  it('returns "none" for a person with zero profile rows', () => {
+    expect(resolveHomeForContexts([])).toEqual({ type: 'none' })
+  })
+
+  it('Scenario C — multi-context with no last-used hint shows the chooser, listing every context', () => {
+    const gym = ctx({ id: 'p1', audience: 'gym', role: 'member', is_primary: true })
+    const individual = ctx({ id: 'p2', audience: 'individual', role: 'member', gym_id: null, is_primary: false })
+    const result = resolveHomeForContexts([gym, individual])
+    expect(result.type).toBe('chooser')
+    if (result.type === 'chooser') {
+      expect(result.options).toHaveLength(2)
+      expect(result.options.map(o => o.productContext).sort()).toEqual(['gym', 'individual'])
+    }
+  })
+
+  it('Scenario C — multi-context WITH a valid last-used hint routes directly to that context', () => {
+    const gym = ctx({ id: 'p1', audience: 'gym', is_primary: true })
+    const individual = ctx({ id: 'p2', audience: 'individual', gym_id: null, is_primary: false })
+    const result = resolveHomeForContexts([gym, individual], 'p2')
+    expect(result).toMatchObject({ type: 'last_used', route: '/individual/app' })
+  })
+
+  it('Scenario F — a last-used hint for a profile id NOT in the caller\'s own context list is ignored, not trusted', () => {
+    const gym = ctx({ id: 'p1', audience: 'gym', is_primary: true })
+    const individual = ctx({ id: 'p2', audience: 'individual', gym_id: null, is_primary: false })
+    // "someone-elses-profile-id" never appears in this person's own contexts.
+    const result = resolveHomeForContexts([gym, individual], 'someone-elses-profile-id')
+    expect(result.type).toBe('chooser') // falls back to the chooser, never a guess
+  })
+})
+
+describe('resolveHomeForProfile — unchanged for single-context users (backward compatibility)', () => {
+  it('routes a Gym owner to /gym-dashboard exactly as before', () => {
+    expect(resolveHomeForProfile({ role: 'gym_owner', audience: 'gym', onboarding_complete: true })).toBe('/gym-dashboard')
+  })
+  it('routes an Individual member to /individual/app exactly as before', () => {
+    expect(resolveHomeForProfile({ role: 'member', audience: 'individual', onboarding_complete: true })).toBe('/individual/app')
+  })
+  it('routes super_admin to /admin exactly as before', () => {
+    expect(resolveHomeForProfile({ role: 'super_admin', audience: 'individual', onboarding_complete: false })).toBe('/admin')
+  })
+})

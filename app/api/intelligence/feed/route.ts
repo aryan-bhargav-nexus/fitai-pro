@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
       .from('profiles')
       .select('role, gym_id')
       .eq('user_id', user.id)
+      .eq('is_primary', true)
       .single()
 
     if (!profile || !['gym_owner', 'trainer'].includes(profile.role)) {

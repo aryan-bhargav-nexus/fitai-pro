@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { resolveHomeForProfile } from '@/lib/product-context'
+import { resolveHomeForContexts } from '@/lib/product-context'
+import { getIndividualProfile, getMyProfileContexts, labelContexts } from '@/lib/identity/multiProduct'
 import IndividualShell from '@/components/individual-app/IndividualShell'
 
 // The Vytal Individual application shell — Phase 1 Part 5/6. Server-side
@@ -9,25 +10,33 @@ import IndividualShell from '@/components/individual-app/IndividualShell'
 // trainer, or gym-managed member who reaches this URL (old bookmark, typed
 // link, shared link) is redirected to their real product context rather than
 // ever being shown Individual UI or Individual data.
+//
+// Phase 6.6 Part 12/13: resolves the Individual-AUDIENCE-SPECIFIC profile
+// row directly (getIndividualProfile), not "whichever row is primary" —
+// a dual-context person whose PRIMARY identity is Gym (the common case:
+// existing Gym member who added Individual second) must still reach their
+// real Individual data here, not be bounced to /gym-dashboard the way the
+// old single-profile resolveHomeForProfile() lookup would have done.
 export default async function IndividualAppLayout({ children }: { children: React.ReactNode }) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/individual/login')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, name, email, role, audience, onboarding_complete, primary_goal, subscription_status')
-    .eq('user_id', user.id)
-    .single()
+  const profile = await getIndividualProfile(supabase, user.id)
 
-  if (!profile) redirect('/individual/login')
+  if (!profile) {
+    // This identity has no Individual context at all. Never silently
+    // create one here (that's an explicit action — /individual "Get
+    // Started" or /api/individual/add-context, Phase 6.6 Part 4) — send
+    // them to whatever real context they DO have, or to login if they
+    // somehow have none.
+    const contexts = await getMyProfileContexts(supabase)
+    const routing = resolveHomeForContexts(contexts)
+    redirect(routing.type === 'none' ? '/individual/login' : routing.type === 'single' ? routing.route : '/choose-context')
+  }
 
-  // Single source of truth for "does this profile belong here right now" —
-  // covers both wrong product context (Gym/trainer/admin) and incomplete
-  // onboarding (→ /individual/onboarding, Phase 2) in one check.
-  const home = resolveHomeForProfile(profile)
-  if (home !== '/individual/app') {
-    redirect(home)
+  if (!profile.onboarding_complete) {
+    redirect('/individual/onboarding')
   }
 
   // Phase 6 Part 19: both walkthroughs' automatic first-run sequence now
@@ -36,12 +45,20 @@ export default async function IndividualAppLayout({ children }: { children: Reac
   // server-authoritative subscription_status already fetched above.
   const entitlementActive = profile.subscription_status === 'trialing' || profile.subscription_status === 'active'
 
+  // Phase 6.6 Part 8 — only fetched/labeled when there's more than one
+  // context to switch between; a single-context person's page load does
+  // one extra cheap RPC call and renders nothing extra.
+  const allContexts = await getMyProfileContexts(supabase)
+  const switcherOptions = allContexts.length > 1 ? await labelContexts(supabase, allContexts) : []
+
   return (
     <IndividualShell
       name={profile.name}
       email={profile.email}
       onboardingComplete={Boolean(profile.onboarding_complete)}
       entitlementActive={entitlementActive}
+      switcherOptions={switcherOptions}
+      currentProfileId={profile.id}
     >
       {children}
     </IndividualShell>

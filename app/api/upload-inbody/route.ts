@@ -21,6 +21,13 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData()
     const file = formData.get('file') as File | null
     const memberId = formData.get('memberId') as string | null
+    // Phase 6.6: this route is shared across every product — a dual-context
+    // caller may own more than one profiles row per user_id. An explicit
+    // `audience` field (matching /api/generate-plans' pattern) lets an
+    // Individual-context caller target their real Individual row; every
+    // existing caller omits it and keeps resolving to the primary row,
+    // exactly as this query always has (zero behavior change).
+    const requestedAudience = formData.get('audience') as string | null
 
     if (!file || !memberId) {
       return NextResponse.json({ error: 'file and memberId are required' }, { status: 400 })
@@ -61,7 +68,10 @@ export async function POST(req: NextRequest) {
     // Non-fatal: resolve profiles.id (member_events references profiles.id,
     // not the auth user id) and emit bca.uploaded. Never blocks the upload
     // response — the client's next step (extract-inbody) doesn't depend on this.
-    const { data: profile } = await supabase.from('profiles').select('id, gym_id').eq('user_id', memberId).maybeSingle()
+    const profileQuery = supabase.from('profiles').select('id, gym_id').eq('user_id', memberId)
+    const { data: profile } = requestedAudience
+      ? await profileQuery.eq('audience', requestedAudience).maybeSingle()
+      : await profileQuery.eq('is_primary', true).maybeSingle()
     if (profile) {
       const emitResult = await emitMemberEvent(supabase, {
         eventType: 'bca.uploaded',
