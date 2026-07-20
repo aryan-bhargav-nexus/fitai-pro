@@ -17,7 +17,7 @@ export default async function IndividualProgressPage() {
     : { data: [] as InBodyReport[] }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl" data-tour="progress-overview">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Progress</h1>
       <p className="text-white/40 text-sm mb-8">How far you&rsquo;ve come.</p>
 

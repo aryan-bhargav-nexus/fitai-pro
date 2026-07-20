@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import ChangePasswordButton from '@/components/individual-app/ChangePasswordButton'
+import ReplayWalkthroughButtons from '@/components/individual-app/ReplayWalkthroughButtons'
 
 // Settings — "How do I want this product to behave?" (Phase 0.3, Section 4).
 // Phase 2 Part 11: only genuinely functional pieces are wired up (Account →
@@ -12,7 +13,7 @@ export default async function IndividualSettingsPage() {
   const { data: profile } = await supabase.from('profiles').select('email').eq('user_id', user!.id).single()
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-xl" data-tour="settings-overview">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Settings</h1>
       <p className="text-white/40 text-sm mb-8">How Vytal behaves for you.</p>
 
@@ -40,6 +41,11 @@ export default async function IndividualSettingsPage() {
             Sign out
           </a>
         </div>
+      </div>
+
+      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Walkthroughs</div>
+      <div className="mb-8">
+        <ReplayWalkthroughButtons />
       </div>
 
       <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Preferences</div>

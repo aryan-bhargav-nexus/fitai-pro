@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import VyraProvider from './VyraProvider'
 import VyraFloatingButton from './VyraFloatingButton'
+import PwaWalkthroughTrigger from './pwa/PwaWalkthroughTrigger'
+import ProductTourProvider from './tour/ProductTourProvider'
 
 // Vytal Individual's own application shell — Phase 1 Part 5. Built from
 // scratch: its own layout, its own nav, its own header, its own information
@@ -25,16 +27,18 @@ const PRIMARY_NAV = [
 interface IndividualShellProps {
   name: string
   email: string
+  onboardingComplete: boolean
   children: React.ReactNode
 }
 
-export default function IndividualShell({ name, email, children }: IndividualShellProps) {
+export default function IndividualShell({ name, email, onboardingComplete, children }: IndividualShellProps) {
   const pathname = usePathname()
   const isActive = (href: string) => (href === '/individual/app' ? pathname === href : pathname.startsWith(href))
   const firstName = (name || email || 'there').split(' ')[0]
 
   return (
     <VyraProvider>
+    <ProductTourProvider onboardingComplete={onboardingComplete}>
     <div className="min-h-screen flex" style={{ background: INDIVIDUAL_COLORS.bg }}>
       {/* Desktop sidebar */}
       <aside
@@ -136,7 +140,9 @@ export default function IndividualShell({ name, email, children }: IndividualShe
       </div>
 
       <VyraFloatingButton />
+      <PwaWalkthroughTrigger onboardingComplete={onboardingComplete} />
     </div>
+    </ProductTourProvider>
     </VyraProvider>
   )
 }

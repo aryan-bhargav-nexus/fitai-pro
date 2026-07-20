@@ -41,9 +41,9 @@ export default function GatewayPage() {
       <div className="relative z-10 flex-1 grid sm:grid-cols-2 min-h-0">
         <GatewayPanel
           href="/gyms"
-          title="For Gym Owners & Trainers"
-          line="Continuous intelligence for every member you coach."
-          cta="Explore Vytal for Gyms"
+          title="For Gyms & Personal Trainers"
+          line="Continuous intelligence for every member or client you coach."
+          cta="Explore Vytal for Gyms & Trainers"
           accent="#3B82F6"
           accentSoft="rgba(59,130,246,0.16)"
           delay={0.2}
@@ -51,7 +51,7 @@ export default function GatewayPage() {
         <GatewayPanel
           href="/individual"
           title="For Individuals"
-          line="Intelligent personal fitness — currently in private beta."
+          line="Your own training, nutrition and AI companion — built around you."
           cta="Explore Vytal Individual"
           accent="#10B981"
           accentSoft="rgba(16,185,129,0.16)"

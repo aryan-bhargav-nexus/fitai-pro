@@ -44,6 +44,7 @@ export const metadata: Metadata = {
     "member intelligence for gyms", "trainer intelligence software", "gym software", "AI personalisation for gyms",
     "gym member retention software", "body composition", "personalised workout plan", "gym nutrition guidance",
     "fitness assessment", "AI fitness assistant", "Vytal", "gym management AI",
+    "personal trainer software", "software for personal trainers", "AI fitness coach app",
   ],
   authors: [{ name: "Vytal" }],
   alternates: { canonical: "/" },
@@ -75,6 +76,12 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
     apple: "/apple-touch-icon.png",
   },
+  // Phase 5 Part 9 — a real Web App Manifest so Chrome/Android can offer a
+  // native install prompt where its other installability criteria are met.
+  // No service worker is registered alongside it (deliberately, see Phase 5
+  // report Section 12) — the walkthrough's manual instructions remain the
+  // guaranteed path on every platform regardless.
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({

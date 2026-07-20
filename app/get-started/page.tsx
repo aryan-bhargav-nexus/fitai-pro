@@ -120,21 +120,24 @@ function GetStartedInner() {
             <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: meta.accent }}>Choose your plan</div>
             <div className="space-y-3">
               {plans.map(p => {
-                const active = p.key === tier
+                const active = p.key === tier && !p.provisionalPricing
                 return (
                   <button
                     key={p.key}
                     type="button"
-                    onClick={() => setTier(p.key)}
-                    className="w-full flex items-center justify-between rounded-2xl p-5 text-left transition-all"
+                    disabled={p.provisionalPricing}
+                    onClick={() => !p.provisionalPricing && setTier(p.key)}
+                    className="w-full flex items-center justify-between rounded-2xl p-5 text-left transition-all disabled:cursor-not-allowed"
                     style={{
                       background: active ? `${meta.accent}14` : '#0d0d0d',
                       border: `1px solid ${active ? `${meta.accent}99` : '#1a1a1a'}`,
+                      opacity: p.provisionalPricing ? 0.5 : 1,
                     }}
                   >
                     <div>
                       <div className="text-white font-semibold">{p.label}</div>
-                      {p.highlight && <div className="text-xs mt-0.5" style={{ color: meta.accent }}>Most popular</div>}
+                      {p.highlight && !p.provisionalPricing && <div className="text-xs mt-0.5" style={{ color: meta.accent }}>Most popular</div>}
+                      {p.provisionalPricing && <div className="text-xs mt-0.5 text-white/35">Pricing coming soon</div>}
                     </div>
                     <div className="text-right">
                       <span className="font-syne font-black text-2xl text-white">{inr(p.priceInr)}</span>

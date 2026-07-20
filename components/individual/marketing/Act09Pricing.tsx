@@ -1,0 +1,100 @@
+'use client'
+
+import Link from 'next/link'
+import { motion, useReducedMotion } from 'framer-motion'
+import { INDIVIDUAL_COLORS, glassCard } from '../palette'
+
+interface Tier {
+  name: string
+  price: number
+  regens: number
+  bca: number
+  highlight?: boolean
+  blurb: string
+}
+
+const TIERS: Tier[] = [
+  { name: 'Starter', price: 399, regens: 0, bca: 2, blurb: 'Your first plan, done properly.' },
+  { name: 'Pro', price: 699, regens: 3, bca: 2, highlight: true, blurb: 'Room to adapt as you progress.' },
+  { name: 'Elite', price: 999, regens: 6, bca: 4, blurb: 'Full flexibility, most frequent scans.' },
+]
+
+// Act 9 — Plans/Pricing. Every account starts free (Phase 0.1) — pricing
+// here is informational, and every CTA routes to signup, not a checkout
+// widget on this public page (upgrading happens inside the app, per the
+// existing /upgrade flow already wired to Razorpay).
+export default function Act09Pricing() {
+  const reduceMotion = useReducedMotion()
+
+  return (
+    <section className="w-full py-24 px-4 sm:px-6" id="pricing">
+      <div className="max-w-4xl mx-auto">
+        <motion.div
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.5 }}
+          className="text-center mb-14"
+        >
+          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.emerald }}>
+            Plans
+          </div>
+          <h2 className="font-syne font-black text-3xl sm:text-4xl text-white mb-4">
+            Start free. Upgrade when you need more.
+          </h2>
+          <p className="text-white/45 text-sm max-w-md mx-auto leading-relaxed">
+            Every account starts on a free preview. Upgrade any time from inside the app — no card
+            needed to get started.
+          </p>
+        </motion.div>
+
+        <div className="grid sm:grid-cols-3 gap-5">
+          {TIERS.map((t, i) => (
+            <motion.div
+              key={t.name}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-60px' }}
+              transition={{ duration: 0.5, delay: reduceMotion ? 0 : i * 0.08 }}
+              className="rounded-3xl p-7 relative"
+              style={t.highlight ? { ...glassCard, border: `1px solid ${INDIVIDUAL_COLORS.blue}55` } : glassCard}
+            >
+              {t.highlight && (
+                <div
+                  className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-black"
+                  style={{ background: INDIVIDUAL_COLORS.gradient }}
+                >
+                  Most popular
+                </div>
+              )}
+              <h3 className="font-syne font-bold text-lg text-white mb-1">{t.name}</h3>
+              <div className="text-white text-3xl font-syne font-black mb-1">
+                ₹{t.price}<span className="text-white/35 text-sm font-normal">/mo</span>
+              </div>
+              <p className="text-white/40 text-xs mb-5">{t.blurb}</p>
+              <ul className="space-y-2 text-xs text-white/60">
+                <li>{t.regens === 0 ? 'Initial plan, no monthly regenerations' : `${t.regens} plan regeneration${t.regens === 1 ? '' : 's'} / month`}</li>
+                <li>{t.bca} body composition scan{t.bca === 1 ? '' : 's'} / month</li>
+                <li>Full VYRA access, all confirmed plan edits</li>
+              </ul>
+            </motion.div>
+          ))}
+        </div>
+
+        <p className="text-white/25 text-[11px] text-center mt-8 max-w-md mx-auto leading-relaxed">
+          Pricing shown reflects our current published plan structure and is confirmed at checkout inside the app.
+        </p>
+
+        <div className="text-center mt-8">
+          <Link
+            href="/individual/signup"
+            className="inline-block px-8 py-3.5 rounded-full font-semibold text-black text-sm transition-opacity hover:opacity-90"
+            style={{ background: INDIVIDUAL_COLORS.gradient }}
+          >
+            Get Started free
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}

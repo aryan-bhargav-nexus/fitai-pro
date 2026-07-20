@@ -59,7 +59,7 @@ export default async function IndividualHomePage() {
   const nutrition = safeParse<NutritionPlanShape>(plan?.nutrition_plan)
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl" data-tour="home-overview">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Welcome back, {firstName}.</h1>
       <p className="text-white/40 text-sm mb-6">Here&rsquo;s what&rsquo;s here for you today.</p>
 

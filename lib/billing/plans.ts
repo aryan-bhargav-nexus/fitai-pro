@@ -35,6 +35,14 @@ export interface BillingPlan {
   razorpayPlanIdEnv: string // env var holding the Razorpay plan_id
   highlight?: boolean    // "most popular" tier for its audience
   scansPerMonth?: number // plan-generation cap per calendar month (undefined = uncapped)
+  /**
+   * Phase 5 Part 7/10: true when priceInr is a reasoned extrapolation, not a
+   * cost-audited number. No repo/docs data exists on real per-client Gemini +
+   * infra spend, so this cannot yet be validated against a margin target.
+   * Checkout UIs must gate on this — never let a person pay for a plan whose
+   * price hasn't been cost-confirmed (see Phase 5 report, Section 10/11).
+   */
+  provisionalPricing?: boolean
 }
 
 const plan = (
@@ -45,6 +53,7 @@ const plan = (
   memberCap: number,
   highlight = false,
   scansPerMonth?: number,
+  provisionalPricing = false,
 ): BillingPlan => ({
   key,
   audience,
@@ -55,6 +64,7 @@ const plan = (
   razorpayPlanIdEnv: `RAZORPAY_PLAN_${key.toUpperCase()}`,
   highlight,
   scansPerMonth,
+  provisionalPricing,
 })
 
 export const BILLING_PLANS: BillingPlan[] = [
@@ -63,10 +73,16 @@ export const BILLING_PLANS: BillingPlan[] = [
   plan('individual_pro', 'individual', 'Pro', 499, 1, true, 5),
   plan('individual_elite', 'individual', 'Elite', 999, 1, false, 10),
 
-  // Private trainer
-  plan('trainer_5', 'trainer', 'Up to 5 clients', 1299, 5),
-  plan('trainer_10', 'trainer', 'Up to 10 clients', 1799, 10, true),
-  plan('trainer_15', 'trainer', 'Up to 15 clients', 2599, 15),
+  // Personal Trainer (self-serve, online) — Phase 5 Part 7/9: re-scoped from
+  // the old 5/10/15-client structure to 10/15/20, matching real client-roster
+  // sizes trainers reported. Starter (10) and Pro (15) keep the exact prices
+  // the old trainer_10/trainer_15 tiers already charged — those were live
+  // numbers, not re-derived. Elite (20) is new: extrapolated from the same
+  // per-client marginal-discount curve the other two already follow, and is
+  // NOT cost-audited (see provisionalPricing + Phase 5 report Section 10/11).
+  plan('trainer_10', 'trainer', 'Trainer Starter — up to 10 clients', 1799, 10),
+  plan('trainer_15', 'trainer', 'Trainer Pro — up to 15 clients', 2599, 15, true),
+  plan('trainer_20', 'trainer', 'Trainer Elite — up to 20 clients', 3299, 20, false, undefined, true),
 
   // Sports academy
   plan('academy_15', 'academy', 'Up to 15 students', 1999, 15),
@@ -82,6 +98,11 @@ export const BILLING_PLANS: BillingPlan[] = [
 
 export const getPlan = (key?: string | null): BillingPlan | undefined =>
   BILLING_PLANS.find(p => p.key === key)
+
+// Phase 5 Part 7/10: a plan whose price hasn't been cost-confirmed must
+// never be purchasable, on top of the existing audience-level payments gate.
+export const isPlanPurchasable = (plan: BillingPlan): boolean =>
+  paymentsEnabledFor(plan.audience) && !plan.provisionalPricing
 
 export const plansForAudience = (audience: PlanAudience): BillingPlan[] =>
   BILLING_PLANS.filter(p => p.audience === audience)

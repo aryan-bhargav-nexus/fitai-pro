@@ -31,7 +31,7 @@ export default async function IndividualAppLayout({ children }: { children: Reac
   }
 
   return (
-    <IndividualShell name={profile.name} email={profile.email}>
+    <IndividualShell name={profile.name} email={profile.email} onboardingComplete={Boolean(profile.onboarding_complete)}>
       {children}
     </IndividualShell>
   )

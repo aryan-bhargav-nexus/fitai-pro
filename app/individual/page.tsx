@@ -1,22 +1,29 @@
 import type { Metadata } from 'next'
 import IndividualNav from '@/components/individual/IndividualNav'
 import IndividualFooter from '@/components/individual/IndividualFooter'
-import IndividualHero from '@/components/individual/IndividualHero'
-import IndividualFeatureCards from '@/components/individual/IndividualFeatureCards'
-import IndividualHowItWorks from '@/components/individual/IndividualHowItWorks'
-import IndividualBuiltDifferently from '@/components/individual/IndividualBuiltDifferently'
-import IndividualPrivateBeta from '@/components/individual/IndividualPrivateBeta'
-import IndividualWaitlistForm from '@/components/individual/IndividualWaitlistForm'
+import Act01Problem from '@/components/individual/marketing/Act01Problem'
+import Act02Intro from '@/components/individual/marketing/Act02Intro'
+import Act03PersonalIntelligence from '@/components/individual/marketing/Act03PersonalIntelligence'
+import Act04Training from '@/components/individual/marketing/Act04Training'
+import Act05Nutrition from '@/components/individual/marketing/Act05Nutrition'
+import Act06Vyra from '@/components/individual/marketing/Act06Vyra'
+import Act07Bca from '@/components/individual/marketing/Act07Bca'
+import Act08Adaptation from '@/components/individual/marketing/Act08Adaptation'
+import Act09Pricing from '@/components/individual/marketing/Act09Pricing'
+import Act10FinalCta from '@/components/individual/marketing/Act10FinalCta'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 
-const TITLE = 'Vytal Individual | Private Beta Waitlist'
-const DESCRIPTION = 'Join the waitlist for Vytal Individual, the next generation of intelligent personal fitness.'
+const TITLE = 'Vytal Individual | Personal Fitness Intelligence, Powered by VYRA'
+const DESCRIPTION = 'Training and nutrition plans built around your equipment, goals and body — plus VYRA, an AI companion that explains every recommendation and never changes your plan without asking.'
 const PAGE_URL = 'https://getvytal.in/individual'
 
-// A standalone consumer landing experience — separate from the B2B
-// marketing site at `/`, which remains the primary product. This page only
-// introduces Vytal Individual, communicates the future vision, and collects
-// waitlist signups. No login, no pricing, no download, no release dates.
+// Phase 5 Part 3 — the full Vytal Individual marketing experience, replacing
+// the private-beta waitlist microsite. A 10-Act narrative: Problem -> Vytal
+// Individual -> Personal Intelligence -> Training Intelligence -> Nutrition
+// Intelligence -> VYRA (major section) -> Optional BCA -> Continuous
+// Adaptation -> Plans/Pricing -> Final CTA. Every CTA on this page routes to
+// account creation (/individual/signup) — there is no waitlist and no Book
+// Demo anywhere in this journey.
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -64,29 +71,16 @@ export default function IndividualPage() {
 
       <IndividualNav />
 
-      <IndividualHero />
-      <IndividualFeatureCards />
-      <IndividualHowItWorks />
-      <IndividualBuiltDifferently />
-      <IndividualPrivateBeta />
-
-      <section id="waitlist" className="w-full py-24 px-4 sm:px-6 scroll-mt-24">
-        <div className="max-w-lg mx-auto text-center mb-10">
-          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.emerald }}>
-            Join the waitlist
-          </div>
-          <h2 className="font-syne font-black text-3xl sm:text-4xl text-white mb-4">
-            Be first to know.
-          </h2>
-          <p className="text-white/50 text-sm sm:text-base leading-relaxed">
-            Tell us a little about yourself and we&rsquo;ll keep you posted as Vytal Individual takes shape.
-          </p>
-        </div>
-
-        <div className="max-w-lg mx-auto">
-          <IndividualWaitlistForm />
-        </div>
-      </section>
+      <Act01Problem />
+      <Act02Intro />
+      <Act03PersonalIntelligence />
+      <Act04Training />
+      <Act05Nutrition />
+      <Act06Vyra />
+      <Act07Bca />
+      <Act08Adaptation />
+      <Act09Pricing />
+      <Act10FinalCta />
 
       <IndividualFooter />
     </main>

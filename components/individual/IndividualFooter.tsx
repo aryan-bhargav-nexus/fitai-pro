@@ -19,6 +19,7 @@ export default function IndividualFooter() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+            <a href="#pricing" className="text-white/50 hover:text-white transition-colors">Pricing</a>
             <Link href="/privacy" className="text-white/50 hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms" className="text-white/50 hover:text-white transition-colors">Terms</Link>
             <Link href="/individual/login" className="text-white/50 hover:text-white transition-colors">Login</Link>

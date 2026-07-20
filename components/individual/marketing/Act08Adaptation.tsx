@@ -1,20 +1,25 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { INDIVIDUAL_COLORS } from './palette'
+import { INDIVIDUAL_COLORS } from '../palette'
 
 const STEPS = [
-  { label: 'Assessment', description: 'A short intake into your goals, history and starting point.' },
-  { label: 'Understand You', description: 'Vytal builds a real picture of where you are, not a generic template.' },
-  { label: 'Continuous Intelligence', description: 'Your data keeps shaping the picture as you train, recover and progress.' },
-  { label: 'Daily Guidance', description: 'What to do today, grounded in what Vytal has learned so far.' },
+  { label: 'Check in', description: 'Short, adaptive check-ins — a question or two, not a survey.' },
+  { label: 'Notice patterns', description: 'Vytal watches for real signals over time, like consistently poor recovery.' },
+  { label: 'Propose, don’t assume', description: 'When something’s worth adjusting, you get a clear proposal — what, why, what stays the same.' },
+  { label: 'You decide', description: 'Nothing changes until you confirm. Your plan keeps evolving, on your terms.' },
 ]
 
-export default function IndividualHowItWorks() {
+// Act 8 — Continuous Adaptation loop. Describes the real Phase 4 loop:
+// checkinEligibility.ts (adaptive cadence) -> checkinPatterns.ts (pattern
+// detection, e.g. detectRecoveryAdaptationTrigger) -> a proposal surfaced
+// via AdaptationProposalBanner -> confirmed through the same controlled
+// mutation path as every other VYRA change.
+export default function Act08Adaptation() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6">
+    <section id="how-it-works" className="w-full py-24 px-4 sm:px-6 scroll-mt-20">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -23,11 +28,11 @@ export default function IndividualHowItWorks() {
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.emerald }}>
-            How it works
+          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.blue }}>
+            Continuous adaptation
           </div>
           <h2 className="font-syne font-black text-3xl sm:text-4xl text-white">
-            From assessment to daily guidance.
+            Your plan keeps learning, one confirmed change at a time.
           </h2>
         </motion.div>
 
@@ -50,7 +55,7 @@ export default function IndividualHowItWorks() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.5, delay: reduceMotion ? 0 : i * 0.12 }}
-              className="relative flex sm:flex-col items-start sm:items-start gap-4 sm:gap-5 sm:flex-1 pl-0"
+              className="relative flex sm:flex-col items-start gap-4 sm:gap-5 sm:flex-1"
             >
               <div
                 className="relative z-10 w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-xs font-bold text-black"

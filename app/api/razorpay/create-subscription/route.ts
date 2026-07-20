@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getPlan, paymentsEnabledFor } from '@/lib/billing/plans'
+import { getPlan, paymentsEnabledFor, isPlanPurchasable } from '@/lib/billing/plans'
 import { createSubscription, isConfigured } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
@@ -32,6 +32,12 @@ export async function POST(req: NextRequest) {
 
     if (!paymentsEnabledFor(plan.audience)) {
       return NextResponse.json({ error: 'This plan is not available for online purchase yet — please join the waitlist.' }, { status: 403 })
+    }
+
+    // Phase 5 Part 7/10: this tier's price is a reasoned estimate, not a
+    // cost-audited number — never let a real charge go through on it.
+    if (!isPlanPurchasable(plan)) {
+      return NextResponse.json({ error: 'This plan’s pricing is still being finalised — please check back soon.' }, { status: 403 })
     }
 
     const supabase = createServiceClient()

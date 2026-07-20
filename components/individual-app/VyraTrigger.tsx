@@ -23,6 +23,7 @@ export default function VyraTrigger({ prefill, label = `Ask ${VYRA_NAME}`, varia
     return (
       <button
         type="button"
+        data-tour="vyra-trigger"
         onClick={() => openVyra(prefill)}
         className="w-full rounded-2xl p-5 flex items-center gap-4 text-left transition-colors"
         style={{ background: 'rgba(59,130,246,0.08)', border: `1px solid ${INDIVIDUAL_COLORS.blue}55` }}

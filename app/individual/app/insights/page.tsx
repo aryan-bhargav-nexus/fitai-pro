@@ -8,7 +8,7 @@ import EmptyState from '@/components/individual-app/EmptyState'
 // point to real evidence behind it.
 export default function IndividualInsightsPage() {
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl" data-tour="insights-overview">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Insights</h1>
       <p className="text-white/40 text-sm mb-8">Why things are changing, and what&rsquo;s ahead.</p>
 

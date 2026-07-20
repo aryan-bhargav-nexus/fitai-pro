@@ -36,7 +36,7 @@ export default async function IndividualTrainingPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl" data-tour="training-overview">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Training</h1>
       <p className="text-white/40 text-sm mb-8">What to train, and why.</p>
 

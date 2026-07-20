@@ -22,7 +22,7 @@ export default async function IndividualBcaPage() {
   const outOfScans = entitlement?.remaining === 0
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-xl" data-tour="bca-overview">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Body Composition Analysis</h1>
       <p className="text-white/40 text-sm mb-8">
         A fresh BCA gives Vytal deeper insight into your body composition, and refreshes your plan with what it learns.
