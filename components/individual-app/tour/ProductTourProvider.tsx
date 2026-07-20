@@ -22,17 +22,19 @@ export function useProductTour(): ProductTourContextValue {
 }
 
 interface ProductTourProviderProps {
-  onboardingComplete: boolean
+  /** Phase 6 Part 19 — true once subscription_status is webhook-confirmed 'trialing' or 'active'. Both walkthroughs now share this gate. */
+  entitlementActive: boolean
   children: React.ReactNode
 }
 
-// Phase 5 Part 10/11/12 — owns the tour's step position and persistence.
-// Mounted inside IndividualShell, which does not unmount across
+// Phase 5 Part 10/11/12 / Phase 6 Part 19 — owns the tour's step position and
+// persistence. Mounted inside IndividualShell, which does not unmount across
 // /individual/app/* navigation, so this state survives every step's route
-// change. Auto-triggers once on first reach of the app shell — unlike the
-// PWA walkthrough, this has no subscription/trial gating, per Phase 5 Part
-// 10's own trigger (first time in the app, not first time after activation).
-export default function ProductTourProvider({ onboardingComplete, children }: ProductTourProviderProps) {
+// change. Auto-triggers once, after real trial/paid entitlement activation
+// (Phase 6 Part 19's sequence: authorization confirmed -> entitlement active
+// -> first eligible login -> PWA walkthrough -> Product walkthrough) — no
+// longer triggered by onboarding completion alone.
+export default function ProductTourProvider({ entitlementActive, children }: ProductTourProviderProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [active, setActive] = useState(false)
@@ -89,7 +91,7 @@ export default function ProductTourProvider({ onboardingComplete, children }: Pr
         }
       } catch { /* network failure — fall back to local flags only */ }
 
-      if (cancelled || productSeen || !onboardingComplete) return
+      if (cancelled || productSeen || !entitlementActive) return
 
       if (pwaSeen) {
         start()
@@ -102,7 +104,7 @@ export default function ProductTourProvider({ onboardingComplete, children }: Pr
     checkEligibility()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboardingComplete])
+  }, [entitlementActive])
 
   useEffect(() => {
     const onReplay = () => start()

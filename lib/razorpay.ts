@@ -54,16 +54,35 @@ export async function createPlan(name: string, amountPaise: number, description:
 }
 
 // Create a subscription against a plan. total_count = number of billing cycles.
+//
+// Phase 6 Part 4/6: `startAt` is Razorpay's documented mechanism for a free
+// trial on a recurring subscription — the customer authorizes the mandate
+// now (via Razorpay Checkout, same client-side flow already used for
+// immediate-charge plans), but the first actual charge is deferred to
+// `startAt`. This is how "establish authorization before the trial, first
+// real charge only after 15 days" is implemented without ever handling a
+// raw card/payment credential ourselves.
+//
+// CONFIDENCE NOTE (Phase 6 report, Section 2): `start_at` on subscription
+// creation, and the `subscription.authenticated` webhook event firing once
+// the mandate is confirmed (ahead of any charge), reflect Razorpay's
+// documented Subscriptions API behavior as understood at implementation
+// time — this has NOT been exercised against live or test-mode Razorpay in
+// this session (no Razorpay credentials are configured in this
+// environment). Verify both in Razorpay TEST mode before this trial flow
+// is relied on in production.
 export async function createSubscription(planId: string, opts: {
   totalCount?: number
   notes?: Record<string, string>
   customerNotify?: boolean
+  startAt?: number // Unix seconds — delays the first charge to this moment (trial support)
 } = {}): Promise<{ id: string; short_url?: string; status: string }> {
   return rzp('/subscriptions', 'POST', {
     plan_id: planId,
     total_count: opts.totalCount ?? 120, // ~10 years of monthly cycles
     customer_notify: opts.customerNotify === false ? 0 : 1,
     notes: opts.notes || {},
+    ...(opts.startAt ? { start_at: opts.startAt } : {}),
   })
 }
 
@@ -73,6 +92,14 @@ export async function fetchSubscription(subscriptionId: string): Promise<any> {
 
 export async function cancelSubscription(subscriptionId: string, cancelAtCycleEnd = true): Promise<any> {
   return rzp(`/subscriptions/${subscriptionId}/cancel`, 'POST', { cancel_at_cycle_end: cancelAtCycleEnd ? 1 : 0 })
+}
+
+// Phase 6 Part 15 — webhook idempotency. A retried delivery of the exact
+// same event carries the exact same raw body, so hashing it is a correct,
+// self-contained dedup key that doesn't depend on trusting any specific
+// Razorpay header. Not a secret — this never needs to be timing-safe.
+export function hashWebhookBody(rawBody: string): string {
+  return crypto.createHash('sha256').update(rawBody).digest('hex')
 }
 
 // Verify a webhook came from Razorpay (HMAC-SHA256 over the raw body).

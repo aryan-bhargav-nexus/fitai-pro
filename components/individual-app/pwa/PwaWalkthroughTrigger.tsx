@@ -14,6 +14,8 @@ const LOCAL_KEY = 'vytal_pwa_walkthrough_seen'
 
 interface PwaWalkthroughTriggerProps {
   onboardingComplete: boolean
+  /** Phase 6 Part 19 — true once subscription_status is webhook-confirmed 'trialing' or 'active'. */
+  entitlementActive: boolean
   /** Imperative replay handle — Settings calls this via a ref-free custom event instead, see ReplayWalkthroughButtons.tsx. */
   forceOpenEventName?: string
 }
@@ -25,7 +27,7 @@ interface PwaWalkthroughTriggerProps {
 // database (best-effort — see walkthroughState.ts for why this degrades
 // gracefully before the migration is applied). Any failure here — detection,
 // network, storage — is swallowed; it must never block the app underneath it.
-export default function PwaWalkthroughTrigger({ onboardingComplete }: PwaWalkthroughTriggerProps) {
+export default function PwaWalkthroughTrigger({ onboardingComplete, entitlementActive }: PwaWalkthroughTriggerProps) {
   const [open, setOpen] = useState(false)
   const [platform, setPlatform] = useState<Platform>('unknown')
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null)
@@ -70,13 +72,13 @@ export default function PwaWalkthroughTrigger({ onboardingComplete }: PwaWalkthr
         } catch { /* network failure — fall back to the local flag only */ }
       }
 
-      if (!cancelled && shouldShowPwaWalkthrough({ onboarding_complete: onboardingComplete }, seen)) {
+      if (!cancelled && shouldShowPwaWalkthrough({ onboardingComplete, entitlementActive }, seen)) {
         setOpen(true)
       }
     }
     checkEligibility()
     return () => { cancelled = true }
-  }, [onboardingComplete])
+  }, [onboardingComplete, entitlementActive])
 
   const close = () => {
     setOpen(false)

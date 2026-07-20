@@ -76,6 +76,7 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
       let orderCol: string | null = null
       let orderAsc = true
       let limitN: number | null = null
+      let wantCount = false
 
       const matches = (row: Record<string, unknown>) =>
         filters.every(([c, v]) => row[c] === v) &&
@@ -176,11 +177,15 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
           return { data: matched.map(r => ({ ...r })), error: null }
         }
         // select
-        return { data: applyOrderLimit(rows.filter(matches)).map(r => ({ ...r })), error: null }
+        const selected = applyOrderLimit(rows.filter(matches)).map(r => ({ ...r }))
+        return { data: selected, error: null, ...(wantCount ? { count: selected.length } : {}) }
       }
 
       const builder = {
-        select() { return builder },
+        // Models `.select('*', { count: 'exact', head: true })` — the shape
+        // this codebase's entitlement-checking code actually uses to count
+        // rows without fetching them.
+        select(_cols?: string, opts?: { count?: string }) { if (opts?.count) wantCount = true; return builder },
         insert(values: Record<string, unknown> | Record<string, unknown>[]) { mode = 'insert'; payload = values; return builder },
         update(values: Record<string, unknown>) { mode = 'update'; payload = values; return builder },
         upsert(values: Record<string, unknown> | Record<string, unknown>[]) { mode = 'upsert'; payload = values; return builder },

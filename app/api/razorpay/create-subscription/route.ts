@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getPlan, paymentsEnabledFor, isPlanPurchasable } from '@/lib/billing/plans'
+import { getPlan, paymentsEnabledFor, isPlanPurchasable, TRIAL_LENGTH_DAYS } from '@/lib/billing/plans'
 import { createSubscription, isConfigured } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { hasEverTrialed } from '@/lib/individual/trialState'
 
 export const maxDuration = 30
 
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id, gym_id, role')
+      .select('id, gym_id, role, trial_started_at')
       .eq('user_id', user.id)
       .single()
     if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
@@ -63,7 +64,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Only an organisation owner can buy this plan.' }, { status: 403 })
     }
 
+    // Phase 6 Part 4/7: a person who has never trialed gets the 15-day trial
+    // — authorization now, first real charge deferred via `startAt`. Someone
+    // who has already trialed once (ever, per hasEverTrialed) is charged
+    // immediately instead of getting a second trial (Part 7's "prevent
+    // repeatedly creating trials to farm entitlements"); this still lets a
+    // genuinely lapsed subscriber resubscribe normally (Phase 0.6 Section 5's
+    // Reactivation), just without a second free window.
+    // Trainer/Academy/Gym subscriptions are entirely unaffected — this
+    // branch only ever runs for `audience: 'individual'` (Phase 6 Part 18).
+    const grantsTrial = isIndividual && !hasEverTrialed(profile)
+    const startAt = grantsTrial ? Math.floor(Date.now() / 1000) + TRIAL_LENGTH_DAYS * 86_400 : undefined
+
     const subscription = await createSubscription(mapRow.razorpay_plan_id, {
+      startAt,
       notes: {
         user_id: user.id,
         profile_id: profile.id,
@@ -72,13 +86,18 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Record the pending subscription; the webhook flips status to 'active'.
+    // Server state stays authoritative throughout (Phase 6 Part 5): nothing
+    // here marks the person trialing, active, or entitled to anything yet —
+    // that only ever happens once the webhook confirms Razorpay's own state
+    // (subscription.authenticated / .activated / .charged). This call only
+    // records that a checkout was *started*, so the Subscription UI can show
+    // "awaiting authorization" and so the webhook has a subscription id to
+    // match against.
     if (isIndividual) {
       await supabase.from('profiles').update({
-        plan_tier: planKey,
-        member_cap: plan.memberCap,
+        pending_plan_key: planKey,
         razorpay_subscription_id: subscription.id,
-        subscription_status: 'inactive',
+        subscription_status: 'pending_authorization',
       }).eq('id', profile.id)
     } else {
       await supabase.from('gyms').update({
@@ -95,6 +114,8 @@ export async function POST(req: NextRequest) {
       amount: plan.amountPaise,
       planLabel: plan.label,
       priceInr: plan.priceInr,
+      trial: grantsTrial,
+      trialDays: grantsTrial ? TRIAL_LENGTH_DAYS : undefined,
     })
   } catch (err) {
     await logError('razorpay:create-subscription', err, { severity: 'error' })

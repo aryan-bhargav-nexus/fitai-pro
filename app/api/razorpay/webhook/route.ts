@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { verifyWebhookSignature, minimizeWebhookPayload } from '@/lib/razorpay'
+import { verifyWebhookSignature, minimizeWebhookPayload, hashWebhookBody } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
-import type { SubscriptionStatus } from '@/lib/billing/plans'
+import { getPlan, type SubscriptionStatus } from '@/lib/billing/plans'
+import { computeIndividualSubscriptionPatch } from '@/lib/individual/subscriptionWebhookLogic'
 
 export const maxDuration = 30
 
-// Razorpay subscription events → account status. Signature-verified so only
-// genuine Razorpay calls can change billing state.
-const STATUS_MAP: Record<string, SubscriptionStatus> = {
+// Razorpay subscription events → account status. Used for the ORG path
+// (gym/academy/trainer) exactly as before Phase 6 — that behavior is
+// intentionally unchanged (Phase 6 Part 18/24). The Individual path below
+// uses computeIndividualSubscriptionPatch instead, which is trial-aware.
+const ORG_STATUS_MAP: Record<string, SubscriptionStatus> = {
   'subscription.activated': 'active',
   'subscription.charged': 'active',
   'subscription.resumed': 'active',
@@ -35,51 +38,88 @@ export async function POST(req: NextRequest) {
     const eventType: string = event?.event || 'unknown'
     const sub = event?.payload?.subscription?.entity
     const subscriptionId: string | undefined = sub?.id
+    const eventCreatedAt: number | null = typeof event?.created_at === 'number' ? event.created_at : null
 
     const supabase = createServiceClient()
 
-    // Resolve the owning profile/gym BEFORE logging, so the audit row can be
-    // scoped to them (Phase 2.5A found billing_events had no member/gym link
-    // at all, so a member's historical rows outlived their account deletion
-    // with no way to find them). Read-only lookups — the actual status
-    // update below is unaffected by this.
+    // Phase 6 Part 15 — idempotency. A retried delivery of the identical
+    // event hashes identically; the unique index on billing_events.event_hash
+    // makes a duplicate insert fail, which we treat as "already processed"
+    // rather than an error. (Falls back to always-processing if the
+    // migration adding event_hash hasn't been applied yet — see
+    // supabase/individual-trial-billing.sql — never a hard failure.)
+    const eventHash = hashWebhookBody(rawBody)
+
     let matchedMemberId: string | null = null
     let matchedGymId: string | null = null
+    let matchedProfile: { id: string; subscription_status: string | null; trial_started_at: string | null; last_webhook_event_at: string | null } | null = null
     if (subscriptionId) {
-      const { data: matchedProfile } = await supabase
-        .from('profiles').select('id').eq('razorpay_subscription_id', subscriptionId).maybeSingle()
-      if (matchedProfile) {
-        matchedMemberId = matchedProfile.id
+      const { data: p } = await supabase
+        .from('profiles')
+        .select('id, subscription_status, trial_started_at, last_webhook_event_at')
+        .eq('razorpay_subscription_id', subscriptionId)
+        .maybeSingle()
+      if (p) {
+        matchedMemberId = p.id
+        matchedProfile = p
       } else {
-        const { data: matchedGym } = await supabase
-          .from('gyms').select('id').eq('razorpay_subscription_id', subscriptionId).maybeSingle()
-        if (matchedGym) matchedGymId = matchedGym.id
+        const { data: g } = await supabase.from('gyms').select('id, last_webhook_event_at').eq('razorpay_subscription_id', subscriptionId).maybeSingle()
+        if (g) matchedGymId = g.id
       }
     }
 
-    // Audit every verified event — with obvious PII-bearing fields (email,
-    // contact/phone) stripped from the stored payload first. Nothing that
-    // drives STATUS_MAP or the status update below reads these fields, so
-    // removing them doesn't affect billing operations or webhook idempotency.
-    await supabase.from('billing_events').insert({
+    const { error: insertError } = await supabase.from('billing_events').insert({
       event_type: eventType,
       razorpay_id: subscriptionId || event?.payload?.payment?.entity?.id || null,
       payload: minimizeWebhookPayload(event),
       member_id: matchedMemberId,
       gym_id: matchedGymId,
+      event_hash: eventHash,
+      razorpay_event_created_at: eventCreatedAt ? new Date(eventCreatedAt * 1000).toISOString() : null,
     })
+    if (insertError && insertError.code === '23505') {
+      // Duplicate delivery of an event already processed — acknowledge
+      // without reapplying the status change.
+      return NextResponse.json({ received: true, duplicate: true })
+    }
 
-    const newStatus = STATUS_MAP[eventType]
-    if (newStatus && subscriptionId) {
-      const periodEnd = sub?.current_end ? new Date(sub.current_end * 1000).toISOString() : null
-      const patch: Record<string, unknown> = { subscription_status: newStatus }
-      if (periodEnd) patch.current_period_end = periodEnd
+    // Phase 6 Part 15 — out-of-order protection: a late-arriving older event
+    // for the same subscription must never clobber newer state.
+    const lastAppliedAt = matchedProfile?.last_webhook_event_at
+      ? new Date(matchedProfile.last_webhook_event_at).getTime()
+      : null
+    const outOfOrder = eventCreatedAt != null && lastAppliedAt != null && eventCreatedAt * 1000 < lastAppliedAt
 
-      // The subscription id lives on either a profile (individual) or a gym (org).
-      const { data: prof } = await supabase
-        .from('profiles').update(patch).eq('razorpay_subscription_id', subscriptionId).select('id')
-      if (!prof || prof.length === 0) {
-        await supabase.from('gyms').update(patch).eq('razorpay_subscription_id', subscriptionId)
+    if (subscriptionId && !outOfOrder) {
+      if (matchedProfile) {
+        // Individual — trial-aware state transition.
+        const planKeyFromNotes: string | undefined = sub?.notes?.plan_key
+        const plan = planKeyFromNotes ? getPlan(planKeyFromNotes) : undefined
+        const patch = computeIndividualSubscriptionPatch({
+          eventType,
+          now: new Date(),
+          paidCount: typeof sub?.paid_count === 'number' ? sub.paid_count : null,
+          subCurrentStart: typeof sub?.current_start === 'number' ? sub.current_start : null,
+          subCurrentEnd: typeof sub?.current_end === 'number' ? sub.current_end : null,
+          plan: plan ? { key: plan.key, memberCap: plan.memberCap } : null,
+          profile: { subscription_status: matchedProfile.subscription_status, trial_started_at: matchedProfile.trial_started_at },
+        })
+        if (patch) {
+          await supabase.from('profiles').update({
+            ...patch,
+            ...(eventCreatedAt ? { last_webhook_event_at: new Date(eventCreatedAt * 1000).toISOString() } : {}),
+          }).eq('id', matchedProfile.id)
+        }
+      } else if (matchedGymId) {
+        // Org path — unchanged from pre-Phase-6 behavior.
+        const newStatus = ORG_STATUS_MAP[eventType]
+        if (newStatus) {
+          const periodEnd = sub?.current_end ? new Date(sub.current_end * 1000).toISOString() : null
+          const patch: Record<string, unknown> = { subscription_status: newStatus }
+          if (periodEnd) patch.current_period_end = periodEnd
+          if (eventCreatedAt) patch.last_webhook_event_at = new Date(eventCreatedAt * 1000).toISOString()
+          await supabase.from('gyms').update(patch).eq('id', matchedGymId)
+        }
       }
     }
 

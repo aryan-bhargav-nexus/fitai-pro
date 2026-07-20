@@ -28,17 +28,19 @@ interface IndividualShellProps {
   name: string
   email: string
   onboardingComplete: boolean
+  /** Phase 6 Part 19 — true once subscription_status is webhook-confirmed 'trialing' or 'active'. Gates both walkthroughs' automatic first-run. */
+  entitlementActive: boolean
   children: React.ReactNode
 }
 
-export default function IndividualShell({ name, email, onboardingComplete, children }: IndividualShellProps) {
+export default function IndividualShell({ name, email, onboardingComplete, entitlementActive, children }: IndividualShellProps) {
   const pathname = usePathname()
   const isActive = (href: string) => (href === '/individual/app' ? pathname === href : pathname.startsWith(href))
   const firstName = (name || email || 'there').split(' ')[0]
 
   return (
     <VyraProvider>
-    <ProductTourProvider onboardingComplete={onboardingComplete}>
+    <ProductTourProvider entitlementActive={entitlementActive}>
     <div className="min-h-screen flex" style={{ background: INDIVIDUAL_COLORS.bg }}>
       {/* Desktop sidebar */}
       <aside
@@ -140,7 +142,7 @@ export default function IndividualShell({ name, email, onboardingComplete, child
       </div>
 
       <VyraFloatingButton />
-      <PwaWalkthroughTrigger onboardingComplete={onboardingComplete} />
+      <PwaWalkthroughTrigger onboardingComplete={onboardingComplete} entitlementActive={entitlementActive} />
     </div>
     </ProductTourProvider>
     </VyraProvider>

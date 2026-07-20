@@ -8,10 +8,11 @@ import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 
 // Phase 3 Part 5 — explicit, user-triggered next-block generation. Never
 // automatic: a finished block just sits there until the person clicks this.
-// Reuses the exact same /api/generate-plans entitlement gate every other
-// generation goes through (Phase 2's scan-cap logic) — if it's exhausted,
-// the honest 403 the API already returns is shown directly rather than a
-// second, possibly-inconsistent entitlement check being written here.
+// This IS "a user-triggered plan regeneration" in Phase 6 Part 3's sense —
+// tagged `source: 'regeneration'` so /api/generate-plans meters it against
+// the regeneration entitlement, never the BCA entitlement, and never a
+// shared pool. If it's exhausted, the honest 403 the API already returns is
+// shown directly rather than a second, possibly-inconsistent check here.
 export default function NextBlockButton() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -27,7 +28,7 @@ export default function NextBlockButton() {
       const res = await fetch('/api/generate-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: user.id }),
+        body: JSON.stringify({ memberId: user.id, source: 'regeneration' }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {

@@ -239,7 +239,7 @@ export default function IndividualOnboardingPage() {
       const generateRes = await fetch('/api/generate-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: user.id }),
+        body: JSON.stringify({ memberId: user.id, source: 'onboarding' }),
       })
       if (!generateRes.ok) {
         let msg = 'Failed to generate your plans'

@@ -16,7 +16,7 @@ export default async function IndividualAppLayout({ children }: { children: Reac
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, name, email, role, audience, onboarding_complete, primary_goal')
+    .select('id, name, email, role, audience, onboarding_complete, primary_goal, subscription_status')
     .eq('user_id', user.id)
     .single()
 
@@ -30,8 +30,19 @@ export default async function IndividualAppLayout({ children }: { children: Reac
     redirect(home)
   }
 
+  // Phase 6 Part 19: both walkthroughs' automatic first-run sequence now
+  // waits for real, webhook-confirmed trial/paid activation — never just
+  // onboarding completion. `entitlementActive` reads directly off the
+  // server-authoritative subscription_status already fetched above.
+  const entitlementActive = profile.subscription_status === 'trialing' || profile.subscription_status === 'active'
+
   return (
-    <IndividualShell name={profile.name} email={profile.email} onboardingComplete={Boolean(profile.onboarding_complete)}>
+    <IndividualShell
+      name={profile.name}
+      email={profile.email}
+      onboardingComplete={Boolean(profile.onboarding_complete)}
+      entitlementActive={entitlementActive}
+    >
       {children}
     </IndividualShell>
   )

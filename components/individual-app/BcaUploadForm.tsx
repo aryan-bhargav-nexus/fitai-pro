@@ -60,7 +60,7 @@ export default function BcaUploadForm() {
       const generateRes = await fetch('/api/generate-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: user.id }),
+        body: JSON.stringify({ memberId: user.id, source: 'bca' }),
       })
       if (!generateRes.ok) {
         let msg = 'Your BCA was saved, but we could not refresh your plan.'

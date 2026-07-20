@@ -15,6 +15,7 @@ import { createPlanVersion } from '@/lib/services/plans'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
 import { firstNameOnly } from '@/lib/privacy/minimize'
+import { getBcaEntitlement, getRegenerationEntitlement, recordBcaAnalysis, recordPlanRegeneration } from '@/lib/individual/entitlements'
 
 // Free preview: a 3-day workout taster; nutrition + assessment stay locked.
 const FREE_ASSESSMENT = `## Your free preview
@@ -138,16 +139,52 @@ export async function POST(req: NextRequest) {
     const memberTier: string | null = profile.plan_tier || null
     const isFree = !isAdmin && memberTier === 'free'
     const paidPlan = getPlan(memberTier)
-    const scanCap: number | null = isAdmin ? null : (isFree ? 1 : (paidPlan?.scansPerMonth ?? null))
-    if (scanCap != null && !isProfileUpdate) {
-      const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
-      const q = supabase.from('scan_events').select('*', { count: 'exact', head: true }).eq('member_id', profileId)
-      const { count: usedScans } = isFree ? await q : await q.gte('created_at', monthStart.toISOString())
-      if ((usedScans || 0) >= scanCap) {
-        const msg = isFree
-          ? 'Your free preview has been used. Subscribe to unlock your full plan and monthly scans.'
-          : `You've used all ${scanCap} plan scans on your ${paidPlan?.label} plan this month. They refresh next month, or upgrade for more.`
-        return NextResponse.json({ error: msg, needsUpgrade: true }, { status: 403 })
+
+    // Phase 6 Part 3 — a paid Individual subscriber's non-first generation
+    // is metered as one of two SEPARATE entitlements (BCA analysis vs
+    // user-triggered regeneration), never a shared/combined cap. The very
+    // first plan (lastPlan is null — onboarding, or a BCA taken before any
+    // plan exists) is never metered by either: `source` is only trusted
+    // once lastPlan already exists, so a client cannot bypass metering by
+    // simply claiming `source: 'onboarding'` on a later call.
+    let entitlementSource: 'bca' | 'regeneration' | null = null
+    if (!isAdmin && !isFree && isIndividual && !isProfileUpdate && lastPlan) {
+      if (source === 'bca') {
+        const entitlement = await getBcaEntitlement(supabase, profile)
+        if ((entitlement.remaining ?? 0) <= 0) {
+          return NextResponse.json({
+            error: `You've used all ${entitlement.cap} BCA analyses on your ${paidPlan?.label ?? 'current'} plan this month. They refresh next billing cycle, or upgrade for more.`,
+            needsUpgrade: true,
+          }, { status: 403 })
+        }
+        entitlementSource = 'bca'
+      } else if (source === 'regeneration') {
+        const entitlement = await getRegenerationEntitlement(supabase, profile)
+        if ((entitlement.remaining ?? 0) <= 0) {
+          return NextResponse.json({
+            error: `You've used all ${entitlement.cap} plan regenerations on your ${paidPlan?.label ?? 'current'} plan this month. They refresh next billing cycle, or upgrade for more.`,
+            needsUpgrade: true,
+          }, { status: 403 })
+        }
+        entitlementSource = 'regeneration'
+      } else {
+        return NextResponse.json({ error: 'Unrecognized generation request.' }, { status: 400 })
+      }
+    } else if (!isProfileUpdate) {
+      // Unchanged: free-tier (any audience) 1-lifetime-scan cap, and any
+      // non-Individual paid audience (Gym/Academy/Trainer-staff), which has
+      // never used scansPerMonth and remains uncapped here exactly as before.
+      const scanCap: number | null = isAdmin ? null : (isFree ? 1 : (paidPlan as { scansPerMonth?: number } | undefined)?.scansPerMonth ?? null)
+      if (scanCap != null) {
+        const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
+        const q = supabase.from('scan_events').select('*', { count: 'exact', head: true }).eq('member_id', profileId)
+        const { count: usedScans } = isFree ? await q : await q.gte('created_at', monthStart.toISOString())
+        if ((usedScans || 0) >= scanCap) {
+          const msg = isFree
+            ? 'Your free preview has been used. Subscribe to unlock your full plan and monthly scans.'
+            : `You've used all ${scanCap} plan scans on your ${paidPlan?.label} plan this month. They refresh next month, or upgrade for more.`
+          return NextResponse.json({ error: msg, needsUpgrade: true }, { status: 403 })
+        }
       }
     }
 
@@ -367,10 +404,20 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    // Log this scan against the member's monthly / free allowance — but NOT for a
-    // profile-driven refresh, which reuses the existing scan and costs no credit.
+    // Log consumption against the member's monthly / free allowance — but NOT
+    // for a profile-driven refresh, which reuses existing data and costs no
+    // credit. Recorded only AFTER the plan has actually been saved above, so
+    // a failed generation never consumes anything (Phase 6 Part 3).
     if (!isProfileUpdate) {
-      await supabase.from('scan_events').insert({ member_id: profileId })
+      if (entitlementSource === 'bca') {
+        await recordBcaAnalysis(supabase, profileId)
+      } else if (entitlementSource === 'regeneration') {
+        await recordPlanRegeneration(supabase, profileId)
+      } else {
+        // The very first plan (any audience) or any non-Individual/free-tier
+        // generation — unchanged, existing combined scan_events ledger.
+        await supabase.from('scan_events').insert({ member_id: profileId })
+      }
     }
 
     const gymData = gymRes.data as any

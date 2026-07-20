@@ -1,25 +1,23 @@
-// Vytal Individual — Phase 5 Part 9: the PWA/"Add to Home Screen" walkthrough
-// trigger boundary.
+// Vytal Individual — Phase 5 Part 9 / Phase 6 Part 19: the PWA/"Add to Home
+// Screen" walkthrough trigger boundary.
 //
-// The intended final trigger (per the Phase 5 brief) is "first login after
-// subscription/trial activation" — but entitlement/trial activation doesn't
-// exist yet (that's Phase 6). Faking it now would mean either showing the
-// walkthrough to someone who never activated anything, or silently wiring
-// fake activation state — both explicitly out of scope.
+// Phase 5 built this against the only real signal available at the time
+// (onboarding complete), explicitly flagging that the intended final trigger
+// — first login after trial or paid entitlement activation — would need
+// Phase 6's billing work to exist first. It now does: the caller derives
+// `entitlementActive` from the server-authoritative, webhook-confirmed
+// `subscription_status` ('trialing' or 'active' — see
+// lib/individual/subscriptionWebhookLogic.ts) and passes it in here, never
+// a client-claimed flag.
 //
-// This function is the ONE place that decision lives. Today it uses the
-// only real, honest signal available: onboarding is complete (a person has
-// a working account and a generated plan) and they haven't seen the
-// walkthrough yet. When Phase 6 ships real entitlement/trial activation, it
-// should change ONLY the condition inside this function (e.g. add
-// `&& profile.entitlement_activated_at != null`) — every call site
-// (PwaWalkthroughTrigger.tsx) is already wired to whatever this returns, so
-// no other file needs to change.
-export interface WalkthroughEligibilityProfile {
-  onboarding_complete?: boolean | null
-}
-
-export function shouldShowPwaWalkthrough(profile: WalkthroughEligibilityProfile, alreadySeen: boolean): boolean {
+// This is still the ONE place this decision lives — every call site
+// (PwaWalkthroughTrigger.tsx, ProductTourProvider.tsx) is wired to whatever
+// this returns, so a future change (e.g. a new post-trial state should also
+// qualify) only ever touches this function.
+export function shouldShowPwaWalkthrough(
+  eligibility: { onboardingComplete: boolean; entitlementActive: boolean },
+  alreadySeen: boolean,
+): boolean {
   if (alreadySeen) return false
-  return Boolean(profile.onboarding_complete)
+  return eligibility.onboardingComplete && eligibility.entitlementActive
 }

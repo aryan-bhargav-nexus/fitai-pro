@@ -33,7 +33,7 @@ export default async function IndividualHomePage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, name, primary_goal, target_goal, role, plan_tier')
+    .select('id, name, primary_goal, target_goal, role, plan_tier, subscription_status, trial_started_at, current_period_start')
     .eq('user_id', user!.id)
     .single()
 

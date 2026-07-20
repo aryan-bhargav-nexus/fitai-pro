@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
-import { plansForAudience } from '@/lib/billing/plans'
+import { plansForAudience, TRIAL_LENGTH_DAYS } from '@/lib/billing/plans'
 
 function loadRazorpay(): Promise<boolean> {
   return new Promise(resolve => {
@@ -20,6 +20,11 @@ function loadRazorpay(): Promise<boolean> {
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
 
+// Phase 6 Part 4/6/21 — the Individual trial-first checkout. Establishes
+// Razorpay recurring-payment authorization; the actual trial does not
+// activate here (that only happens once the webhook confirms authorization
+// — Phase 6 Part 5) — this page only ever reports that authorization was
+// *submitted*, never that a trial or subscription is now active.
 export default function UpgradePage() {
   const router = useRouter()
   const plans = plansForAudience('individual')
@@ -47,9 +52,18 @@ export default function UpgradePage() {
       key: sub.keyId,
       subscription_id: sub.subscriptionId,
       name: 'Vytal',
-      description: `Vytal ${sub.planLabel} — ${inr(sub.priceInr)}/month`,
+      description: sub.trial
+        ? `Vytal ${sub.planLabel} — ${TRIAL_LENGTH_DAYS}-day free trial, then ${inr(sub.priceInr)}/month`
+        : `Vytal ${sub.planLabel} — ${inr(sub.priceInr)}/month`,
       theme: { color: '#3B82F6' },
-      handler: () => { toast.success('You’re subscribed! Unlocking your full plan…'); router.push('/member-dashboard') },
+      handler: () => {
+        toast.success(
+          sub.trial
+            ? `Authorization confirmed — your ${TRIAL_LENGTH_DAYS}-day trial is starting.`
+            : 'Authorization confirmed — activating your subscription.',
+        )
+        router.push('/individual/app/subscription')
+      },
       modal: { ondismiss: () => { setLoading(false) } },
     })
     rzp.open()
@@ -58,9 +72,9 @@ export default function UpgradePage() {
   return (
     <div className="min-h-screen" style={{ background: '#000' }}>
       <div className="max-w-4xl mx-auto px-6 py-14">
-        <Link href="/member-dashboard" className="text-white/40 hover:text-white text-sm">← Back to dashboard</Link>
-        <h1 className="font-syne font-black text-3xl md:text-4xl text-white mt-8 mb-2">Unlock your full plan</h1>
-        <p className="text-white/40 mb-10">Pick a plan to unlock your full weekly programme, personalised nutrition, your complete assessment, and monthly re-scans.</p>
+        <Link href="/individual/app" className="text-white/40 hover:text-white text-sm">← Back to Vytal</Link>
+        <h1 className="font-syne font-black text-3xl md:text-4xl text-white mt-8 mb-2">Choose your plan</h1>
+        <p className="text-white/40 mb-10">Start a {TRIAL_LENGTH_DAYS}-day free trial — full access to your selected plan. We&rsquo;ll ask you to authorize recurring payment now, but you won&rsquo;t be charged until the trial ends.</p>
 
         <div className="grid sm:grid-cols-3 gap-4 mb-10">
           {plans.map(p => {
@@ -84,7 +98,10 @@ export default function UpgradePage() {
                   <span className="font-syne font-black text-3xl text-white">{inr(p.priceInr)}</span>
                   <span className="text-white/40 text-sm">/mo</span>
                 </div>
-                <div className="text-white/50 text-sm mt-3">{p.scansPerMonth} plan scans / month</div>
+                <div className="text-white/50 text-sm mt-3 space-y-0.5">
+                  <div>{p.bcaPerMonth ?? 0} BCA {p.bcaPerMonth === 1 ? 'analysis' : 'analyses'} / month</div>
+                  <div>{p.regenerationsPerMonth ?? 0} plan regeneration{p.regenerationsPerMonth === 1 ? '' : 's'} / month</div>
+                </div>
               </button>
             )
           })}
@@ -96,9 +113,11 @@ export default function UpgradePage() {
           className="w-full sm:w-auto px-10 py-4 rounded-xl font-bold text-black text-base inline-flex items-center justify-center gap-3"
           style={{ background: loading ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: loading ? 'none' : '0 0 30px rgba(59,130,246,0.3)' }}
         >
-          {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Subscribe — ${inr(selected?.priceInr || 0)}/mo →`)}
+          {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Start free trial — then ${inr(selected?.priceInr || 0)}/mo →`)}
         </button>
-        <p className="text-white/25 text-xs mt-4">Billed monthly in ₹. Cancel anytime.</p>
+        <p className="text-white/25 text-xs mt-4">
+          {TRIAL_LENGTH_DAYS} days free, then {inr(selected?.priceInr || 0)}/month, billed automatically until you cancel. Cancel any time during your trial and you won&rsquo;t be charged.
+        </p>
       </div>
     </div>
   )
