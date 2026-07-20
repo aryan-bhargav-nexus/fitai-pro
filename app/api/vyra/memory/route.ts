@@ -4,12 +4,21 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logError } from '@/lib/error-logger'
 import { createDurableMemory, listMemory, deleteMemory } from '@/lib/individual/vyraMemory'
+import { resolveVyraAccess, vyraAccessDeniedResponse } from '@/lib/individual/vyraAccess'
 
 // VYRA memory review/confirm/delete (Phase 4 Part 9 & 14). GET lists what's
 // remembered; POST creates a durable memory ONLY after the person has
 // explicitly confirmed a proposal VYRA already showed them (the request
 // body IS that confirmation — there is no other path that calls
 // createDurableMemory); DELETE lets the person remove anything, any time.
+//
+// Phase 7 Part 2/3: GET and DELETE stay gated on audience alone (data
+// ownership rights are preserved regardless of entitlement — a person whose
+// trial/subscription has lapsed can still view and delete their own stored
+// memory, per Part 3's "export/delete their data where supported"). Only
+// POST (creating a NEW durable memory — an active-service write, and the
+// one path a determined client could call directly to bypass /api/vyra/chat's
+// own gate) requires current entitlement.
 
 async function resolveProfile(userSupabase: ReturnType<typeof createClient>, service: ReturnType<typeof createServiceClient>) {
   const { data: { user } } = await userSupabase.auth.getUser()
@@ -44,9 +53,16 @@ const CREATE_SCHEMA = z.object({
 export async function POST(req: NextRequest) {
   try {
     const userSupabase = createClient()
+    const { data: { user } } = await userSupabase.auth.getUser()
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
     const service = createServiceClient()
-    const profile = await resolveProfile(userSupabase, service)
-    if (!profile) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const access = await resolveVyraAccess(service, user.id)
+    if (!access.allowed) {
+      const { body, status } = vyraAccessDeniedResponse(access)
+      return NextResponse.json(body, { status })
+    }
+    const profile = access.profile!
 
     if (!(await checkRateLimit(`vyra-memory-write:${profile.id}`, 20, 60 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })

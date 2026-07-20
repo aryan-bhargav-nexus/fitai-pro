@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   hasEverTrialed, computeTrialEndDate, getEffectiveEntitlementTier, hasActiveTrialAccess,
   shouldSendDay5Reminder, shouldSendDay6Reminder, isFirstCharge,
-  isPastDueGraceActive, canStartIndividualCheckout,
+  isPastDueGraceActive, canStartIndividualCheckout, hasFullIndividualEntitlement,
 } from '@/lib/individual/trialState'
 
 describe('hasEverTrialed', () => {
@@ -29,46 +29,102 @@ describe('computeTrialEndDate — Phase 6.7 Part 2/5 (7-day trial)', () => {
 })
 
 describe('getEffectiveEntitlementTier — Phase 6.7 Part 4 (trial entitlement is ALWAYS Starter)', () => {
+  const now = new Date('2026-01-05T00:00:00Z')
+  const futureTrialEnd = '2026-01-08T00:00:00Z' // still in the future relative to `now`
+
   it('grants Starter during trial when Starter was selected', () => {
-    expect(getEffectiveEntitlementTier({ subscription_status: 'trialing', plan_tier: 'individual_solo' })).toBe('individual_solo')
+    expect(getEffectiveEntitlementTier({ subscription_status: 'trialing', plan_tier: 'individual_solo', trial_ends_at: futureTrialEnd }, now)).toBe('individual_solo')
   })
   it('grants ONLY Starter during trial even when Pro was selected — selected plan is never conflated with trial entitlement', () => {
-    expect(getEffectiveEntitlementTier({ subscription_status: 'trialing', plan_tier: 'individual_pro' })).toBe('individual_solo')
+    expect(getEffectiveEntitlementTier({ subscription_status: 'trialing', plan_tier: 'individual_pro', trial_ends_at: futureTrialEnd }, now)).toBe('individual_solo')
   })
   it('grants ONLY Starter during trial even when Elite was selected', () => {
-    expect(getEffectiveEntitlementTier({ subscription_status: 'trialing', plan_tier: 'individual_elite' })).toBe('individual_solo')
+    expect(getEffectiveEntitlementTier({ subscription_status: 'trialing', plan_tier: 'individual_elite', trial_ends_at: futureTrialEnd }, now)).toBe('individual_solo')
   })
   it('a cancelled-during-trial state also stays Starter-only, regardless of the selected plan (access continues to trial_ends_at)', () => {
-    expect(getEffectiveEntitlementTier({ subscription_status: 'trial_cancelled', plan_tier: 'individual_elite' })).toBe('individual_solo')
+    expect(getEffectiveEntitlementTier({ subscription_status: 'trial_cancelled', plan_tier: 'individual_elite', trial_ends_at: futureTrialEnd }, now)).toBe('individual_solo')
   })
   it('returns the SELECTED plan tier once active (post-conversion) — this is the one place selected plan becomes the effective tier', () => {
-    expect(getEffectiveEntitlementTier({ subscription_status: 'active', plan_tier: 'individual_pro' })).toBe('individual_pro')
-    expect(getEffectiveEntitlementTier({ subscription_status: 'active', plan_tier: 'individual_elite' })).toBe('individual_elite')
-    expect(getEffectiveEntitlementTier({ subscription_status: 'active', plan_tier: 'individual_solo' })).toBe('individual_solo')
+    expect(getEffectiveEntitlementTier({ subscription_status: 'active', plan_tier: 'individual_pro', trial_ends_at: null })).toBe('individual_pro')
+    expect(getEffectiveEntitlementTier({ subscription_status: 'active', plan_tier: 'individual_elite', trial_ends_at: null })).toBe('individual_elite')
+    expect(getEffectiveEntitlementTier({ subscription_status: 'active', plan_tier: 'individual_solo', trial_ends_at: null })).toBe('individual_solo')
   })
   it('returns the plan tier for past_due WITHIN the 3-day grace window (an already-active paid subscription)', () => {
-    const now = new Date('2026-01-10T00:00:00Z')
+    const graceNow = new Date('2026-01-10T00:00:00Z')
     expect(getEffectiveEntitlementTier(
-      { subscription_status: 'past_due', plan_tier: 'individual_solo', past_due_since: '2026-01-08T00:00:00Z' },
-      now,
+      { subscription_status: 'past_due', plan_tier: 'individual_solo', trial_ends_at: null, past_due_since: '2026-01-08T00:00:00Z' },
+      graceNow,
     )).toBe('individual_solo')
   })
   it('returns null for past_due AFTER the 3-day grace window (entitlements pause)', () => {
-    const now = new Date('2026-01-12T00:00:01Z') // > 3 days after past_due_since
+    const afterGrace = new Date('2026-01-12T00:00:01Z') // > 3 days after past_due_since
     expect(getEffectiveEntitlementTier(
-      { subscription_status: 'past_due', plan_tier: 'individual_solo', past_due_since: '2026-01-08T00:00:00Z' },
-      now,
+      { subscription_status: 'past_due', plan_tier: 'individual_solo', trial_ends_at: null, past_due_since: '2026-01-08T00:00:00Z' },
+      afterGrace,
     )).toBeNull()
   })
   it('is lenient for a legacy past_due row with no past_due_since (grants, never wrongly cuts off)', () => {
-    expect(getEffectiveEntitlementTier({ subscription_status: 'past_due', plan_tier: 'individual_solo', past_due_since: null }))
+    expect(getEffectiveEntitlementTier({ subscription_status: 'past_due', plan_tier: 'individual_solo', trial_ends_at: null, past_due_since: null }))
       .toBe('individual_solo')
   })
   it('returns null for inactive/free, cancelled, expired, or pending authorization', () => {
-    expect(getEffectiveEntitlementTier({ subscription_status: 'inactive', plan_tier: 'free' })).toBeNull()
-    expect(getEffectiveEntitlementTier({ subscription_status: 'cancelled', plan_tier: 'individual_pro' })).toBeNull()
-    expect(getEffectiveEntitlementTier({ subscription_status: 'expired', plan_tier: 'individual_pro' })).toBeNull()
-    expect(getEffectiveEntitlementTier({ subscription_status: 'pending_authorization', plan_tier: 'individual_pro' })).toBeNull()
+    expect(getEffectiveEntitlementTier({ subscription_status: 'inactive', plan_tier: 'free', trial_ends_at: null })).toBeNull()
+    expect(getEffectiveEntitlementTier({ subscription_status: 'cancelled', plan_tier: 'individual_pro', trial_ends_at: null })).toBeNull()
+    expect(getEffectiveEntitlementTier({ subscription_status: 'expired', plan_tier: 'individual_pro', trial_ends_at: null })).toBeNull()
+    expect(getEffectiveEntitlementTier({ subscription_status: 'pending_authorization', plan_tier: 'individual_pro', trial_ends_at: null })).toBeNull()
+  })
+
+  // Phase 7 Part 2 hotfix — a `trialing`/`trial_cancelled` row whose
+  // trial_ends_at has already passed (the brief window before the
+  // conversion webhook flips subscription_status) must never read as
+  // entitled, even though the raw status string still says "trialing."
+  it('returns null once trial_ends_at has passed, even though subscription_status still reads trialing', () => {
+    const pastTrialEnd = '2026-01-01T00:00:00Z' // before `now`
+    expect(getEffectiveEntitlementTier({ subscription_status: 'trialing', plan_tier: 'individual_pro', trial_ends_at: pastTrialEnd }, now)).toBeNull()
+  })
+  it('returns null once trial_ends_at has passed for a cancelled trial too', () => {
+    const pastTrialEnd = '2026-01-01T00:00:00Z'
+    expect(getEffectiveEntitlementTier({ subscription_status: 'trial_cancelled', plan_tier: 'individual_pro', trial_ends_at: pastTrialEnd }, now)).toBeNull()
+  })
+})
+
+describe('hasFullIndividualEntitlement — Phase 7 Part 2 (the one authoritative VYRA/access gate)', () => {
+  const now = new Date('2026-01-05T00:00:00Z')
+  const futureTrialEnd = '2026-01-08T00:00:00Z'
+  const pastTrialEnd = '2026-01-01T00:00:00Z'
+
+  it('allowed — active 7-day trial (in progress, not yet ended)', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'trialing', plan_tier: 'individual_pro', trial_ends_at: futureTrialEnd }, now)).toBe(true)
+  })
+  it('allowed — trial cancelled but still within trial_ends_at', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'trial_cancelled', plan_tier: 'individual_pro', trial_ends_at: futureTrialEnd }, now)).toBe(true)
+  })
+  it('allowed — active paid subscription', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'active', plan_tier: 'individual_elite', trial_ends_at: null }, now)).toBe(true)
+  })
+  it('allowed — past_due within the 3-day grace period', () => {
+    const graceNow = new Date('2026-01-10T00:00:00Z')
+    expect(hasFullIndividualEntitlement({ subscription_status: 'past_due', plan_tier: 'individual_solo', trial_ends_at: null, past_due_since: '2026-01-08T00:00:00Z' }, graceNow)).toBe(true)
+  })
+  it('denied — past_due after the 3-day grace period', () => {
+    const afterGrace = new Date('2026-01-12T00:00:01Z')
+    expect(hasFullIndividualEntitlement({ subscription_status: 'past_due', plan_tier: 'individual_solo', trial_ends_at: null, past_due_since: '2026-01-08T00:00:00Z' }, afterGrace)).toBe(false)
+  })
+  it('denied — inactive (free preview, never subscribed)', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'inactive', plan_tier: 'free', trial_ends_at: null }, now)).toBe(false)
+  })
+  it('denied — trial expired (trial_ends_at passed, regardless of stale subscription_status)', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'trialing', plan_tier: 'individual_pro', trial_ends_at: pastTrialEnd }, now)).toBe(false)
+  })
+  it('denied — cancelled after the access period ends', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'trial_cancelled', plan_tier: 'individual_pro', trial_ends_at: pastTrialEnd }, now)).toBe(false)
+    expect(hasFullIndividualEntitlement({ subscription_status: 'cancelled', plan_tier: 'individual_pro', trial_ends_at: null }, now)).toBe(false)
+  })
+  it('denied — paid subscription expired', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'expired', plan_tier: 'individual_pro', trial_ends_at: null }, now)).toBe(false)
+  })
+  it('denied — pending authorization (checkout started, not yet confirmed)', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'pending_authorization', plan_tier: 'individual_pro', trial_ends_at: null }, now)).toBe(false)
   })
 })
 
@@ -117,6 +173,18 @@ describe('shouldSendDay5Reminder / shouldSendDay6Reminder — Phase 6.7 Part 7/8
     const active = { ...base, subscription_status: 'active' }
     expect(shouldSendDay5Reminder(active, new Date('2026-01-07T00:00:00Z'))).toBe(false)
     expect(shouldSendDay6Reminder(active, new Date('2026-01-07T00:00:00Z'))).toBe(false)
+  })
+
+  // Phase 7 Part 19 — a trial stuck in `trialing` well past its own
+  // trial_ends_at (a stalled/failed conversion webhook) must never receive a
+  // stale reminder, no matter how long ago the trial actually ended.
+  it('never fires once trial_ends_at has already passed, even if no reminder was ever sent (expired trial)', () => {
+    const wayPastEnd = new Date('2026-03-01T00:00:00Z') // long after trialEndsAt (2026-01-08)
+    expect(shouldSendDay5Reminder(base, wayPastEnd)).toBe(false)
+    expect(shouldSendDay6Reminder(base, wayPastEnd)).toBe(false)
+  })
+  it('does not fire exactly at or after trial_ends_at', () => {
+    expect(shouldSendDay6Reminder(base, new Date(trialEndsAt))).toBe(false)
   })
 })
 

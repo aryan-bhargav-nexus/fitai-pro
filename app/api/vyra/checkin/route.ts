@@ -5,11 +5,15 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { logError } from '@/lib/error-logger'
 import { selectNextCheckinQuestion } from '@/lib/individual/checkinEligibility'
 import { CHECKIN_QUESTIONS, normalizeCheckinResponse, type CheckinDomain } from '@/lib/individual/checkinQuestions'
+import { resolveVyraAccess, vyraAccessDeniedResponse } from '@/lib/individual/vyraAccess'
 
 // Vytal Individual's adaptive check-in (Phase 4 Part 15-17). GET returns the
 // single next eligible question (or null — never more than one at a time,
 // and never if the cadence window hasn't elapsed). POST records a response;
 // eligibility is re-checked server-side, not trusted from the client.
+//
+// Phase 7 Part 2: gated on resolveVyraAccess (audience AND current
+// entitlement), never on audience alone.
 
 export async function GET() {
   try {
@@ -18,8 +22,12 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const service = createServiceClient()
-    const { data: profile } = await service.from('profiles').select('id, audience').eq('user_id', user.id).eq('audience', 'individual').single()
-    if (!profile || profile.audience !== 'individual') return NextResponse.json({ error: 'Not available' }, { status: 403 })
+    const access = await resolveVyraAccess(service, user.id)
+    if (!access.allowed) {
+      const { body, status } = vyraAccessDeniedResponse(access)
+      return NextResponse.json(body, { status })
+    }
+    const profile = access.profile!
 
     const question = await selectNextCheckinQuestion(service, profile.id)
     return NextResponse.json({ question })
@@ -41,8 +49,12 @@ export async function POST(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const service = createServiceClient()
-    const { data: profile } = await service.from('profiles').select('id, audience').eq('user_id', user.id).eq('audience', 'individual').single()
-    if (!profile || profile.audience !== 'individual') return NextResponse.json({ error: 'Not available' }, { status: 403 })
+    const access = await resolveVyraAccess(service, user.id)
+    if (!access.allowed) {
+      const { body, status } = vyraAccessDeniedResponse(access)
+      return NextResponse.json(body, { status })
+    }
+    const profile = access.profile!
 
     if (!(await checkRateLimit(`vyra-checkin:${profile.id}`, 10, 60 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many check-ins. Please try again later.' }, { status: 429 })

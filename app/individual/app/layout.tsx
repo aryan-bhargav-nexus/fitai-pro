@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { resolveHomeForContexts } from '@/lib/product-context'
 import { getIndividualProfile, getMyProfileContexts, labelContexts } from '@/lib/identity/multiProduct'
+import { hasFullIndividualEntitlement } from '@/lib/individual/trialState'
 import IndividualShell from '@/components/individual-app/IndividualShell'
 
 // The Vytal Individual application shell — Phase 1 Part 5/6. Server-side
@@ -39,11 +40,15 @@ export default async function IndividualAppLayout({ children }: { children: Reac
     redirect('/individual/onboarding')
   }
 
-  // Phase 6 Part 19: both walkthroughs' automatic first-run sequence now
-  // waits for real, webhook-confirmed trial/paid activation — never just
-  // onboarding completion. `entitlementActive` reads directly off the
-  // server-authoritative subscription_status already fetched above.
-  const entitlementActive = profile.subscription_status === 'trialing' || profile.subscription_status === 'active'
+  // Phase 6 Part 19, reconciled by Phase 7 Part 2/13: both walkthroughs'
+  // automatic first-run sequence waits for real, webhook-confirmed
+  // trial/paid activation — never just onboarding completion. Uses the same
+  // authoritative entitlement check VYRA and BCA/regeneration caps use
+  // (hasFullIndividualEntitlement), so a trial whose trial_ends_at has
+  // already passed — but whose subscription_status hasn't yet been flipped
+  // by the conversion webhook — no longer incorrectly reads as "entitled"
+  // here either.
+  const entitlementActive = hasFullIndividualEntitlement(profile)
 
   // Phase 6.6 Part 8 — only fetched/labeled when there's more than one
   // context to switch between; a single-context person's page load does

@@ -58,7 +58,8 @@ export function isPastDueGraceActive(
 // Phase 6.7 Part 4 (superseding Phase 6 Part 7's "full entitlement of the
 // selected tier" trial behavior) — this is the single place that "which
 // tier's limits currently apply RIGHT NOW" is decided, so entitlement
-// checks, the Subscription UI, and reminder copy can never disagree.
+// checks, the Subscription UI, VYRA gating, and reminder copy can never
+// disagree.
 //
 // The founder's final trial policy: EVERY trial's entitlement is Starter,
 // full stop, regardless of which plan (Starter/Pro/Elite) the person
@@ -67,13 +68,23 @@ export function isPastDueGraceActive(
 // (`active`, or `past_due`'s grace window on an already-active subscription).
 // This is what stops a Pro/Elite selection from silently unlocking Pro/Elite
 // features during the free trial.
+//
+// Phase 7 Part 2 hotfix — `trialing`/`trial_cancelled` are now additionally
+// bounded by `hasActiveTrialAccess` (i.e. `trial_ends_at` must still be in
+// the future). Previously a trial whose `trial_ends_at` had already passed,
+// but whose `subscription_status` hadn't yet been flipped by the conversion
+// webhook (a real, if normally brief, race — see the `startAt` timing note
+// in app/api/razorpay/create-subscription/route.ts), still read as fully
+// entitled here. This closes that gap for every consumer of this function at
+// once (BCA/regeneration caps, Subscription Settings, and VYRA below) rather
+// than requiring each caller to remember to check both fields separately.
 export function getEffectiveEntitlementTier(
-  profile: Pick<TrialProfileState, 'subscription_status' | 'plan_tier' | 'past_due_since'>,
+  profile: Pick<TrialProfileState, 'subscription_status' | 'plan_tier' | 'trial_ends_at' | 'past_due_since'>,
   now: Date = new Date(),
 ): string | null {
   const status = profile.subscription_status
   if (status === 'trialing' || status === 'trial_cancelled') {
-    return TRIAL_ENTITLEMENT_PLAN_KEY
+    return hasActiveTrialAccess(profile, now) ? TRIAL_ENTITLEMENT_PLAN_KEY : null
   }
   if (status === 'active') {
     return profile.plan_tier
@@ -82,6 +93,23 @@ export function getEffectiveEntitlementTier(
     return isPastDueGraceActive(profile, now) ? profile.plan_tier : null
   }
   return null
+}
+
+// Phase 7 Part 2 — the ONE authoritative "does this person have full,
+// currently-valid Vytal Individual entitlement" check. Built directly on
+// getEffectiveEntitlementTier so it can never drift from what BCA/
+// regeneration caps and the Subscription UI already treat as entitled:
+// true for an in-progress trial (converting or cancelled-but-not-yet-ended),
+// an active paid subscription, or past_due within its grace window; false
+// for free-preview, an expired trial, a cancelled/expired subscription, or
+// past_due after grace. Every sensitive VYRA endpoint gates on this — never
+// on `profiles.audience === 'individual'` alone, which only proves someone
+// HAS an Individual context, not that it's currently entitled to anything.
+export function hasFullIndividualEntitlement(
+  profile: Pick<TrialProfileState, 'subscription_status' | 'plan_tier' | 'trial_ends_at' | 'past_due_since'>,
+  now: Date = new Date(),
+): boolean {
+  return getEffectiveEntitlementTier(profile, now) !== null
 }
 
 // Production go-live Part 11 — a person already in a non-terminal Individual
@@ -138,11 +166,21 @@ export function hasActiveTrialAccess(
 // on the same day). The "N days before trial_ends_at" offsets are invariant
 // to trial length — Day 5 is 2 days before end, Day 6 is 1 day before end,
 // exactly as Day 13/14 were for the old 15-day trial.
+//
+// Phase 7 Part 19 hotfix — both are now also bounded ABOVE by trial_ends_at
+// itself. Previously a trial stuck in `trialing` well past its own
+// trial_ends_at (e.g. a stalled/failed conversion webhook — the same class
+// of race documented on getEffectiveEntitlementTier) with no reminder yet
+// sent would still fire a stale "ends tomorrow" email indefinitely, no
+// matter how long ago the trial actually ended. A reminder now only ever
+// fires inside its real window, never after the trial has already ended.
 export function shouldSendDay5Reminder(profile: TrialProfileState, now: Date): boolean {
   if (profile.subscription_status !== 'trialing') return false
   if (profile.day_5_reminder_sent_at) return false
   if (!profile.trial_ends_at) return false
-  const day5At = new Date(profile.trial_ends_at).getTime() - 2 * DAY_MS
+  const trialEndsAtMs = new Date(profile.trial_ends_at).getTime()
+  if (now.getTime() >= trialEndsAtMs) return false
+  const day5At = trialEndsAtMs - 2 * DAY_MS
   return now.getTime() >= day5At
 }
 
@@ -150,7 +188,9 @@ export function shouldSendDay6Reminder(profile: TrialProfileState, now: Date): b
   if (profile.subscription_status !== 'trialing') return false
   if (profile.day_6_reminder_sent_at) return false
   if (!profile.trial_ends_at) return false
-  const day6At = new Date(profile.trial_ends_at).getTime() - 1 * DAY_MS
+  const trialEndsAtMs = new Date(profile.trial_ends_at).getTime()
+  if (now.getTime() >= trialEndsAtMs) return false
+  const day6At = trialEndsAtMs - 1 * DAY_MS
   return now.getTime() >= day6At
 }
 

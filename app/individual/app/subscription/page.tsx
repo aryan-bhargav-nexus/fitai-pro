@@ -42,7 +42,7 @@ export default async function IndividualSubscriptionPage() {
   const isPendingAuth = status === 'pending_authorization'
 
   const now = new Date()
-  const effectiveTier = getEffectiveEntitlementTier({ subscription_status: status, plan_tier: profile.plan_tier, past_due_since: profile.past_due_since }, now)
+  const effectiveTier = getEffectiveEntitlementTier({ subscription_status: status, plan_tier: profile.plan_tier, trial_ends_at: profile.trial_ends_at, past_due_since: profile.past_due_since }, now)
   const plan = effectiveTier ? getPlan(effectiveTier) : null // what's actually granted right now
   // The plan selected for POST-TRIAL billing — during trialing/trial_cancelled
   // this can differ from `plan` (e.g. selected Pro, currently on Starter).

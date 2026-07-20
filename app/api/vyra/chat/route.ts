@@ -4,6 +4,7 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { logError } from '@/lib/error-logger'
 import { assembleVyraContext } from '@/lib/individual/vyraContext'
 import { interpretVyraMessage } from '@/lib/individual/vyraIntent'
+import { resolveVyraAccess, vyraAccessDeniedResponse } from '@/lib/individual/vyraAccess'
 import {
   buildWorkoutReplacementProposal, buildNutritionReplacementProposal,
   buildMealReplacementProposal, buildRecurringConstraintProposal,
@@ -14,6 +15,11 @@ import {
 // member id (Phase 4 Part 24). Classification and proposal-building never
 // write to the plan; only /api/vyra/apply-mutation does that, and only
 // after explicit confirmation.
+//
+// Phase 7 Part 2: gated on resolveVyraAccess (audience AND current
+// entitlement), never on audience alone — a free-preview, expired-trial, or
+// cancelled/expired Individual profile is denied full VYRA access here,
+// without touching any of their VYRA memory/conversations/plans/BCA history.
 export async function POST(req: NextRequest) {
   try {
     const userSupabase = createClient()
@@ -34,10 +40,12 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServiceClient()
 
-    const { data: profile } = await supabase.from('profiles').select('id, audience').eq('user_id', user.id).eq('audience', 'individual').single()
-    if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
-    // VYRA only activates in the Vytal Individual product context (Phase 4 Part 28).
-    if (profile.audience !== 'individual') return NextResponse.json({ error: 'Not available' }, { status: 403 })
+    const access = await resolveVyraAccess(supabase, user.id)
+    if (!access.allowed) {
+      const { body, status } = vyraAccessDeniedResponse(access)
+      return NextResponse.json(body, { status })
+    }
+    const profile = access.profile!
 
     const context = await assembleVyraContext(supabase, user.id)
     if (!context) return NextResponse.json({ error: 'Could not load your context' }, { status: 404 })

@@ -34,6 +34,10 @@ export async function getScanEntitlement(
     plan_tier: string | null
     subscription_status?: string | null
     trial_started_at?: string | null
+    // Phase 7 Part 2 — required so getEffectiveEntitlementTier can correctly
+    // deny an expired trial (subscription_status can still read 'trialing'
+    // for a brief window before the conversion webhook lands).
+    trial_ends_at?: string | null
     current_period_start?: string | null
   },
 ): Promise<ScanEntitlement> {
@@ -43,6 +47,7 @@ export async function getScanEntitlement(
   const effectiveTier = getEffectiveEntitlementTier({
     subscription_status: profile.subscription_status ?? null,
     plan_tier: profile.plan_tier,
+    trial_ends_at: profile.trial_ends_at ?? null,
   })
   if (effectiveTier) {
     const bca = await getBcaEntitlement(supabase, {
@@ -51,7 +56,7 @@ export async function getScanEntitlement(
       plan_tier: profile.plan_tier,
       subscription_status: profile.subscription_status ?? null,
       trial_started_at: profile.trial_started_at ?? null,
-      trial_ends_at: null,
+      trial_ends_at: profile.trial_ends_at ?? null,
       day_5_reminder_sent_at: null,
       day_6_reminder_sent_at: null,
       current_period_start: profile.current_period_start ?? null,

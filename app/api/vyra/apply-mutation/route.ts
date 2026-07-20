@@ -8,6 +8,7 @@ import {
   type WorkoutMutationProposal, type NutritionMutationProposal, type MealReplacementProposal, type RecurringConstraintProposal,
 } from '@/lib/individual/vyraMutations'
 import { EXERCISE_PRESCRIPTION_SCHEMA, MEAL_ITEM_SCHEMA, MEAL_SCHEMA } from '@/lib/individual/planSchema'
+import { resolveVyraAccess, vyraAccessDeniedResponse } from '@/lib/individual/vyraAccess'
 
 // Controlled mutation application (Phase 4 Part 7, Finalization Parts 1-2).
 // This is the ONLY place a VYRA-proposed change is ever written to a plan.
@@ -90,9 +91,12 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = createServiceClient()
-    const { data: profile } = await supabase.from('profiles').select('id, audience, allergens, other_allergens').eq('user_id', user.id).eq('audience', 'individual').single()
-    if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
-    if (profile.audience !== 'individual') return NextResponse.json({ error: 'Not available' }, { status: 403 })
+    const access = await resolveVyraAccess(supabase, user.id)
+    if (!access.allowed) {
+      const { body, status } = vyraAccessDeniedResponse(access)
+      return NextResponse.json(body, { status })
+    }
+    const profile = access.profile!
 
     const allergens = [
       ...(Array.isArray(profile.allergens) ? profile.allergens : []),
