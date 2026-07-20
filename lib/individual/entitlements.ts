@@ -57,7 +57,7 @@ async function getEntitlement(
 ): Promise<EntitlementResult> {
   if (profile.role === 'super_admin') return { cap: null, used: 0, remaining: null, tier: null }
 
-  const tier = getEffectiveEntitlementTier(profile)
+  const tier = getEffectiveEntitlementTier(profile, now)
   if (!tier) return { cap: 0, used: 0, remaining: 0, tier: null }
 
   const plan = getPlan(tier)

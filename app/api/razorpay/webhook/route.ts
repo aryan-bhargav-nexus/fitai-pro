@@ -52,11 +52,11 @@ export async function POST(req: NextRequest) {
 
     let matchedMemberId: string | null = null
     let matchedGymId: string | null = null
-    let matchedProfile: { id: string; subscription_status: string | null; trial_started_at: string | null; last_webhook_event_at: string | null } | null = null
+    let matchedProfile: { id: string; subscription_status: string | null; trial_started_at: string | null; last_webhook_event_at: string | null; past_due_since: string | null } | null = null
     if (subscriptionId) {
       const { data: p } = await supabase
         .from('profiles')
-        .select('id, subscription_status, trial_started_at, last_webhook_event_at')
+        .select('id, subscription_status, trial_started_at, last_webhook_event_at, past_due_since')
         .eq('razorpay_subscription_id', subscriptionId)
         .maybeSingle()
       if (p) {
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
           subCurrentStart: typeof sub?.current_start === 'number' ? sub.current_start : null,
           subCurrentEnd: typeof sub?.current_end === 'number' ? sub.current_end : null,
           plan: plan ? { key: plan.key, memberCap: plan.memberCap } : null,
-          profile: { subscription_status: matchedProfile.subscription_status, trial_started_at: matchedProfile.trial_started_at },
+          profile: { subscription_status: matchedProfile.subscription_status, trial_started_at: matchedProfile.trial_started_at, past_due_since: matchedProfile.past_due_since },
         })
         if (patch) {
           await supabase.from('profiles').update({

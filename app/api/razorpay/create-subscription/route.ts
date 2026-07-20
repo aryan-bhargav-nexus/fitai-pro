@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getPlan, paymentsEnabledFor, isPlanPurchasable, TRIAL_LENGTH_DAYS } from '@/lib/billing/plans'
+import { getPlan, paymentsEnabledFor, isPlanPurchasable, canPurchaseAudiencePlan, TRIAL_LENGTH_DAYS } from '@/lib/billing/plans'
 import { createSubscription, isConfigured } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { hasEverTrialed } from '@/lib/individual/trialState'
+import { hasEverTrialed, canStartIndividualCheckout } from '@/lib/individual/trialState'
 
 export const maxDuration = 30
 
@@ -54,14 +54,40 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id, gym_id, role, trial_started_at')
+      .select('id, gym_id, role, audience, trial_started_at, subscription_status, razorpay_subscription_id')
       .eq('user_id', user.id)
       .single()
     if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
 
     const isIndividual = plan.audience === 'individual'
+    // Phase 6.5 — cross-audience isolation. A Trainer/Gym/Academy-audience
+    // account (role='gym_owner', audience!='individual') must never be able
+    // to purchase an Individual plan through a manipulated request, which
+    // would otherwise write individual_* entitlement onto a non-Individual
+    // profile row with no further checks. Equally, only an org owner may buy
+    // an org (Trainer/Academy/Gym) plan — unchanged, pre-existing check.
+    if (!canPurchaseAudiencePlan(plan.audience, profile.audience)) {
+      return NextResponse.json({ error: 'This plan is only available on an Individual account.' }, { status: 403 })
+    }
     if (!isIndividual && (profile.role !== 'gym_owner' || !profile.gym_id)) {
       return NextResponse.json({ error: 'Only an organisation owner can buy this plan.' }, { status: 403 })
+    }
+
+    // Go-live Part 11 — never let one Individual create a SECOND active
+    // Razorpay subscription (the "Change Plan while active/trialing" duplicate
+    // bug). A person already holding a non-terminal subscription is blocked
+    // here with a clear, policy-accurate message; plan changes take effect
+    // next cycle (cancel first to switch now), and during a trial they can
+    // change only after it ends. Server-authoritative — the UI mirrors this,
+    // but this is the enforcement point.
+    if (isIndividual) {
+      const guard = canStartIndividualCheckout({
+        subscription_status: profile.subscription_status,
+        razorpay_subscription_id: profile.razorpay_subscription_id,
+      })
+      if (!guard.allowed) {
+        return NextResponse.json({ error: guard.message, reason: guard.reason }, { status: 409 })
+      }
     }
 
     // Phase 6 Part 4/7: a person who has never trialed gets the 15-day trial

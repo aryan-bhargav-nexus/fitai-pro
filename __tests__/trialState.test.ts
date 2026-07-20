@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   hasEverTrialed, computeTrialEndDate, getEffectiveEntitlementTier, hasActiveTrialAccess,
   shouldSendDay13Reminder, shouldSendDay14Reminder, isFirstCharge,
+  isPastDueGraceActive, canStartIndividualCheckout,
 } from '@/lib/individual/trialState'
 
 describe('hasEverTrialed', () => {
@@ -28,8 +29,23 @@ describe('getEffectiveEntitlementTier', () => {
   it('returns the plan tier while active', () => {
     expect(getEffectiveEntitlementTier({ subscription_status: 'active', plan_tier: 'individual_elite' })).toBe('individual_elite')
   })
-  it('returns the plan tier during a grace period (past_due)', () => {
-    expect(getEffectiveEntitlementTier({ subscription_status: 'past_due', plan_tier: 'individual_solo' })).toBe('individual_solo')
+  it('returns the plan tier for past_due WITHIN the 3-day grace window', () => {
+    const now = new Date('2026-01-10T00:00:00Z')
+    expect(getEffectiveEntitlementTier(
+      { subscription_status: 'past_due', plan_tier: 'individual_solo', past_due_since: '2026-01-08T00:00:00Z' },
+      now,
+    )).toBe('individual_solo')
+  })
+  it('returns null for past_due AFTER the 3-day grace window (entitlements pause)', () => {
+    const now = new Date('2026-01-12T00:00:01Z') // > 3 days after past_due_since
+    expect(getEffectiveEntitlementTier(
+      { subscription_status: 'past_due', plan_tier: 'individual_solo', past_due_since: '2026-01-08T00:00:00Z' },
+      now,
+    )).toBeNull()
+  })
+  it('is lenient for a legacy past_due row with no past_due_since (grants, never wrongly cuts off)', () => {
+    expect(getEffectiveEntitlementTier({ subscription_status: 'past_due', plan_tier: 'individual_solo', past_due_since: null }))
+      .toBe('individual_solo')
   })
   it('still returns the tier for a cancelled-during-trial state (access continues to trial_ends_at)', () => {
     expect(getEffectiveEntitlementTier({ subscription_status: 'trial_cancelled', plan_tier: 'individual_pro' })).toBe('individual_pro')
@@ -96,5 +112,44 @@ describe('isFirstCharge', () => {
     expect(isFirstCharge(2)).toBe(false)
     expect(isFirstCharge(null)).toBe(false)
     expect(isFirstCharge(undefined)).toBe(false)
+  })
+})
+
+describe('isPastDueGraceActive — go-live Part 10 (3-day grace)', () => {
+  it('is true within 3 days of past_due_since', () => {
+    expect(isPastDueGraceActive({ past_due_since: '2026-01-08T00:00:00Z' }, new Date('2026-01-10T12:00:00Z'))).toBe(true)
+  })
+  it('is true exactly at the boundary minus a moment, false once 3 days elapse', () => {
+    expect(isPastDueGraceActive({ past_due_since: '2026-01-08T00:00:00Z' }, new Date('2026-01-10T23:59:59Z'))).toBe(true)
+    expect(isPastDueGraceActive({ past_due_since: '2026-01-08T00:00:00Z' }, new Date('2026-01-11T00:00:01Z'))).toBe(false)
+  })
+  it('is lenient (true) when past_due_since is missing', () => {
+    expect(isPastDueGraceActive({ past_due_since: null }, new Date())).toBe(true)
+    expect(isPastDueGraceActive({ past_due_since: undefined }, new Date())).toBe(true)
+  })
+})
+
+describe('canStartIndividualCheckout — go-live Part 11 (no duplicate subscription)', () => {
+  it('allows a first-time / terminal-state person to start checkout', () => {
+    expect(canStartIndividualCheckout({ subscription_status: 'inactive', razorpay_subscription_id: null }).allowed).toBe(true)
+    expect(canStartIndividualCheckout({ subscription_status: 'cancelled', razorpay_subscription_id: 'sub_x' }).allowed).toBe(true)
+    expect(canStartIndividualCheckout({ subscription_status: 'expired', razorpay_subscription_id: 'sub_x' }).allowed).toBe(true)
+  })
+  it('blocks a trialing person with a trial-specific message', () => {
+    const r = canStartIndividualCheckout({ subscription_status: 'trialing', razorpay_subscription_id: 'sub_x' })
+    expect(r.allowed).toBe(false)
+    expect(r.reason).toBe('trial_in_progress')
+  })
+  it('blocks pending_authorization (checkout already opened) so a second is never created', () => {
+    expect(canStartIndividualCheckout({ subscription_status: 'pending_authorization', razorpay_subscription_id: 'sub_x' }).allowed).toBe(false)
+  })
+  it('blocks an active/past_due person with the next-cycle message', () => {
+    const active = canStartIndividualCheckout({ subscription_status: 'active', razorpay_subscription_id: 'sub_x' })
+    expect(active.allowed).toBe(false)
+    expect(active.reason).toBe('already_subscribed')
+    expect(canStartIndividualCheckout({ subscription_status: 'past_due', razorpay_subscription_id: 'sub_x' }).allowed).toBe(false)
+  })
+  it('allows if a non-terminal status somehow has no subscription id on file (nothing to duplicate)', () => {
+    expect(canStartIndividualCheckout({ subscription_status: 'active', razorpay_subscription_id: null }).allowed).toBe(true)
   })
 })

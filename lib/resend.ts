@@ -277,6 +277,38 @@ export async function sendTrialDay14ReminderEmail(data: { to: string; firstName:
   return sent
 }
 
+// Phase 6.5 Part 14 — the Vytal Individual waitlist launch announcement.
+// Built and ready; NOT wired to any automatic trigger anywhere in this
+// codebase — only /api/admin/waitlist-launch can call this, and only a
+// super_admin, in an explicit `send` or `test` request, can reach that
+// route. No trial language: the 15-day trial has not been verified against
+// a real/TEST-mode Razorpay account (Phase 6 report Section 2), so this
+// copy stays deliberately trial-silent per the brief's own instruction.
+export async function sendLaunchAnnouncementEmail(data: { to: string; firstName: string }) {
+  const resend = getResend()
+  const firstName = (data.firstName || 'there').trim() || 'there'
+  const { data: sent, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: data.to,
+    subject: 'Vytal Individual is officially live.',
+    html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#071018;color:#fff;margin:0;padding:0">
+      <div style="max-width:560px;margin:0 auto;padding:40px 24px">
+        <div style="font-size:22px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#10B981);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:28px">Vytal</div>
+        <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:28px">
+          <h1 style="font-size:24px;font-weight:700;margin:0 0 16px;color:#fff">Your fitness should understand you.</h1>
+          <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">Hi ${escapeHtml(firstName)}, the wait is over.</p>
+          <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">Vytal Individual is now live — a personal fitness intelligence system designed to understand your goals, training, nutrition and progress, and adapt as you do.</p>
+          <p style="color:#9CA3AF;line-height:1.7;margin:0 0 24px">Meet VYRA, powered by Vytal Intelligence — your AI fitness companion that understands your Vytal journey and helps you make sense of and adapt your training and nutrition as life changes.</p>
+          <a href="${APP_URL}/individual" style="display:inline-block;background:linear-gradient(135deg,#3B82F6,#10B981);color:#000;font-weight:700;padding:16px 32px;border-radius:12px;text-decoration:none;font-size:16px">Get Started →</a>
+        </div>
+        <p style="color:#374151;font-size:12px;margin-top:28px">© ${new Date().getFullYear()} Vytal. This email was sent to ${escapeHtml(data.to)} because you joined the Vytal Individual waitlist. <a href="mailto:get.vital.ai@gmail.com?subject=Unsubscribe" style="color:#4B5563">Unsubscribe</a></p>
+      </div>
+    </body></html>`,
+  })
+  if (error) throw new Error(`Failed to send launch announcement: ${error.message}`)
+  return sent
+}
+
 export async function sendWelcomeEmail(
   to: string,
   name: string,

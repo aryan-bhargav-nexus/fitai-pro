@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
-import { getPlan, TRIAL_LENGTH_DAYS } from '@/lib/billing/plans'
+import { getPlan, TRIAL_LENGTH_DAYS, PAST_DUE_GRACE_DAYS } from '@/lib/billing/plans'
 import { getBcaEntitlement, getRegenerationEntitlement } from '@/lib/individual/entitlements'
-import { getEffectiveEntitlementTier } from '@/lib/individual/trialState'
+import { getEffectiveEntitlementTier, isPastDueGraceActive } from '@/lib/individual/trialState'
 import CancelSubscriptionButton from '@/components/individual-app/CancelSubscriptionButton'
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -18,7 +18,7 @@ export default async function IndividualSubscriptionPage() {
   const { data: { user } } = await supabase.auth.getUser()
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, role, plan_tier, subscription_status, current_period_end, current_period_start, trial_started_at, trial_ends_at, first_charge_due_at, pending_plan_key, razorpay_subscription_id')
+    .select('id, role, plan_tier, subscription_status, current_period_end, current_period_start, trial_started_at, trial_ends_at, first_charge_due_at, pending_plan_key, razorpay_subscription_id, past_due_since')
     .eq('user_id', user!.id)
     .single()
 
@@ -34,8 +34,12 @@ export default async function IndividualSubscriptionPage() {
   const isPastDue = status === 'past_due'
   const isPendingAuth = status === 'pending_authorization'
 
-  const effectiveTier = getEffectiveEntitlementTier({ subscription_status: status, plan_tier: profile.plan_tier })
+  const now = new Date()
+  const effectiveTier = getEffectiveEntitlementTier({ subscription_status: status, plan_tier: profile.plan_tier, past_due_since: profile.past_due_since }, now)
   const plan = effectiveTier ? getPlan(effectiveTier) : null
+  // Go-live Part 10 — within the grace window the person keeps access (banner
+  // reassures); once it closes, entitlements pause (no data is ever deleted).
+  const inPastDueGrace = isPastDue && isPastDueGraceActive({ past_due_since: profile.past_due_since }, now)
 
   const [bcaEntitlement, regenEntitlement] = effectiveTier
     ? await Promise.all([
@@ -94,7 +98,11 @@ export default async function IndividualSubscriptionPage() {
           <p className="text-white/25 text-xs mt-3">Renews {fmtDate(profile.current_period_end)}</p>
         )}
         {isPastDue && (
-          <p className="text-white/50 text-sm">Your last payment didn&rsquo;t go through. Update your payment method to keep your subscription active.</p>
+          <p className="text-white/50 text-sm">
+            {inPastDueGrace
+              ? <>Your last payment didn&rsquo;t go through. You still have full access for a short {PAST_DUE_GRACE_DAYS}-day grace period — please update your payment method in your bank/UPI app to avoid interruption. Nothing you&rsquo;ve created is affected.</>
+              : <>Your last payment didn&rsquo;t go through and the {PAST_DUE_GRACE_DAYS}-day grace period has ended, so premium features are paused. Your data, history and progress are all safe — access is restored automatically once a payment succeeds.</>}
+          </p>
         )}
 
         <div className="flex items-center gap-3 mt-5">
@@ -109,6 +117,14 @@ export default async function IndividualSubscriptionPage() {
             <CancelSubscriptionButton isTrialing={isTrialing} trialEndsAt={profile.trial_ends_at} />
           )}
         </div>
+        {/* Go-live Part 11 — set expectations before they open /upgrade, and
+            never imply a second subscription can be started mid-cycle. */}
+        {(isTrialing || isTrialCancelled) && (
+          <p className="text-white/30 text-xs mt-3">You can change your plan once your trial ends.</p>
+        )}
+        {(isActive || isPastDue) && (
+          <p className="text-white/30 text-xs mt-3">Plan changes take effect from your next billing cycle. To switch sooner, cancel first and choose a new plan.</p>
+        )}
       </div>
 
       {effectiveTier && plan && (

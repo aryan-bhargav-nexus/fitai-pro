@@ -62,13 +62,31 @@ describe('computeIndividualSubscriptionPatch — activated/charged/resumed', () 
   })
 })
 
-describe('computeIndividualSubscriptionPatch — pending/halted', () => {
-  it('maps to past_due', () => {
+describe('computeIndividualSubscriptionPatch — pending/halted (go-live Part 10 grace)', () => {
+  it('maps to past_due and stamps past_due_since on first entry', () => {
     const patch = computeIndividualSubscriptionPatch({
       eventType: 'subscription.halted', now: NOW, paidCount: 2, subCurrentStart: null, subCurrentEnd: null,
       plan: PLAN, profile: { subscription_status: 'active', trial_started_at: '2025-11-01T00:00:00Z' },
     })
-    expect(patch).toEqual({ subscription_status: 'past_due' })
+    expect(patch).toEqual({ subscription_status: 'past_due', past_due_since: NOW.toISOString() })
+  })
+
+  it('preserves the original past_due_since on a repeated pending/halted event (never resets the grace clock)', () => {
+    const original = '2025-12-20T00:00:00Z'
+    const patch = computeIndividualSubscriptionPatch({
+      eventType: 'subscription.pending', now: NOW, paidCount: 2, subCurrentStart: null, subCurrentEnd: null,
+      plan: PLAN, profile: { subscription_status: 'past_due', trial_started_at: '2025-11-01T00:00:00Z', past_due_since: original },
+    })
+    expect(patch).toEqual({ subscription_status: 'past_due', past_due_since: original })
+  })
+
+  it('clears past_due_since when a later charge recovers the subscription (Part 10 recovery)', () => {
+    const patch = computeIndividualSubscriptionPatch({
+      eventType: 'subscription.charged', now: NOW, paidCount: 5, subCurrentStart: 1768521600, subCurrentEnd: 1771200000,
+      plan: PLAN, profile: { subscription_status: 'past_due', trial_started_at: '2025-11-01T00:00:00Z', past_due_since: '2025-12-20T00:00:00Z' },
+    })
+    expect(patch?.subscription_status).toBe('active')
+    expect(patch?.past_due_since).toBeNull()
   })
 })
 

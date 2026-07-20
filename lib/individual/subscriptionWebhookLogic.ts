@@ -19,6 +19,9 @@ import { TRIAL_LENGTH_DAYS } from '@/lib/billing/plans'
 export interface WebhookProfileState {
   subscription_status: SubscriptionStatus | string | null
   trial_started_at: string | null
+  // Go-live Part 10 — preserved so a repeated pending/halted event never
+  // resets the grace-window start; only the FIRST entry into past_due stamps it.
+  past_due_since?: string | null
 }
 
 export interface WebhookPlanInfo {
@@ -36,6 +39,9 @@ export interface SubscriptionPatch {
   current_period_start?: string
   current_period_end?: string
   cancelled_at?: string
+  // Go-live Part 10 — null clears the grace marker on recovery; an ISO string
+  // stamps the moment the subscription first entered past_due.
+  past_due_since?: string | null
 }
 
 export interface ComputePatchInput {
@@ -97,22 +103,32 @@ export function computeIndividualSubscriptionPatch(input: ComputePatchInput): Su
       return null
     }
 
-    const alreadyActive = profile.subscription_status === 'active'
     return {
       subscription_status: 'active',
       ...(plan ? { plan_tier: plan.key, member_cap: plan.memberCap } : {}),
       ...periodPatch,
-      // A renewal (already active) never re-touches trial fields; a
-      // trial's first real charge (Part 13's conversion moment) also
-      // leaves trial_started_at/trial_ends_at exactly as they were — they
-      // remain the permanent historical record of when the trial happened,
-      // per Part 7 ("never cleared once set").
-      ...(alreadyActive ? {} : {}),
+      // Go-live Part 10 — a successful charge is the recovery signal: clear
+      // any past_due grace marker so entitlement enforcement returns to
+      // normal. A renewal (already active) never re-touches trial fields; a
+      // trial's first real charge (Part 13's conversion moment) also leaves
+      // trial_started_at/trial_ends_at exactly as they were — the permanent
+      // historical record of when the trial happened (Part 7).
+      past_due_since: null,
     }
   }
 
   const mapped = STANDARD_STATUS_MAP[eventType]
   if (mapped) {
+    // Go-live Part 10 — stamp when the subscription FIRST enters past_due so
+    // the 3-day grace window is measured from that moment. A repeated
+    // pending/halted event for an already-past_due subscription must not
+    // reset the clock, so past_due_since is preserved if already set.
+    if (mapped === 'past_due') {
+      const startedAt = profile.subscription_status === 'past_due' && profile.past_due_since
+        ? profile.past_due_since
+        : now.toISOString()
+      return { subscription_status: 'past_due', past_due_since: startedAt }
+    }
     return { subscription_status: mapped }
   }
 

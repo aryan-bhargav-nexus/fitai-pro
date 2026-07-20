@@ -85,16 +85,20 @@ export const BILLING_PLANS: BillingPlan[] = [
   plan('individual_pro', 'individual', 'Pro', 699, 1, { highlight: true, bcaPerMonth: 2, regenerationsPerMonth: 3 }),
   plan('individual_elite', 'individual', 'Elite', 999, 1, { bcaPerMonth: 4, regenerationsPerMonth: 6 }),
 
-  // Personal Trainer (self-serve, online) — Phase 5 Part 7/9: re-scoped from
-  // the old 5/10/15-client structure to 10/15/20, matching real client-roster
-  // sizes trainers reported. Starter (10) and Pro (15) keep the exact prices
-  // the old trainer_10/trainer_15 tiers already charged — those were live
-  // numbers, not re-derived. Elite (20) is new: extrapolated from the same
-  // per-client marginal-discount curve the other two already follow, and is
-  // NOT cost-audited (see provisionalPricing + Phase 6 report Section 21/22).
+  // Personal Trainer (self-serve, online) — three launch tiers, 10/15/20
+  // active clients. All three are founder-approved LAUNCH plans as of Phase
+  // 6.5 — Trainer Elite's price (₹3,299) was provisional through Phase 5/6
+  // pending a cost/margin audit; that audit is now complete (Phase 6.5
+  // report Section 12) and the founder has approved ₹3,299 as the launch
+  // price, so `provisionalPricing` is no longer set on any Trainer tier.
+  // NOTE: Elite still requires a real `billing_plan_map` row (a live
+  // Razorpay Plan id) before checkout will succeed — see Phase 6.5 report
+  // Section 15/23. That is a genuine infrastructure dependency, checked
+  // separately in /api/razorpay/create-subscription, and is intentionally
+  // NOT bypassed by removing provisionalPricing here.
   plan('trainer_10', 'trainer', 'Trainer Starter — up to 10 clients', 1799, 10),
   plan('trainer_15', 'trainer', 'Trainer Pro — up to 15 clients', 2599, 15, { highlight: true }),
-  plan('trainer_20', 'trainer', 'Trainer Elite — up to 20 clients', 3299, 20, { provisionalPricing: true }),
+  plan('trainer_20', 'trainer', 'Trainer Elite — up to 20 clients', 3299, 20),
 
   // Sports academy
   plan('academy_15', 'academy', 'Up to 15 students', 1999, 15),
@@ -110,6 +114,14 @@ export const BILLING_PLANS: BillingPlan[] = [
 
 export const getPlan = (key?: string | null): BillingPlan | undefined =>
   BILLING_PLANS.find(p => p.key === key)
+
+// Phase 6.5 — cross-audience checkout isolation. An Individual plan may only
+// ever be bought by an Individual-audience profile; a Trainer/Gym/Academy
+// plan may only ever be bought by an org owner (audience/gym_id checked
+// separately in the route — this only covers the Individual-plan side,
+// which previously had no audience check at all).
+export const canPurchaseAudiencePlan = (planAudience: PlanAudience, profileAudience: string | null | undefined): boolean =>
+  planAudience !== 'individual' || profileAudience === 'individual'
 
 // Phase 5 Part 7/10: a plan whose price hasn't been cost-confirmed must
 // never be purchasable, on top of the existing audience-level payments gate.
@@ -146,3 +158,18 @@ export type SubscriptionStatus =
 // Phase 6 Part 4: the trial length is a fixed, disclosed window — the same
 // number everywhere it's computed or displayed, never re-derived ad hoc.
 export const TRIAL_LENGTH_DAYS = 15
+
+// Production go-live Part 10 — V1 payment-failure policy. When a recurring
+// charge fails (subscription enters past_due), the person keeps full access
+// for this many days (with a payment-issue banner) before premium
+// entitlements PAUSE. No data is ever deleted; a later successful charge
+// restores entitlement. The single source of truth for the grace length,
+// used by both entitlement enforcement and any UI copy.
+export const PAST_DUE_GRACE_DAYS = 3
+
+// Non-terminal Individual subscription states — a person in any of these
+// already has (or is establishing) a Razorpay subscription, so a fresh
+// checkout must never create a SECOND one (production go-live Part 11).
+export const ACTIVE_INDIVIDUAL_SUB_STATUSES: SubscriptionStatus[] = [
+  'pending_authorization', 'trialing', 'trial_cancelled', 'active', 'past_due',
+]
