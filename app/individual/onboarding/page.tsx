@@ -303,7 +303,7 @@ export default function IndividualOnboardingPage() {
               leave a stale session behind. */}
           <a
             href="/auth/signout?next=/individual/login"
-            className="text-xs text-white/35 hover:text-white transition-colors py-2 px-1 -mr-1"
+            className="text-sm text-white/60 hover:text-white transition-colors py-2 px-2 -mr-2 shrink-0"
           >
             Sign out
           </a>
