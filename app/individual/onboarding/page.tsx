@@ -289,11 +289,24 @@ export default function IndividualOnboardingPage() {
   return (
     <div className="min-h-screen px-6 py-10" style={{ background: INDIVIDUAL_COLORS.bg }}>
       <div className="max-w-xl mx-auto">
-        <div
-          className="font-syne font-black text-xl mb-2"
-          style={{ background: INDIVIDUAL_COLORS.gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
-        >
-          Vytal Individual
+        <div className="flex items-center justify-between mb-2">
+          <div
+            className="font-syne font-black text-xl"
+            style={{ background: INDIVIDUAL_COLORS.gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          >
+            Vytal Individual
+          </div>
+          {/* Reuses the same server-side sign-out route as the rest of the
+              Individual product (app/individual/app/settings, .../profile) —
+              a full navigation so cookies are actually cleared and middleware
+              re-checks auth, rather than a client-only signOut() that can
+              leave a stale session behind. */}
+          <a
+            href="/auth/signout?next=/individual/login"
+            className="text-xs text-white/35 hover:text-white transition-colors py-2 px-1 -mr-1"
+          >
+            Sign out
+          </a>
         </div>
         <div className="flex items-center gap-2 mb-8">
           {[1, 2, 3].map(s => (
