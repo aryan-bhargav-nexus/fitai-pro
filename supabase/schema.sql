@@ -370,7 +370,7 @@ begin
     new.email,
     coalesce(new.raw_user_meta_data->>'role', 'member')
   )
-  on conflict (user_id) do nothing;
+  on conflict (user_id, audience) do nothing;
   return new;
 end;
 $$;

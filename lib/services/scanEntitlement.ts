@@ -39,6 +39,7 @@ export async function getScanEntitlement(
     // for a brief window before the conversion webhook lands).
     trial_ends_at?: string | null
     current_period_start?: string | null
+    complimentary_expires_at?: string | null
   },
 ): Promise<ScanEntitlement> {
   const isAdmin = profile.role === 'super_admin'
@@ -48,6 +49,7 @@ export async function getScanEntitlement(
     subscription_status: profile.subscription_status ?? null,
     plan_tier: profile.plan_tier,
     trial_ends_at: profile.trial_ends_at ?? null,
+    complimentary_expires_at: profile.complimentary_expires_at ?? null,
   })
   if (effectiveTier) {
     const bca = await getBcaEntitlement(supabase, {
@@ -60,6 +62,7 @@ export async function getScanEntitlement(
       day_5_reminder_sent_at: null,
       day_6_reminder_sent_at: null,
       current_period_start: profile.current_period_start ?? null,
+      complimentary_expires_at: profile.complimentary_expires_at ?? null,
     })
     return { cap: bca.cap, used: bca.used, remaining: bca.remaining, isFree: false }
   }

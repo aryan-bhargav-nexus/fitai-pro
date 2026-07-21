@@ -3,6 +3,7 @@ import {
   hasEverTrialed, computeTrialEndDate, getEffectiveEntitlementTier, hasActiveTrialAccess,
   shouldSendDay5Reminder, shouldSendDay6Reminder, isFirstCharge,
   isPastDueGraceActive, canStartIndividualCheckout, hasFullIndividualEntitlement,
+  hasActiveComplimentaryAccess,
 } from '@/lib/individual/trialState'
 
 describe('hasEverTrialed', () => {
@@ -209,6 +210,49 @@ describe('isPastDueGraceActive — go-live Part 10 (3-day grace)', () => {
   it('is lenient (true) when past_due_since is missing', () => {
     expect(isPastDueGraceActive({ past_due_since: null }, new Date())).toBe(true)
     expect(isPastDueGraceActive({ past_due_since: undefined }, new Date())).toBe(true)
+  })
+})
+
+describe('hasActiveComplimentaryAccess — hand-granted gifts (e.g. influencer access)', () => {
+  const now = new Date('2026-01-05T00:00:00Z')
+  it('is true while complimentary_expires_at is still in the future', () => {
+    expect(hasActiveComplimentaryAccess({ complimentary_expires_at: '2026-01-20T00:00:00Z' }, now)).toBe(true)
+  })
+  it('is false once complimentary_expires_at has passed', () => {
+    expect(hasActiveComplimentaryAccess({ complimentary_expires_at: '2026-01-01T00:00:00Z' }, now)).toBe(false)
+  })
+  it('is false when never granted (null/undefined)', () => {
+    expect(hasActiveComplimentaryAccess({ complimentary_expires_at: null }, now)).toBe(false)
+    expect(hasActiveComplimentaryAccess({ complimentary_expires_at: undefined }, now)).toBe(false)
+  })
+})
+
+describe('getEffectiveEntitlementTier / hasFullIndividualEntitlement — complimentary access is a THIRD, independent path', () => {
+  const now = new Date('2026-01-05T00:00:00Z')
+  const futureExpiry = '2026-01-20T00:00:00Z'
+  const pastExpiry = '2026-01-01T00:00:00Z'
+
+  it('grants the granted plan_tier (e.g. Elite) while subscription_status is inactive and there is no trial — unlike the trial, complimentary access is NOT forced to Starter', () => {
+    expect(getEffectiveEntitlementTier(
+      { subscription_status: 'inactive', plan_tier: 'individual_elite', trial_ends_at: null, complimentary_expires_at: futureExpiry },
+      now,
+    )).toBe('individual_elite')
+  })
+  it('reverts to null (the normal non-entitled free preview) once complimentary_expires_at has passed, with no other field changed', () => {
+    expect(getEffectiveEntitlementTier(
+      { subscription_status: 'inactive', plan_tier: 'individual_elite', trial_ends_at: null, complimentary_expires_at: pastExpiry },
+      now,
+    )).toBeNull()
+  })
+  it('takes priority over a stale/irrelevant subscription_status — checked before the trial/active/past_due branches', () => {
+    expect(getEffectiveEntitlementTier(
+      { subscription_status: 'cancelled', plan_tier: 'individual_elite', trial_ends_at: null, complimentary_expires_at: futureExpiry },
+      now,
+    )).toBe('individual_elite')
+  })
+  it('hasFullIndividualEntitlement agrees: true during the window, false after', () => {
+    expect(hasFullIndividualEntitlement({ subscription_status: 'inactive', plan_tier: 'individual_elite', trial_ends_at: null, complimentary_expires_at: futureExpiry }, now)).toBe(true)
+    expect(hasFullIndividualEntitlement({ subscription_status: 'inactive', plan_tier: 'individual_elite', trial_ends_at: null, complimentary_expires_at: pastExpiry }, now)).toBe(false)
   })
 })
 

@@ -29,6 +29,13 @@ export interface TrialProfileState {
   // Production go-live Part 10 — when the subscription entered past_due, or
   // null if it isn't/was never past_due. Drives the fixed grace window below.
   past_due_since?: string | null
+  // Hand-granted complimentary access (e.g. an influencer gift, granted via
+  // supabase/individual-complimentary-access.sql) — a THIRD, independent
+  // entitlement path alongside the trial and real billing. Never set by the
+  // trial webhook or Razorpay; bounded purely by this timestamp, computed
+  // live exactly like trial/past-due access rather than reverted by any
+  // scheduled job. See hasActiveComplimentaryAccess below.
+  complimentary_expires_at?: string | null
 }
 
 // Phase 6 Part 7: a person may trial exactly once, ever — this is the
@@ -79,9 +86,19 @@ export function isPastDueGraceActive(
 // once (BCA/regeneration caps, Subscription Settings, and VYRA below) rather
 // than requiring each caller to remember to check both fields separately.
 export function getEffectiveEntitlementTier(
-  profile: Pick<TrialProfileState, 'subscription_status' | 'plan_tier' | 'trial_ends_at' | 'past_due_since'>,
+  profile: Pick<TrialProfileState, 'subscription_status' | 'plan_tier' | 'trial_ends_at' | 'past_due_since' | 'complimentary_expires_at'>,
   now: Date = new Date(),
 ): string | null {
+  // Complimentary access is checked FIRST and independently of
+  // subscription_status — a hand-granted gift is deliberately never
+  // 'trialing' or 'active' (no trial consumed, no Razorpay subscription), so
+  // it must never depend on those branches to grant access. It grants
+  // whatever plan_tier was set on the grant (e.g. 'individual_elite'), not
+  // the trial's fixed Starter substitution above.
+  if (hasActiveComplimentaryAccess(profile, now)) {
+    return profile.plan_tier
+  }
+
   const status = profile.subscription_status
   if (status === 'trialing' || status === 'trial_cancelled') {
     return hasActiveTrialAccess(profile, now) ? TRIAL_ENTITLEMENT_PLAN_KEY : null
@@ -106,10 +123,25 @@ export function getEffectiveEntitlementTier(
 // on `profiles.audience === 'individual'` alone, which only proves someone
 // HAS an Individual context, not that it's currently entitled to anything.
 export function hasFullIndividualEntitlement(
-  profile: Pick<TrialProfileState, 'subscription_status' | 'plan_tier' | 'trial_ends_at' | 'past_due_since'>,
+  profile: Pick<TrialProfileState, 'subscription_status' | 'plan_tier' | 'trial_ends_at' | 'past_due_since' | 'complimentary_expires_at'>,
   now: Date = new Date(),
 ): boolean {
   return getEffectiveEntitlementTier(profile, now) !== null
+}
+
+// Hand-granted complimentary access (influencer gifts, etc.) — true only
+// while complimentary_expires_at is set and still in the future. Once it
+// passes, this silently reads false forever after — no row is ever flipped,
+// no cron ever runs, exactly like hasActiveTrialAccess/isPastDueGraceActive
+// above. Nothing about the grant (plan_tier, access_source, access_type) is
+// ever cleared on expiry, so a look back at "what this person was gifted"
+// always remains possible — only the LIVE entitlement decision changes.
+export function hasActiveComplimentaryAccess(
+  profile: Pick<TrialProfileState, 'complimentary_expires_at'>,
+  now: Date,
+): boolean {
+  if (!profile.complimentary_expires_at) return false
+  return new Date(profile.complimentary_expires_at).getTime() > now.getTime()
 }
 
 // Production go-live Part 11 — a person already in a non-terminal Individual

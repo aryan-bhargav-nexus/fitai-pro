@@ -24,7 +24,7 @@ export default async function IndividualSubscriptionPage() {
   const { data: { user } } = await supabase.auth.getUser()
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, role, plan_tier, subscription_status, current_period_end, current_period_start, trial_started_at, trial_ends_at, first_charge_due_at, pending_plan_key, razorpay_subscription_id, past_due_since')
+    .select('id, role, plan_tier, subscription_status, current_period_end, current_period_start, trial_started_at, trial_ends_at, first_charge_due_at, pending_plan_key, razorpay_subscription_id, past_due_since, access_source, access_type, complimentary_expires_at')
     .eq('user_id', user!.id)
     .eq('audience', 'individual')
     .single()
@@ -40,9 +40,16 @@ export default async function IndividualSubscriptionPage() {
   const isActive = status === 'active'
   const isPastDue = status === 'past_due'
   const isPendingAuth = status === 'pending_authorization'
+  // Hand-granted complimentary access (e.g. an influencer gift) — a THIRD,
+  // independent path alongside trial/billing, so it gets its own display
+  // branch rather than being folded into isActive (status stays 'inactive'
+  // for these rows; see supabase/individual-complimentary-access.sql).
+  const isComplimentary = profile.access_type === 'complimentary'
+    && Boolean(profile.complimentary_expires_at)
+    && new Date(profile.complimentary_expires_at as string).getTime() > Date.now()
 
   const now = new Date()
-  const effectiveTier = getEffectiveEntitlementTier({ subscription_status: status, plan_tier: profile.plan_tier, trial_ends_at: profile.trial_ends_at, past_due_since: profile.past_due_since }, now)
+  const effectiveTier = getEffectiveEntitlementTier({ subscription_status: status, plan_tier: profile.plan_tier, trial_ends_at: profile.trial_ends_at, past_due_since: profile.past_due_since, complimentary_expires_at: profile.complimentary_expires_at }, now)
   const plan = effectiveTier ? getPlan(effectiveTier) : null // what's actually granted right now
   // The plan selected for POST-TRIAL billing — during trialing/trial_cancelled
   // this can differ from `plan` (e.g. selected Pro, currently on Starter).
@@ -83,6 +90,11 @@ export default async function IndividualSubscriptionPage() {
               Payment issue
             </span>
           )}
+          {isComplimentary && (
+            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: 'rgba(16,185,129,0.15)', color: INDIVIDUAL_COLORS.emerald }}>
+              Complimentary
+            </span>
+          )}
         </div>
         {/* Phase 6.7 Part 14 — never render the SELECTED plan's label here
             while trialing/trial_cancelled; `plan` is already the effective
@@ -95,6 +107,11 @@ export default async function IndividualSubscriptionPage() {
 
         {isFree && (
           <p className="text-white/40 text-sm">One free BCA analysis and plan generation to try Vytal Individual.</p>
+        )}
+        {isComplimentary && (
+          <p className="text-white/50 text-sm">
+            Gifted access — no payment method on file, never billed. Full {plan?.label || 'Elite'} access through <strong className="text-white">{fmtDate(profile.complimentary_expires_at as string)}</strong>, then reverts to the free preview. Nothing you&rsquo;ve created is ever affected.
+          </p>
         )}
         {isPendingAuth && (
           <p className="text-white/40 text-sm">
@@ -139,7 +156,7 @@ export default async function IndividualSubscriptionPage() {
             className="inline-block px-5 py-2.5 rounded-xl font-semibold text-black text-sm"
             style={{ background: INDIVIDUAL_COLORS.gradient }}
           >
-            {isFree || isPendingAuth ? 'Choose a plan' : 'Change plan'}
+            {isFree || isPendingAuth || isComplimentary ? 'Choose a plan' : 'Change plan'}
           </Link>
           {(isTrialing || isActive || isPastDue) && (
             <CancelSubscriptionButton isTrialing={isTrialing} trialEndsAt={profile.trial_ends_at} />

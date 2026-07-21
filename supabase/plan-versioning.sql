@@ -26,7 +26,7 @@ begin
       else 'member'
     end
   )
-  on conflict (user_id) do nothing;
+  on conflict (user_id, audience) do nothing;
   return new;
 end;
 $$;
