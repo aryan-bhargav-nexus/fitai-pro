@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
       email,
       password: tempPassword,
       email_confirm: true,
-      user_metadata: { name },
+      user_metadata: { name, audience: gymAudience },
     })
 
     if (createError) {
@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
         email,
         audience: gymAudience,
         onboarding_complete: false,
-      }, { onConflict: 'user_id' })
+      }, { onConflict: 'user_id,audience' })
       .select('id, gym_id')
       .single()
 

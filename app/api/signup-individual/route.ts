@@ -84,7 +84,11 @@ export async function POST(req: NextRequest) {
       email,
       password,
       options: {
-        data: { name, role: 'member' },
+        // audience is read by the handle_new_user() trigger so the very first
+        // profiles row is stamped 'individual' — the upsert below then UPDATES
+        // that one row instead of creating a second (which would violate the
+        // one-primary-row-per-user partial unique index post-Phase-6.6).
+        data: { name, role: 'member', audience: 'individual' },
         emailRedirectTo: `${APP_URL}${safeNext}`,
       },
     })
@@ -109,7 +113,7 @@ export async function POST(req: NextRequest) {
         audience: 'individual',
         plan_tier: 'free',
         onboarding_complete: false,
-      }, { onConflict: 'user_id' })
+      }, { onConflict: 'user_id,audience' })
       .select('id, gym_id')
       .single()
 

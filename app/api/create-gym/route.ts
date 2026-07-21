@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
       email: ownerEmail,
       password: tempPassword,
       email_confirm: true,
-      user_metadata: { name: ownerName },
+      user_metadata: { name: ownerName, role: 'gym_owner', audience: orgType },
     })
 
     if (createError) return NextResponse.json({ error: createError.message }, { status: 400 })
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
       email: ownerEmail,
       audience: orgType,
       onboarding_complete: true,
-    }, { onConflict: 'user_id' })
+    }, { onConflict: 'user_id,audience' })
 
     if (profileError) {
       await supabase.auth.admin.deleteUser(newUser.user.id)

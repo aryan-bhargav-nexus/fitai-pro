@@ -190,14 +190,25 @@ begin
     new.pending_plan_key := null;
     new.last_webhook_event_at := null;
     new.past_due_since := null;
-    -- Phase 6.6: a self-serve INSERT (a NEW second-context row created by a
-    -- person adding a product to their own existing identity) always
-    -- starts non-primary. Only service_role/super_admin bootstrap flows
-    -- (which bypass this branch entirely, above) may create a primary row —
-    -- in practice the very first row for a user_id is always created by the
-    -- on_auth_user_created trigger or a service-role signup route, both of
-    -- which run as service_role and skip this whole guard.
-    new.is_primary := false;
+    -- Hotfix (post-Phase-6.6): the assumption below this comment used to be
+    -- "the very first row for a user_id is always created by the
+    -- on_auth_user_created trigger... which runs as service_role and skips
+    -- this whole guard" — that is FALSE. on_auth_user_created fires as a
+    -- plain AFTER INSERT trigger on auth.users, invoked directly by
+    -- Postgres/GoTrue with no PostgREST/JWT request context at all, so
+    -- caller_role is '' and get_my_role() is null: handle_new_user()'s
+    -- insert into profiles ALWAYS falls into this branch, never the
+    -- service_role/super_admin early-return above. Forcing is_primary
+    -- unconditionally to false therefore made every brand-new signup's
+    -- only row non-primary, breaking get_my_role()/get_my_gym_id()/
+    -- get_my_profile_id() resolution for them. Compute it instead: true
+    -- only when this user_id has no existing profiles row yet (the real
+    -- first-ever row — handle_new_user()'s actual case), false for any
+    -- later self-serve second-context row (the case this guard originally
+    -- intended to cover, which in practice is unreachable here anyway since
+    -- every real second-context creation path — /api/individual/add-context
+    -- etc. — runs as service_role and never reaches this branch).
+    new.is_primary := not exists (select 1 from public.profiles p where p.user_id = new.user_id);
     return new;
   end if;
 

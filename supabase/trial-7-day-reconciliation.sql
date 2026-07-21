@@ -122,7 +122,14 @@ begin
     new.pending_plan_key := null;
     new.last_webhook_event_at := null;
     new.past_due_since := null;
-    new.is_primary := false;
+    -- Hotfix (post-Phase-6.6): unconditionally forcing false here made
+    -- every brand-new signup's only row non-primary — handle_new_user()'s
+    -- insert (the on_auth_user_created trigger on auth.users) has no
+    -- PostgREST/JWT context, so it always falls into this branch, never the
+    -- service_role/super_admin early-return above. See
+    -- supabase/multi-product-identity.sql for the full explanation. Compute
+    -- it instead: true only when this user_id has no existing profiles row.
+    new.is_primary := not exists (select 1 from public.profiles p where p.user_id = new.user_id);
     return new;
   end if;
 

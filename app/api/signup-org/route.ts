@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
       email,
       password,
       email_confirm: true,
-      user_metadata: { name, role: 'gym_owner' },
+      user_metadata: { name, role: 'gym_owner', audience },
     })
     if (createErr || !created.user) {
       if (createErr?.message?.toLowerCase().includes('already')) {
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
         email,
         audience,
         onboarding_complete: true,
-      }, { onConflict: 'user_id' })
+      }, { onConflict: 'user_id,audience' })
       .select('id')
       .single()
     if (profErr || !newProfile) {

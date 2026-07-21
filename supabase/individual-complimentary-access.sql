@@ -79,7 +79,10 @@ begin
     new.pending_plan_key := null;
     new.last_webhook_event_at := null;
     new.past_due_since := null;
-    new.is_primary := false;
+    -- Hotfix (post-Phase-6.6): computed, not forced — see
+    -- supabase/multi-product-identity.sql for why unconditionally forcing
+    -- false here broke every brand-new signup's is_primary resolution.
+    new.is_primary := not exists (select 1 from public.profiles p where p.user_id = new.user_id);
     new.access_source := null;
     new.access_type := null;
     new.complimentary_granted_at := null;

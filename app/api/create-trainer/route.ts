@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
       email,
       password: tempPassword,
       email_confirm: true,
-      user_metadata: { name, role: 'trainer' },
+      user_metadata: { name, role: 'trainer', audience: 'gym' },
     })
 
     if (createError) {
@@ -64,9 +64,10 @@ export async function POST(req: NextRequest) {
         role: 'trainer',
         name,
         email,
+        audience: 'gym',
         onboarding_complete: true,
       },
-      { onConflict: 'user_id' },
+      { onConflict: 'user_id,audience' },
     )
 
     if (profileError) {
