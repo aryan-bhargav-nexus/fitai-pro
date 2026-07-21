@@ -29,19 +29,22 @@ function AcceptPoliciesInner() {
     if (!agreed) { toast.error('Please confirm the notice below to continue.'); return }
     setSubmitting(true)
     try {
-      const { data: { session } } = await supabase.auth.getSession()
+      // The route authenticates via the session cookie (lib/supabase/server's
+      // createClient()), same as every other route in this app — no bearer
+      // token needed, so there's no reason to await getSession() first just
+      // to build an Authorization header nothing on the server reads.
       const res = await fetch('/api/accept-policies', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.access_token ?? ''}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirmedAdult: true, agreedToPolicies: true }),
       })
       const data = await res.json()
       if (!res.ok) { toast.error(data.error || 'Could not save your acceptance.'); setSubmitting(false); return }
       const next = params.get('next')
-      router.push(next && next.startsWith('/') ? next : '/')
+      // replace, not push: this interstitial shouldn't leave a back-button
+      // entry now that consent is recorded — going back to it would just
+      // re-render the same "Continue" form for no reason.
+      router.replace(next && next.startsWith('/') ? next : '/')
     } catch {
       toast.error('Network error. Please try again.')
       setSubmitting(false)
