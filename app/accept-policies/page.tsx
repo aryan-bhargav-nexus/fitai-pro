@@ -28,6 +28,11 @@ function AcceptPoliciesInner() {
     e.preventDefault()
     if (!agreed) { toast.error('Please confirm the notice below to continue.'); return }
     setSubmitting(true)
+    // A request that never resolves (dropped connection, a stalled edge/
+    // middleware round trip, etc.) must not leave the button stuck on
+    // "Saving..." forever — abort it and let the user retry.
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 15000)
     try {
       // The route authenticates via the session cookie (lib/supabase/server's
       // createClient()), same as every other route in this app — no bearer
@@ -37,6 +42,7 @@ function AcceptPoliciesInner() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirmedAdult: true, agreedToPolicies: true }),
+        signal: controller.signal,
       })
       const data = await res.json()
       if (!res.ok) { toast.error(data.error || 'Could not save your acceptance.'); setSubmitting(false); return }
@@ -45,9 +51,12 @@ function AcceptPoliciesInner() {
       // entry now that consent is recorded — going back to it would just
       // re-render the same "Continue" form for no reason.
       router.replace(next && next.startsWith('/') ? next : '/')
-    } catch {
-      toast.error('Network error. Please try again.')
+    } catch (err) {
+      const timedOut = err instanceof DOMException && err.name === 'AbortError'
+      toast.error(timedOut ? 'This is taking too long. Please try again.' : 'Network error. Please try again.')
       setSubmitting(false)
+    } finally {
+      clearTimeout(timeout)
     }
   }
 
