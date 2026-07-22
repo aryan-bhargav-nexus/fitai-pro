@@ -1,6 +1,20 @@
 -- Vytal Individual — Complimentary access grants (e.g. influencer gifts).
 -- NOT auto-applied — run by hand in the Supabase SQL Editor. Safe to re-run.
 --
+-- CONFIRMED STATUS AS OF THE RAHUL INCIDENT: PART 1 (schema) has NOT been
+-- run against production. supabase/diagnose-rahul-dependencies.sql failed
+-- with `42703: column p.access_source does not exist` when it tried to
+-- read that column — proof, not inference. Application code that SELECTs
+-- `complimentary_expires_at` (app/individual/app/page.tsx, .../subscription
+-- /page.tsx, .../bca/page.tsx) is ALREADY deployed (confirmed via git log —
+-- reachable from HEAD/origin/main), so those three pages are currently
+-- erroring for every real Individual user hitting them, independent of
+-- Rahul's account. Running PART 1 (below) is the fix for that, and is a
+-- prerequisite for PART 3 (the grant itself) to work at all — PART 3's
+-- UPDATE explicitly writes these same four columns and will fail with the
+-- identical 42703 error until PART 1 has run. Run PART 1 + PART 2 first,
+-- separately from and before ever running PART 3 for a specific person.
+--
 -- MUST run AFTER supabase/trial-7-day-reconciliation.sql (this file becomes
 -- the new last writer of guard_profile_privileged_columns() — see that
 -- file's "EXACT MIGRATION ORDER" note, which this one continues).
@@ -131,26 +145,35 @@ create trigger trg_guard_profile_columns
 
 -- ============================================================
 -- PART 3 — grant a complimentary Individual Elite window to one person.
+-- FAIL-CLOSED: every precondition failure RAISE EXCEPTIONs (unmistakable
+-- red error, transaction rolls back) rather than a silently-missed NOTICE.
 --
--- PRE-REQUISITE: the auth user must already exist. If
--- rahul99.notifications@gmail.com has never signed up, create the auth user
--- first: Supabase Dashboard -> Authentication -> Users -> Add User -> enter
--- the email, check "Auto Confirm User", leave password blank (they can use
--- "Forgot password" on the login page to set one later, or you can send a
--- magic link from the same screen) -> Create user. Then run this block.
+-- PRE-REQUISITE: the auth user must already exist, AND (as of this
+-- revision) already have an audience='individual' profiles row — run
+-- supabase/fix-rahul-individual-context.sql (or the equivalent identity fix
+-- for whichever person this is) FIRST if their only row is still
+-- audience='gym'. Identity repair and complimentary-access provisioning are
+-- deliberately two separate operations/scripts, run in that order.
 --
 -- Idempotent and safe to re-run for the same email: re-running simply
--- refreshes the 15-day window from "now" (e.g. to manually extend it) rather
--- than creating a duplicate Individual context or a duplicate grant. Refuses
--- (raises a NOTICE, changes nothing) if the identity already has a REAL
--- Razorpay subscription on file, so this can never silently clobber a paying
--- customer.
+-- refreshes the 15-day window from "now" (e.g. to manually extend it)
+-- against the SAME existing Individual profile row — never a duplicate.
+-- Refuses (RAISE EXCEPTION, changes nothing) if the identity already has a
+-- REAL Razorpay subscription on file, so this can never silently clobber a
+-- paying customer.
+--
+-- Authorization: does NOT disable trg_guard_profile_columns table-wide (no
+-- window where any concurrent write to any row on this table could bypass
+-- the guard). Instead presents the exact credential
+-- guard_profile_privileged_columns() already trusts
+-- (request.jwt.claims->>'role' = 'service_role') via set_config(..., true)
+-- — SET LOCAL semantics, reverts automatically at end of transaction,
+-- commit or rollback, never visible to any other session — and reads it
+-- back to confirm before relying on it.
 --
 -- To grant a different influencer later: change target_email (and, if you
 -- ever want a different window length, grant_days) below and re-run.
 -- ============================================================
-alter table public.profiles disable trigger trg_guard_profile_columns;
-
 do $$
 declare
   target_email text := 'rahul99.notifications@gmail.com';
@@ -158,17 +181,15 @@ declare
   target_user_id uuid;
   existing_profile_id uuid;
   existing_razorpay_sub text;
-  has_any_profile boolean;
   expires_at timestamptz;
+  claims_readback text;
+  updated_rows int;
+  v record;
 begin
   select id into target_user_id from auth.users where email = target_email limit 1;
-
   if target_user_id is null then
-    raise notice 'individual-complimentary-access: no auth.users row for % — create the user first (Supabase Dashboard -> Authentication -> Users -> Add User), then re-run this block. Nothing granted, nothing changed.', target_email;
-    return;
+    raise exception 'individual-complimentary-access: no auth.users row for % — create the user first (Supabase Dashboard -> Authentication -> Users -> Add User), then re-run this block. Nothing granted, nothing changed.', target_email;
   end if;
-
-  select exists(select 1 from public.profiles where user_id = target_user_id) into has_any_profile;
 
   select id, razorpay_subscription_id
     into existing_profile_id, existing_razorpay_sub
@@ -176,38 +197,54 @@ begin
   where user_id = target_user_id and audience = 'individual'
   limit 1;
 
-  if existing_profile_id is not null and existing_razorpay_sub is not null then
-    raise notice 'individual-complimentary-access: % already has a real Razorpay subscription (%) on their Individual context — refusing to overwrite plan_tier automatically. Handle this one by hand.', target_email, existing_razorpay_sub;
-    return;
+  if existing_profile_id is null then
+    raise exception 'individual-complimentary-access: % has no audience=individual profiles row yet — run the identity-fix script for this person first (e.g. supabase/fix-rahul-individual-context.sql), then re-run this block. Nothing granted, nothing changed.', target_email;
+  end if;
+
+  if existing_razorpay_sub is not null then
+    raise exception 'individual-complimentary-access: % already has a real Razorpay subscription (%) on their Individual context — refusing to overwrite plan_tier automatically. This needs manual review, not this script.', target_email, existing_razorpay_sub;
   end if;
 
   expires_at := now() + (grant_days || ' days')::interval;
 
-  if existing_profile_id is null then
-    insert into public.profiles (
-      user_id, gym_id, role, name, email, audience, plan_tier,
-      subscription_status, onboarding_complete, is_primary,
-      access_source, access_type, complimentary_granted_at, complimentary_expires_at
-    ) values (
-      target_user_id, null, 'member', split_part(target_email, '@', 1), target_email, 'individual', 'individual_elite',
-      'inactive', false, not has_any_profile,
-      'influencer', 'complimentary', now(), expires_at
-    )
-    returning id into existing_profile_id;
-    raise notice 'individual-complimentary-access: CREATED a new Individual context (profile id %) for % — complimentary Elite access until %', existing_profile_id, target_email, expires_at;
-  else
-    update public.profiles
-    set plan_tier = 'individual_elite',
-        access_source = 'influencer',
-        access_type = 'complimentary',
-        complimentary_granted_at = now(),
-        complimentary_expires_at = expires_at
-    where id = existing_profile_id;
-    raise notice 'individual-complimentary-access: UPDATED the existing Individual context (profile id %) for % — complimentary Elite access until %', existing_profile_id, target_email, expires_at;
+  -- Authorize the write for just this transaction.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  select coalesce(current_setting('request.jwt.claims', true)::json->>'role', '') into claims_readback;
+  if claims_readback <> 'service_role' then
+    raise exception 'individual-complimentary-access: set_config did not take effect as expected (read back "%") — refusing to proceed.', claims_readback;
   end if;
-end $$;
 
-alter table public.profiles enable trigger trg_guard_profile_columns;
+  update public.profiles
+  set plan_tier = 'individual_elite',
+      access_source = 'influencer',
+      access_type = 'complimentary',
+      complimentary_granted_at = now(),
+      complimentary_expires_at = expires_at
+  where id = existing_profile_id
+    and user_id = target_user_id
+    and audience = 'individual';
+
+  get diagnostics updated_rows = row_count;
+  if updated_rows <> 1 then
+    raise exception 'individual-complimentary-access: UPDATE affected % row(s), expected exactly 1 — refusing to treat this as success. Transaction rolls back.', updated_rows;
+  end if;
+
+  -- Post-update verification inside this same transaction.
+  select * into v from public.profiles where id = existing_profile_id;
+  if v.plan_tier is distinct from 'individual_elite'
+     or v.access_type is distinct from 'complimentary'
+     or v.access_source is distinct from 'influencer'
+     or v.complimentary_expires_at is distinct from expires_at
+     or v.razorpay_subscription_id is not null
+     or v.subscription_status is distinct from 'inactive'
+     or v.trial_started_at is not null
+  then
+    raise exception 'individual-complimentary-access: post-update verification FAILED (plan_tier=%, access_type=%, subscription_status=%, razorpay_subscription_id=%, trial_started_at=%) — rolling back.',
+      v.plan_tier, v.access_type, v.subscription_status, v.razorpay_subscription_id, v.trial_started_at;
+  end if;
+
+  raise notice 'individual-complimentary-access: SUCCESS — profile id % for % granted complimentary Elite access until %. subscription_status=inactive, razorpay_subscription_id=null, trial_started_at=null (all confirmed untouched).', existing_profile_id, target_email, expires_at;
+end $$;
 
 -- ------------------------------------------------------------
 -- Verify afterwards with:
@@ -222,10 +259,14 @@ alter table public.profiles enable trigger trg_guard_profile_columns;
 --   -- razorpay_subscription_id=null, access_source='influencer',
 --   -- access_type='complimentary', complimentary_expires_at ~15 days out.
 --
--- To revoke early (rare — normally just let it expire on its own):
---   alter table public.profiles disable trigger trg_guard_profile_columns;
---   update public.profiles set complimentary_expires_at = now()
---   where user_id = (select id from auth.users where email = 'rahul99.notifications@gmail.com')
---     and audience = 'individual';
---   alter table public.profiles enable trigger trg_guard_profile_columns;
+-- To revoke early (rare — normally just let it expire on its own), use the
+-- same set_config(..., true) authorization pattern as PART 3 above rather
+-- than disabling the trigger:
+--   do $$
+--   begin
+--     perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+--     update public.profiles set complimentary_expires_at = now()
+--     where user_id = (select id from auth.users where email = 'rahul99.notifications@gmail.com')
+--       and audience = 'individual';
+--   end $$;
 -- ------------------------------------------------------------

@@ -14,8 +14,15 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer
 as $$
+declare
+  v_audience text;
 begin
-  insert into public.profiles (user_id, name, email, role)
+  -- Read the intended audience from signup metadata so Individual users
+  -- created via the Dashboard/Admin API (not just self-serve app routes)
+  -- land with the right audience. Falls back to 'gym', same as before.
+  v_audience := coalesce(new.raw_user_meta_data->>'audience', 'gym');
+
+  insert into public.profiles (user_id, name, email, role, audience)
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
@@ -24,7 +31,8 @@ begin
       when new.raw_user_meta_data->>'role' in ('super_admin','gym_owner','trainer','member')
       then new.raw_user_meta_data->>'role'
       else 'member'
-    end
+    end,
+    v_audience
   )
   on conflict (user_id, audience) do nothing;
   return new;

@@ -1,94 +1,151 @@
--- Vytal — emergency identity-fix: rahul99.notifications@gmail.com was
--- auto-provisioned into the default 'gym' audience instead of 'individual'.
--- NOT auto-applied — run by hand in the Supabase SQL Editor, ALONE (not
--- concatenated with any other file — same "run it alone" convention as
--- supabase/founder-admin-bootstrap.sql, so a statement from an unrelated
--- file can never interfere with this one). Does not disable any trigger —
--- see the authorization note beside the UPDATE below for how it writes the
--- guarded `audience` column safely instead.
+-- Vytal — emergency identity-fix (v2, fail-closed): rahul99.notifications@
+-- gmail.com was auto-provisioned into the default 'gym' audience instead of
+-- 'individual'. NOT auto-applied — run by hand in the Supabase SQL Editor,
+-- ALONE (not concatenated with any other file).
 --
--- SCOPED TO rahul99.notifications@gmail.com ONLY. Resolves auth.users.id
--- from the email (never a hardcoded UUID). Fails safely (RAISE NOTICE, zero
--- writes) on every unexpected condition: no such user, no profile row,
--- already has an Individual context, existing row doesn't match the exact
--- "accidental default gym row" shape, or ANY dependent data is found
--- anywhere in the schema. Never touches any other user's data — every
--- statement here is scoped by this one resolved user_id/profile id.
+-- ============================================================
+-- WHY v1 (the previous version of this file) did not change anything
+-- ============================================================
+-- Verified after running it: audience='gym', is_primary=true — unchanged.
+-- v1 used `RAISE NOTICE ... ; RETURN;` for every safety check, including
+-- the "does this row match the exact expected accidental-gym-row shape"
+-- check (audience='gym' AND gym_id IS NULL AND role='member'). That check
+-- (or, less likely, the dependent-data scan, or the row-count check) most
+-- plausibly returned silently — a NOTICE is easy to miss in the SQL
+-- Editor's output panel, and the script's `COMMIT` still succeeds with zero
+-- writes, which reads as "ran fine" even though nothing happened. v1 never
+-- reported an error, and the operator did not see one, which is exactly
+-- consistent with a silent early RETURN rather than a failure of the
+-- service-role authorization mechanism.
 --
--- ROOT CAUSE (see the accompanying report for the full trace):
--- handle_new_user() (fixed by supabase/fix-handle-new-user-conflict.sql and
--- supabase/fix-guard-trigger-is-primary.sql) inserts a profiles row with NO
--- explicit `audience` — so it always takes the column default, 'gym'
--- (supabase/audience-types.sql). That's correct for the ordinary web signup
--- flows (which explicitly set audience afterward — see
--- app/api/signup-individual/route.ts, app/api/individual/add-context/
--- route.ts) but wrong for an account provisioned directly via Supabase Auth
--- (Dashboard "Add User"), which never calls that follow-up code.
--- middleware.ts's login routing (lib/product-context.ts:
--- productContextForAudience) treats any non-'individual' audience as the
--- Gym product, and resolveHomeForProfile sends an incomplete, non-owner,
--- non-trainer profile to /onboard (the Gym wizard) — exactly what was
--- observed. This file does NOT change handle_new_user() or the guard
--- trigger — see the report's Part 8 for why, and for the safest procedure
--- for future manual accounts.
+-- The service-role mechanism itself (`set_config('request.jwt.claims',
+-- '{"role":"service_role"}', true)`) was re-verified line-by-line against
+-- the ACTUAL currently deployed guard function (supabase/fix-guard-trigger-
+-- is-primary.sql, and identically in every other file that (re)creates it):
+--   caller_role text := coalesce(current_setting('request.jwt.claims', true)::json->>'role', '');
+--   if caller_role = 'service_role' then return new; end if;
+-- `caller_role` is computed fresh from that GUC every time the trigger
+-- fires (it's a DECLARE-section initializer evaluated at call time, not a
+-- cached value) — so a `set_config(..., true)` (SET LOCAL semantics) issued
+-- earlier in the SAME transaction, before the UPDATE statement that fires
+-- this trigger, IS visible to it. This mechanism is sound. But this script
+-- does not merely assume that: it reads the GUC back and confirms it before
+-- ever attempting the UPDATE (see below) — if that self-check ever fails,
+-- the script raises immediately rather than proceeding on faith. Most
+-- likely, v1 simply never reached this line at all.
+--
+-- ============================================================
+-- WHAT'S DIFFERENT IN v2
+-- ============================================================
+-- Every guard condition now RAISE EXCEPTIONs (aborting and rolling back the
+-- transaction) instead of RAISE NOTICE + RETURN — a failure is now
+-- impossible to miss: the SQL Editor shows a hard red error naming exactly
+-- which condition failed and the actual value found. The service-role
+-- authorization is read back and verified before use. The UPDATE's WHERE
+-- clause re-states every precondition (defense in depth, not just relying
+-- on the earlier checks). Row count is verified via GET DIAGNOSTICS.
+-- The resulting row is re-read and verified in full before the script
+-- reports success — if verification fails, it raises and the whole
+-- transaction (including the UPDATE) rolls back.
+--
+-- Does NOT disable trg_guard_profile_columns table-wide — no window where
+-- ANY concurrent write from ANY session could bypass the guard.
 --
 -- WHAT THIS DOES NOT TOUCH: subscription_status, plan_tier, trial_started_at,
 -- trial_ends_at, first_charge_due_at, razorpay_customer_id,
--- razorpay_subscription_id, current_period_start/end, or any complimentary-
--- access column. This file only ever writes `audience` and
--- `onboarding_complete` (both explained below) — it cannot start the normal
--- 7-day trial, cannot touch Razorpay, and cannot change billing state,
--- because it never assigns to any of those columns.
+-- razorpay_subscription_id, current_period_start/end, policy_acceptances,
+-- or any complimentary-access column. Only `audience` and
+-- `onboarding_complete` are ever assigned — it cannot start the normal
+-- 7-day trial, cannot touch Razorpay, cannot create billing records, and
+-- cannot create a second profiles row (UPDATE only, never INSERT).
+--
+-- ============================================================
+-- WHY THIS VERSION ALLOWLISTS policy_acceptances SPECIFICALLY
+-- ============================================================
+-- A prior run aborted with: "2 total dependent row(s) found referencing
+-- profile id 873f4b18-0523-4b0d-a0f3-64ee85978c46". Run
+-- supabase/diagnose-rahul-dependencies.sql (read-only) FIRST to confirm
+-- which table(s) — this script only proceeds automatically if the ONLY
+-- dependency found is policy_acceptances; anything else still aborts.
+--
+-- Reasoning: policy_acceptances.member_id references profiles(id), but
+-- consent is IDENTITY-level, not audience-level, by this codebase's own
+-- existing design — middleware.ts's first-login policy gate checks
+-- acceptance against the person's is_primary profile regardless of which
+-- product path they're accessing (its own comment: "checked against their
+-- primary context's acceptance record"). Changing `audience` on the same
+-- profiles.id (same row, same id, same user_id — never deleted, never
+-- recreated) does not invalidate what that row's policy_acceptances rows
+-- represent: "this human accepted the current Terms/Privacy," which stays
+-- equally true whether their audience reads gym or individual. It is
+-- also EXACTLY what recordAcceptance() (lib/services/policyAcceptance.ts)
+-- always writes as one unit — one row per policy type (privacy + terms),
+-- i.e. exactly 2 rows per acceptance event — matching the reported count.
+-- Every OTHER table remains under the original blanket-abort rule: any row
+-- found anywhere else still aborts the whole script, unmodified.
+-- ============================================================
 
 do $$
 declare
   target_email text := 'rahul99.notifications@gmail.com';
   target_user_id uuid;
-  gym_profile record;
+  profile_count int;
+  p record;
   fk record;
-  cnt bigint;
-  dependent_total bigint := 0;
+  dep_cnt bigint;
+  allowed_dependent_total bigint := 0;
+  unexpected_dependent_total bigint := 0;
+  claims_readback text;
+  updated_rows int;
+  v record;
 begin
+  -- 1. Auth user must exist.
   select id into target_user_id from auth.users where email = target_email limit 1;
   if target_user_id is null then
-    raise notice 'fix-rahul-individual-context: no auth.users row for % — nothing changed.', target_email;
-    return;
+    raise exception 'fix-rahul-individual-context: no auth.users row for % — refusing to proceed. Nothing changed.', target_email;
   end if;
 
-  -- Rahul must have exactly one profiles row today (his auto-provisioned
-  -- default one) and it must not already be Individual.
-  select count(*) into cnt from public.profiles where user_id = target_user_id;
-  if cnt = 0 then
-    raise notice 'fix-rahul-individual-context: % has no profiles row at all — nothing to convert. Nothing changed.', target_email;
-    return;
-  end if;
-  if cnt > 1 then
-    raise notice 'fix-rahul-individual-context: % already has % profiles rows — this script only handles the single-accidental-row case. Nothing changed; review manually.', target_email, cnt;
-    return;
+  -- 2. Exactly one profiles row must exist for him.
+  select count(*) into profile_count from public.profiles where user_id = target_user_id;
+  if profile_count <> 1 then
+    raise exception 'fix-rahul-individual-context: expected exactly 1 profiles row for % but found % — refusing to proceed. Nothing changed.', target_email, profile_count;
   end if;
 
-  select * into gym_profile from public.profiles where user_id = target_user_id limit 1;
+  select * into p from public.profiles where user_id = target_user_id limit 1;
 
-  if gym_profile.audience = 'individual' then
-    raise notice 'fix-rahul-individual-context: % already has audience=individual (profile id %) — nothing changed.', target_email, gym_profile.id;
-    return;
+  -- 3. The row must match the EXACT expected pre-state — an accidental,
+  -- unused default-gym row, never a real Gym/Trainer relationship. Each
+  -- condition is checked and reported separately so a failure names exactly
+  -- what didn't match.
+  if p.audience is distinct from 'gym' then
+    raise exception 'fix-rahul-individual-context: expected audience=gym for % but found audience=% (profile id %) — refusing to proceed. If this already reads individual, no fix is needed; investigate before re-running.', target_email, p.audience, p.id;
   end if;
 
-  -- Refuse to touch anything that doesn't look EXACTLY like the accidental,
-  -- unused default row this script is designed to correct — never a real
-  -- Gym membership (gym_id is null), never an owner/trainer/admin role.
-  if gym_profile.audience <> 'gym' or gym_profile.gym_id is not null or gym_profile.role <> 'member' then
-    raise notice 'fix-rahul-individual-context: %''s existing profile (id %) does not match the expected accidental-default-row shape (audience=%, gym_id=%, role=%) — refusing to convert automatically. Needs manual review.',
-      target_email, gym_profile.id, gym_profile.audience, gym_profile.gym_id, gym_profile.role;
-    return;
+  if p.role is distinct from 'member' then
+    raise exception 'fix-rahul-individual-context: expected role=member for % but found role=% (profile id %) — this does not match the expected accidental-default-row shape. Refusing to proceed.', target_email, p.role, p.id;
   end if;
 
-  -- Dynamically check EVERY foreign key in the public schema that
-  -- references profiles(id) for a row pointing at THIS profile — rather
-  -- than hand-maintaining a table list that could drift or miss one. Any
-  -- dependent row anywhere (attendance, BCA, plans, policy acceptances,
-  -- billing events, VYRA memory, etc.) means this is not an empty
-  -- accidental profile, and this script stops without changing anything.
+  if p.gym_id is not null then
+    raise exception 'fix-rahul-individual-context: expected gym_id=null for % but found gym_id=% (profile id %) — this looks like a REAL gym relationship. Refusing to proceed.', target_email, p.gym_id, p.id;
+  end if;
+
+  if p.is_primary is distinct from true then
+    raise exception 'fix-rahul-individual-context: expected is_primary=true for % but found is_primary=% (profile id %) — refusing to proceed.', target_email, p.is_primary, p.id;
+  end if;
+
+  -- 4. No existing Individual context (redundant with the exactly-one-row
+  -- check above given audience=gym was just confirmed, but stated
+  -- explicitly per spec).
+  perform 1 from public.profiles where user_id = target_user_id and audience = 'individual';
+  if found then
+    raise exception 'fix-rahul-individual-context: % already has an audience=individual context — refusing to proceed (should be unreachable given the checks above; investigate).', target_email;
+  end if;
+
+  -- 5. Dependent-data scan via catalog introspection — every foreign key in
+  -- the public schema that references profiles(id), not a hand-maintained
+  -- table list. Rows in public.policy_acceptances are the ONE allowlisted,
+  -- identity-level exception (see the header comment above for why); rows
+  -- in ANY OTHER table still abort the script unmodified.
   for fk in
     select tc.table_name, kcu.column_name
     from information_schema.table_constraints tc
@@ -102,57 +159,101 @@ begin
       and ccu.column_name = 'id'
   loop
     execute format('select count(*) from public.%I where %I = $1', fk.table_name, fk.column_name)
-      into cnt
-      using gym_profile.id;
-    if cnt > 0 then
-      raise notice 'fix-rahul-individual-context: found % dependent row(s) in public.%.% referencing profile id %.', cnt, fk.table_name, fk.column_name, gym_profile.id;
-      dependent_total := dependent_total + cnt;
+      into dep_cnt
+      using p.id;
+    if dep_cnt > 0 then
+      if fk.table_name = 'policy_acceptances' then
+        raise notice 'fix-rahul-individual-context: % row(s) found in public.policy_acceptances (identity-level, allowlisted — preserved unchanged).', dep_cnt;
+        allowed_dependent_total := allowed_dependent_total + dep_cnt;
+      else
+        raise notice 'fix-rahul-individual-context: % UNEXPECTED dependent row(s) found in public.%.% referencing profile id %.', dep_cnt, fk.table_name, fk.column_name, p.id;
+        unexpected_dependent_total := unexpected_dependent_total + dep_cnt;
+      end if;
     end if;
   end loop;
 
-  if dependent_total > 0 then
-    raise notice 'fix-rahul-individual-context: % total dependent row(s) found — this profile is NOT empty. Nothing changed; review manually before proceeding.', dependent_total;
-    return;
+  if unexpected_dependent_total > 0 then
+    raise exception 'fix-rahul-individual-context: % unexpected dependent row(s) found outside the policy_acceptances allowlist (see NOTICEs above for which table(s)) — this profile is NOT safely convertible. Refusing to proceed.', unexpected_dependent_total;
   end if;
 
-  -- Confirmed: an empty, accidental, unused default-gym row with zero
-  -- dependent data anywhere. Safe to convert in place rather than leave a
-  -- bogus Gym context behind (he was never legitimately a Gym user) or
-  -- create a second orphaned row. is_primary is untouched — this remains
-  -- his only profiles row either way, so unique(user_id, audience) and the
-  -- one-primary-context partial index are trivially satisfied.
-  -- onboarding_complete is explicitly (re)set to false so he goes through
-  -- Vytal Individual's own onboarding fresh, regardless of any partial
-  -- interaction with the Gym wizard he may have been redirected to before
-  -- this fix.
-  --
-  -- Authorization for this UPDATE: guard_profile_privileged_columns()
-  -- (trg_guard_profile_columns) blocks non-service-role writes to
-  -- `audience`. Rather than disabling that trigger table-wide (a window,
-  -- however small, where ANY concurrent write to ANY row on this table from
-  -- ANY session would also bypass the guard, and which depends on the SQL
-  -- Editor batching this whole file as one transaction to be safely undone
-  -- on error), set_config(..., true) here is a SET LOCAL: Postgres itself
-  -- guarantees it reverts at the end of THIS transaction — commit or
-  -- rollback, no second statement required, invisible to every other
-  -- session throughout. It presents exactly the credential
-  -- guard_profile_privileged_columns() already explicitly trusts
-  -- (request.jwt.claims->>'role' = 'service_role', the same check every
-  -- real service-role application route satisfies), scoped to only this
-  -- one UPDATE.
+  raise notice 'fix-rahul-individual-context: dependency scan passed — % allowlisted policy_acceptances row(s), 0 unexpected rows in any other table.', allowed_dependent_total;
+
+  -- All preconditions verified. Authorize the write: present the exact
+  -- credential guard_profile_privileged_columns() already trusts, scoped to
+  -- only this transaction (SET LOCAL semantics — Postgres reverts it
+  -- automatically at commit or rollback, no second statement required, no
+  -- visibility to any other session).
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  -- Do not assume it worked — read it back and confirm before relying on
+  -- it, using the exact same expression the guard trigger itself evaluates.
+  select coalesce(current_setting('request.jwt.claims', true)::json->>'role', '') into claims_readback;
+  if claims_readback <> 'service_role' then
+    raise exception 'fix-rahul-individual-context: set_config did not take effect as expected (read back "%") — refusing to proceed rather than risk the guard trigger blocking this or an unauthorized write.', claims_readback;
+  end if;
 
   update public.profiles
   set audience = 'individual',
       onboarding_complete = false
-  where id = gym_profile.id;
+  where id = p.id
+    and user_id = target_user_id
+    and audience = 'gym'
+    and role = 'member'
+    and gym_id is null;
 
-  raise notice 'fix-rahul-individual-context: converted profile id % for % — audience gym -> individual, gym_id stays null, role stays member, is_primary stays %, onboarding_complete reset to false. subscription_status/plan_tier/trial/razorpay columns were NOT touched.',
-    gym_profile.id, target_email, gym_profile.is_primary;
+  get diagnostics updated_rows = row_count;
+  if updated_rows <> 1 then
+    raise exception 'fix-rahul-individual-context: UPDATE affected % row(s), expected exactly 1 — refusing to treat this as success. Transaction rolls back.', updated_rows;
+  end if;
+
+  -- Post-update verification, inside this same transaction — if this
+  -- fails, the exception rolls back the UPDATE too.
+  select * into v from public.profiles where id = p.id;
+  if v.audience is distinct from 'individual'
+     or v.role is distinct from 'member'
+     or v.gym_id is not null
+     or v.is_primary is distinct from true
+     or v.onboarding_complete is distinct from false
+  then
+    raise exception 'fix-rahul-individual-context: post-update verification FAILED (audience=%, role=%, gym_id=%, is_primary=%, onboarding_complete=%) — rolling back.',
+      v.audience, v.role, v.gym_id, v.is_primary, v.onboarding_complete;
+  end if;
+
+  -- Exactly one profiles row must still exist for this user_id (no second
+  -- row was ever created — UPDATE only), which trivially keeps
+  -- unique(user_id, audience) and profiles_user_id_primary_uidx satisfied.
+  select count(*) into profile_count from public.profiles where user_id = target_user_id;
+  if profile_count <> 1 then
+    raise exception 'fix-rahul-individual-context: expected exactly 1 profiles row for % after update but found % — rolling back.', target_email, profile_count;
+  end if;
+
+  -- The allowlisted policy_acceptances rows must still be exactly what they
+  -- were before (preserved unchanged, not touched by this script at all).
+  -- Guarded by an existence check rather than a bare table reference — the
+  -- dynamic FK scan above only ever counted this table if it genuinely
+  -- exists in production's current catalog; this direct re-check must be
+  -- equally conditional, not assume it.
+  if to_regclass('public.policy_acceptances') is not null then
+    select count(*) into dep_cnt from public.policy_acceptances where member_id = p.id;
+  else
+    dep_cnt := 0;
+  end if;
+  if dep_cnt <> allowed_dependent_total then
+    raise exception 'fix-rahul-individual-context: policy_acceptances row count for profile % changed unexpectedly (was %, now %) — rolling back.', p.id, allowed_dependent_total, dep_cnt;
+  end if;
+
+  -- Purely informational fields for the success message — read via
+  -- NULL-safe jsonb extraction (never a bare v.subscription_status /
+  -- v.plan_tier field reference) so a genuinely unexpected production
+  -- schema difference on these two columns can never turn an already-
+  -- successful, already-verified conversion into a rolled-back failure at
+  -- the very last line.
+  raise notice 'fix-rahul-individual-context: SUCCESS — profile id % for % converted to audience=individual, role=member, gym_id=null, is_primary=true, onboarding_complete=false. subscription_status=% and plan_tier=% left untouched (no trial/billing column written). % policy_acceptances row(s) preserved unchanged.',
+    p.id, target_email, (to_jsonb(v) ->> 'subscription_status'), (to_jsonb(v) ->> 'plan_tier'), dep_cnt;
 end $$;
 
 -- ------------------------------------------------------------
--- Verify afterwards (Rahul only) with:
+-- Read-only verification to run AFTER this script (separately):
 --
 --   select
 --     u.email,
@@ -174,7 +275,8 @@ end $$;
 --   -- subscription_status='inactive', plan_tier='free',
 --   -- onboarding_complete=false
 --
--- Any other product-context rows for this identity (there should be none):
+-- Confirm no stray second context exists:
 --   select id, audience, is_primary from public.profiles
 --   where user_id = (select id from auth.users where email = 'rahul99.notifications@gmail.com');
+--   -- expected exactly one row.
 -- ------------------------------------------------------------

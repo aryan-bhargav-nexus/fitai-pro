@@ -29,12 +29,21 @@
 -- (supabase/plan-versioning.sql's version, which supersedes
 -- supabase/schema.sql's original via create-or-replace and is the one
 -- actually installed) with only that one-token fix applied.
+-- Update (see supabase/fix-handle-new-user-audience-metadata.sql): this
+-- definition now also reads `audience` from raw_user_meta_data instead of
+-- relying on the column default, so it stays consistent with the live
+-- function. That is a separate, later change — nothing in this file's
+-- original ON CONFLICT fix is altered.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer
 as $$
+declare
+  v_audience text;
 begin
-  insert into public.profiles (user_id, name, email, role)
+  v_audience := coalesce(new.raw_user_meta_data->>'audience', 'gym');
+
+  insert into public.profiles (user_id, name, email, role, audience)
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
@@ -43,7 +52,8 @@ begin
       when new.raw_user_meta_data->>'role' in ('super_admin','gym_owner','trainer','member')
       then new.raw_user_meta_data->>'role'
       else 'member'
-    end
+    end,
+    v_audience
   )
   on conflict (user_id, audience) do nothing;
   return new;

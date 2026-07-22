@@ -195,7 +195,16 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer
 as $$
+declare
+  v_audience text;
 begin
+  -- Read whatever audience the caller supplied in raw_user_meta_data
+  -- (Admin API / Dashboard-created users included), defaulting to 'gym'
+  -- exactly as before when none is supplied. profiles.audience is a plain
+  -- text column (supabase/audience-types.sql) with no CHECK constraint, so
+  -- no whitelist is needed here.
+  v_audience := coalesce(new.raw_user_meta_data->>'audience', 'gym');
+
   insert into public.profiles (user_id, name, email, role, audience)
   values (
     new.id,
@@ -206,11 +215,7 @@ begin
       then new.raw_user_meta_data->>'role'
       else 'member'
     end,
-    case
-      when new.raw_user_meta_data->>'audience' in ('gym','academy','trainer','individual')
-      then new.raw_user_meta_data->>'audience'
-      else 'gym'
-    end
+    v_audience
   )
   on conflict (user_id, audience) do nothing;
   return new;
