@@ -17,15 +17,17 @@ import { getLabels } from '@/lib/audience-labels'
 
 interface MemberRow {
   id: string
-  user_id: string
   name: string
   email: string
   primary_goal: string | null
   training_experience: string | null
   created_at: string
-  onboarding_complete: boolean
-  inbody_reports: Array<{ inbody_score: number | null; body_fat_percentage: number | null; smm_kg: number | null }>
-  plans: Array<{ generated_at: string }>
+  // Latest report only (query orders + limits this embed per-member server-
+  // side) — not full history. smm_kg dropped: never rendered here.
+  inbody_reports: Array<{ inbody_score: number | null; body_fat_percentage: number | null }>
+  // Existence-only (query limits this embed to 1 row per-member) — only
+  // `.length > 0` is ever checked, never a specific plan's fields.
+  plans: Array<{ id: string }>
 }
 
 interface PlanVersionSummary {
@@ -57,7 +59,10 @@ interface AdaptationRequest {
 }
 
 interface Props {
-  ownerProfile: Profile
+  // Only `.role` and `.gym_id` are ever read from this — narrowed to match
+  // (previously typed as the full `Profile`, but the page only ever
+  // selected/needed these two fields from the owner's row).
+  ownerProfile: Pick<Profile, 'role' | 'gym_id'>
   gymName: string
   audience?: string
   initialMembers: MemberRow[]

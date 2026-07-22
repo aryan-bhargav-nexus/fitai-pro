@@ -52,8 +52,13 @@ export default async function IndividualHomePage() {
     const daysSince = (Date.now() - new Date(latestBca.created_at).getTime()) / 86_400_000
     if (daysSince >= BCA_REMINDER_THRESHOLD_DAYS) reminderKind = 'due'
   }
-  const entitlement = reminderKind && profile ? await getScanEntitlement(supabase, profile) : null
-  const adaptationPattern = profile ? await detectRecoveryAdaptationTrigger(supabase, profile.id) : null
+  // Independent reads (different tables, neither's result gates or feeds the
+  // other — both conditions below are already known at this point) — run
+  // concurrently instead of one after another.
+  const [entitlement, adaptationPattern] = await Promise.all([
+    reminderKind && profile ? getScanEntitlement(supabase, profile) : Promise.resolve(null),
+    profile ? detectRecoveryAdaptationTrigger(supabase, profile.id) : Promise.resolve(null),
+  ])
 
   const firstName = (profile?.name || '').split(' ')[0] || 'there'
   const workout = safeParse<WorkoutPlanShape>(plan?.workout_plan)
