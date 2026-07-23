@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 // pulls in lib/supabase/server.ts's next/headers-based cookies(), which is
 // not usable from middleware's edge execution context. The read below is a
 // small, intentional duplication of that service's logic for this reason.
-import { CURRENT_POLICY_VERSIONS } from '@/lib/privacy/policies'
+import { hasAllCurrentPolicyAcceptances, type PolicyAcceptanceRecord } from '@/lib/privacy/policies'
 // Same reasoning applies to product-context: it's a pure, dependency-free
 // function specifically so it's safe to import here (edge runtime) as well
 // as from server/client components — one shared post-auth destination rule
@@ -61,17 +61,28 @@ export async function middleware(request: NextRequest) {
     // checked against their primary context's acceptance record, exactly
     // the single row this query already resolved to for every existing
     // (single-context) user before this migration.
-    const { data: memberProfile } = await supabase.from('profiles').select('id').eq('user_id', user.id).eq('is_primary', true).maybeSingle()
+    //
+    // Phase 1C: profile + its policy_acceptances in ONE PostgREST round
+    // trip (embedding the existing policy_acceptances.member_id -> profiles.id
+    // FK) instead of two sequential queries — same predicate
+    // (user_id + is_primary=true), same cardinality (.maybeSingle()), same
+    // fail-open behavior on any query error: only `data` is destructured
+    // below, exactly as the profile-only query always did, so a failed
+    // request still yields `memberProfile = null` and skips this whole
+    // block, same as before. A profile that resolves successfully with zero
+    // policy_acceptances rows is NOT an error — PostgREST returns an empty
+    // array for an embedded relation with no matches — and is correctly
+    // treated as "not accepted" by hasAllCurrentPolicyAcceptances([]) below,
+    // same outcome the old `count === 0` path produced.
+    const { data: memberProfile } = await supabase
+      .from('profiles')
+      .select('id, policy_acceptances(policy_type, policy_version)')
+      .eq('user_id', user.id)
+      .eq('is_primary', true)
+      .maybeSingle()
     if (memberProfile) {
-      const { count } = await supabase
-        .from('policy_acceptances')
-        .select('id', { count: 'exact', head: true })
-        .eq('member_id', memberProfile.id)
-        .or(
-          `and(policy_type.eq.privacy,policy_version.eq.${CURRENT_POLICY_VERSIONS.privacy.version}),` +
-          `and(policy_type.eq.terms,policy_version.eq.${CURRENT_POLICY_VERSIONS.terms.version})`,
-        )
-      if ((count ?? 0) < 2) {
+      const acceptances = (memberProfile.policy_acceptances ?? []) as PolicyAcceptanceRecord[]
+      if (!hasAllCurrentPolicyAcceptances(acceptances)) {
         const url = request.nextUrl.clone()
         url.pathname = '/accept-policies'
         url.searchParams.set('next', request.nextUrl.pathname)

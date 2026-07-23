@@ -24,3 +24,23 @@ export const POLICY_TYPES: PolicyType[] = ['privacy', 'terms']
 export function isKnownPolicyType(value: string): value is PolicyType {
   return (POLICY_TYPES as string[]).includes(value)
 }
+
+export interface PolicyAcceptanceRecord {
+  policy_type: string
+  policy_version: string
+}
+
+// Pure, dependency-free — the exact "has this identity accepted BOTH
+// current policies?" check, extracted so it can be unit-tested with plain
+// arrays and shared by every caller that needs it (currently middleware's
+// first-login policy gate). Deliberately explicit two-condition-AND rather
+// than a row-count check: a row count can't distinguish "current privacy +
+// current terms" from any other combination that happens to total 2+ rows
+// (old privacy + current terms, two old rows, etc.) — this can't drift into
+// that mistake because it names both policy types and both current versions
+// directly, matching CURRENT_POLICY_VERSIONS exactly.
+export function hasAllCurrentPolicyAcceptances(acceptances: PolicyAcceptanceRecord[]): boolean {
+  const hasPrivacy = acceptances.some(a => a.policy_type === 'privacy' && a.policy_version === CURRENT_POLICY_VERSIONS.privacy.version)
+  const hasTerms = acceptances.some(a => a.policy_type === 'terms' && a.policy_version === CURRENT_POLICY_VERSIONS.terms.version)
+  return hasPrivacy && hasTerms
+}
