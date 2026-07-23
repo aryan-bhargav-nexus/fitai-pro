@@ -114,4 +114,34 @@ describe('applyWorkoutMutation — Phase 4 Part 7/24/25, controlled write path',
     const result = await applyWorkoutMutation(supabase, 'm1', 'does-not-exist', proposal)
     expect(result.ok).toBe(false)
   })
+
+  // Phase 2 Part 14 — the plan was current when applyWorkoutMutation's own
+  // read ran (so it passes that check), but a regeneration flips is_current
+  // off before this mutation's write reaches the database — the exact race
+  // the audit flagged. The final UPDATE must re-assert is_current=true and
+  // treat a zero-row result as a conflict, never a silent success.
+  it('does not silently write to a plan that stopped being current between read and write', async () => {
+    const db: FakeDB = { plans: [{ id: 'p1', member_id: 'm1', workout_plan: JSON.stringify(workoutPlan()), is_current: true }] }
+    let plansFromCalls = 0
+    const racySupabase = {
+      from(table: string) {
+        if (table === 'plans') {
+          plansFromCalls++
+          // First call is applyWorkoutMutation's own read; flip is_current
+          // off before its second call (the write) reaches the database —
+          // simulating a regeneration that completed in that exact gap.
+          if (plansFromCalls === 2) db.plans![0].is_current = false
+        }
+        return makeFakeSupabase(db).from(table)
+      },
+    }
+    const proposal = buildWorkoutReplacementProposal(context(), { day: 'Day 1', split: 'split_a', exercise_id: 'hack_squat' })!
+
+    const result = await applyWorkoutMutation(racySupabase as never, 'm1', 'p1', proposal)
+    expect(result.ok).toBe(false)
+    expect(result.error).toMatch(/updated elsewhere/i)
+    // The historical row itself must be untouched by the rejected write.
+    expect(db.plans![0].workout_plan).toBe(JSON.stringify(workoutPlan()))
+    expect(db.plan_versions ?? []).toHaveLength(0)
+  })
 })

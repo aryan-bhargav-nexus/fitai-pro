@@ -76,4 +76,26 @@ describe('applyNutritionMutation — Phase 4 Part 10/11/25', () => {
     expect(result.ok).toBe(false)
     expect(result.error).toMatch(/no longer part of your plan/i)
   })
+
+  // Phase 2 Part 14 — same race as applyWorkoutMutation: the plan stops
+  // being current between this mutation's read and its write.
+  it('does not silently write to a plan that stopped being current between read and write', async () => {
+    const db: FakeDB = { plans: [{ id: 'p1', member_id: 'm1', nutrition_plan: JSON.stringify(nutritionPlan()), is_current: true }] }
+    let plansFromCalls = 0
+    const racySupabase = {
+      from(table: string) {
+        if (table === 'plans') {
+          plansFromCalls++
+          if (plansFromCalls === 2) db.plans![0].is_current = false
+        }
+        return makeFakeSupabase(db).from(table)
+      },
+    }
+
+    const result = await applyNutritionMutation(racySupabase as never, 'm1', 'p1', replaceProposal('Poha'), [])
+    expect(result.ok).toBe(false)
+    expect(result.error).toMatch(/updated elsewhere/i)
+    expect(db.plans![0].nutrition_plan).toBe(JSON.stringify(nutritionPlan()))
+    expect(db.plan_versions ?? []).toHaveLength(0)
+  })
 })

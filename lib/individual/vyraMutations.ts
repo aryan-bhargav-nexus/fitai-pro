@@ -193,8 +193,23 @@ export async function applyWorkoutMutation(
   if (!validation.success) return { ok: false, error: 'That change would leave your plan in an invalid state, so it was not applied.' }
 
   const workoutText = JSON.stringify(validation.data)
-  const { error: updateError } = await supabase.from('plans').update({ workout_plan: workoutText }).eq('id', planId)
+  // Phase 2 hardening: the read above only proves the plan WAS current at
+  // that moment — a regeneration (or another mutation) can flip is_current
+  // off in the gap between that read and this write. Re-asserting
+  // is_current=true here, and checking how many rows it actually matched,
+  // is what stops VYRA from silently writing into a now-historical plan row
+  // that the person can no longer see (see Phase 2 report, VYRA race).
+  const { data: updatedRows, error: updateError } = await supabase
+    .from('plans')
+    .update({ workout_plan: workoutText })
+    .eq('id', planId)
+    .eq('member_id', memberId)
+    .eq('is_current', true)
+    .select('id')
   if (updateError) return { ok: false, error: 'Could not save the change. Please try again.' }
+  if (!updatedRows || updatedRows.length === 0) {
+    return { ok: false, error: 'Your plan was just updated elsewhere, so this change could not be applied. Please refresh and try again.' }
+  }
 
   const versionRef = await createPlanVersion(
     supabase, planId, memberId, { workout_plan: workoutText }, 'ai_recommendation', null, proposal.reason,
@@ -254,8 +269,18 @@ export async function applyNutritionMutation(
   if (!validation.success) return { ok: false, error: 'That change would leave your plan in an invalid state, so it was not applied.' }
 
   const nutritionText = JSON.stringify(validation.data)
-  const { error: updateError } = await supabase.from('plans').update({ nutrition_plan: nutritionText }).eq('id', planId)
+  // Phase 2 hardening — see the matching comment in applyWorkoutMutation.
+  const { data: updatedRows, error: updateError } = await supabase
+    .from('plans')
+    .update({ nutrition_plan: nutritionText })
+    .eq('id', planId)
+    .eq('member_id', memberId)
+    .eq('is_current', true)
+    .select('id')
   if (updateError) return { ok: false, error: 'Could not save the change. Please try again.' }
+  if (!updatedRows || updatedRows.length === 0) {
+    return { ok: false, error: 'Your plan was just updated elsewhere, so this change could not be applied. Please refresh and try again.' }
+  }
 
   const versionRef = await createPlanVersion(
     supabase, planId, memberId, { nutrition_plan: nutritionText }, 'ai_recommendation', null, proposal.reason,

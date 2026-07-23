@@ -4,11 +4,13 @@ import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import EmptyState from '@/components/individual-app/EmptyState'
 import BcaReminderBanner, { type BcaReminderKind } from '@/components/individual-app/BcaReminderBanner'
 import { getScanEntitlement } from '@/lib/services/scanEntitlement'
+import { getRegenerationEntitlement } from '@/lib/individual/entitlements'
 import { detectRecoveryAdaptationTrigger } from '@/lib/individual/checkinPatterns'
 import { VYRA_NAME } from '@/lib/individual/vyra'
 import VyraTrigger from '@/components/individual-app/VyraTrigger'
 import CheckinPrompt from '@/components/individual-app/CheckinPrompt'
 import AdaptationProposalBanner from '@/components/individual-app/AdaptationProposalBanner'
+import RegeneratePlanSheet from '@/components/individual-app/RegeneratePlanSheet'
 
 interface WorkoutPlanShape { plan_name?: string; overview?: string; days?: unknown[] }
 // Accepts either the legacy Gym-shared shape (`daily_calories`) or Phase 3's
@@ -74,10 +76,18 @@ export default async function IndividualHomePage() {
   }
   // Independent reads (different tables, neither's result gates or feeds the
   // other — both conditions below are already known at this point) — run
-  // concurrently instead of one after another.
-  const [entitlement, adaptationPattern] = await Promise.all([
+  // concurrently instead of one after another. Phase 2: regeneration
+  // entitlement added to the same batch, using the profile fields already
+  // selected above (role/plan_tier/subscription_status/trial_*) — no new
+  // round trip beyond this one COUNT query, and only fetched when there's a
+  // plan to regenerate at all.
+  const [entitlement, adaptationPattern, regenEntitlement] = await Promise.all([
     reminderKind && profile ? getScanEntitlement(supabase, profile) : Promise.resolve(null),
     profile ? detectRecoveryAdaptationTrigger(supabase, profile.id) : Promise.resolve(null),
+    // day_5/6_reminder_sent_at aren't selected above (Home has no reason to
+    // read them) — getRegenerationEntitlement doesn't use them either, so
+    // they're passed as null rather than widening the Phase 1B query.
+    plan && profile ? getRegenerationEntitlement(supabase, { ...profile, day_5_reminder_sent_at: null, day_6_reminder_sent_at: null }) : Promise.resolve(null),
   ])
 
   const firstName = (profile?.name || '').split(' ')[0] || 'there'
@@ -98,6 +108,12 @@ export default async function IndividualHomePage() {
       <CheckinPrompt />
 
       {reminderKind && <BcaReminderBanner kind={reminderKind} remaining={entitlement?.remaining ?? null} />}
+
+      {plan && (
+        <div className="flex justify-end mb-2">
+          <RegeneratePlanSheet remaining={regenEntitlement?.remaining ?? null} cap={regenEntitlement?.cap ?? null} />
+        </div>
+      )}
 
       {plan ? (
         <div className="grid sm:grid-cols-2 gap-4">

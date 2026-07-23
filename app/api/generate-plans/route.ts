@@ -16,6 +16,7 @@ import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
 import { firstNameOnly } from '@/lib/privacy/minimize'
 import { getBcaEntitlement, getRegenerationEntitlement, recordBcaAnalysis, recordPlanRegeneration } from '@/lib/individual/entitlements'
+import { validateRegenerationRequest, regenerationTargets, type RegenerationType } from '@/lib/individual/regeneration'
 
 // Free preview: a 3-day workout taster; nutrition + assessment stay locked.
 const FREE_ASSESSMENT = `## Your free preview
@@ -69,16 +70,36 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many plan generations. Please try again later.' }, { status: 429 })
     }
 
-    const { memberId, source, audience: requestedAudience } = await req.json()
+    const { memberId, source, audience: requestedAudience, regenerationType: rawRegenerationType, changeRequest: rawChangeRequest } = await req.json()
     if (!memberId) {
       return NextResponse.json({ error: 'memberId is required' }, { status: 400 })
     }
     // A profile-driven refresh reuses the existing scan data, so it must NOT consume
     // a scan credit or be blocked by scan caps. The 10/hour backstop still applies.
     const isProfileUpdate = source === 'profile_update'
+    // Phase 2 — manual regeneration (training/nutrition/both + optional
+    // change request). `source: 'regeneration'` already existed and is
+    // already metered (NextBlockButton's "next block" flow); this just adds
+    // the partial-regeneration and change-request contract to it.
+    const isRegeneration = source === 'regeneration'
 
     if (requestingUser.id !== memberId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
+    // Validated before any DB/AI work. regenerationType omitted defaults to
+    // 'both' — required so the existing NextBlockButton call (which has
+    // never sent this field) keeps regenerating both halves exactly as
+    // before (backward compatibility, Part 13).
+    let regenerationType: RegenerationType = 'both'
+    let changeRequest: string | null = null
+    if (isRegeneration) {
+      const validated = validateRegenerationRequest({ regenerationType: rawRegenerationType, changeRequest: rawChangeRequest })
+      if (!validated.ok) {
+        return NextResponse.json({ error: validated.error }, { status: 400 })
+      }
+      regenerationType = validated.regenerationType
+      changeRequest = validated.changeRequest
     }
 
     const supabase = createServiceClient()
@@ -118,9 +139,12 @@ export async function POST(req: NextRequest) {
     // Rate guard: block rapid repeat generations so the AI cost can't be spammed.
     // Filters on is_current (not ordering) so this is unambiguous even if a
     // member somehow has multiple plans rows (see supabase/phase5-events-state.sql).
+    // Select list extended (Phase 2) to also serve as the single source-plan
+    // read manual regeneration needs — the current plan's raw content, not
+    // history — so this stays the only round trip to `plans` before generation.
     const { data: lastPlan } = await supabase
       .from('plans')
-      .select('generated_at')
+      .select('id, generated_at, workout_plan, nutrition_plan, trainer_assessment')
       .eq('member_id', profileId)
       .eq('is_current', true)
       .maybeSingle()
@@ -132,6 +156,12 @@ export async function POST(req: NextRequest) {
     // (that path runs through onboarding + a real scan, which enforces the caps).
     if (isProfileUpdate && !lastPlan) {
       return NextResponse.json({ error: 'Generate your plan first — then profile changes will adapt it.' }, { status: 400 })
+    }
+    // A manual regeneration always needs a source plan to preserve the
+    // untouched half from (Part 3/4) — never generate a partial replacement
+    // with nothing to preserve against.
+    if (isRegeneration && !lastPlan) {
+      return NextResponse.json({ error: 'You don\'t have a current plan to regenerate yet.' }, { status: 400 })
     }
 
     // Super admins (the founder's own account) get full, uncapped plans.
@@ -194,6 +224,20 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: msg, needsUpgrade: true }, { status: 403 })
         }
       }
+    }
+
+    // Phase 2, Part 8 — a short in-flight lock closes the double-click / two-
+    // tab / rapid-retry window before any Gemini call, tighter than the
+    // general 10/hour backstop above. Reuses the same rate_limits-table
+    // primitive as every other limiter in this codebase (lib/rate-limit.ts)
+    // rather than new locking infrastructure. This narrows but does not
+    // perfectly eliminate the race — checkRateLimit's own check-then-insert
+    // is not atomic, so two truly simultaneous requests could theoretically
+    // both pass (see Phase 2 report). The DB's plans_one_current_per_member
+    // unique index is what actually guarantees only one plan ever ends up
+    // current, regardless of this lock's outcome.
+    if (isRegeneration && !(await checkRateLimit(`regen-lock:${profileId}`, 1, 30_000))) {
+      return NextResponse.json({ error: 'A regeneration is already underway or was requested recently. Please wait a moment and try again.' }, { status: 429 })
     }
 
     const [inbodyRes, promptsRes, gymRes] = await Promise.all([
@@ -318,30 +362,97 @@ export async function POST(req: NextRequest) {
         plan_tier: tierLevel,
         excluded_equipment_tags: excludedEquipmentTags,
         recurring_dietary_constraints: recurringDietaryConstraints,
+        user_requested_change: changeRequest ?? undefined,
       }
 
-      try {
-        assessment = await generateIndividualPlanRationale(individualProfileForAI)
-      } catch (e) { await logError('generate-plans:individual-rationale', e, { severity: 'warning', memberId: profileId }) }
+      if (isRegeneration) {
+        // Phase 2 — partial regeneration. Unlike onboarding/BCA/profile-update
+        // below, a manual regeneration must NEVER proceed to create_current_plan
+        // with fallback placeholder text standing in for a failed AI call — that
+        // would silently replace a person's real, working plan with "being
+        // prepared" copy and mark it current (Part 7's "if generation fails,
+        // old plan remains current"). So this branch aborts before persistence
+        // on any failure, rather than degrading gracefully per field.
+        const targets = regenerationTargets(regenerationType)
+        let generationFailed = false
 
-      try {
-        const plan = await generateIndividualWorkoutPlan(individualProfileForAI)
-        workout = JSON.stringify(plan)
-      } catch (e) { await logError('generate-plans:individual-workout', e, { severity: 'warning', memberId: profileId }) }
-
-      try {
-        const plan = await generateIndividualNutritionPlan(individualProfileForAI)
-        nutrition = JSON.stringify(plan)
-        // Deterministic allergen backstop (Phase 3 Part 9/15) — logged, never
-        // blocking: the plan the person is waiting on still ships, but a
-        // detected violation is a real, actionable signal worth recording.
-        if (allergensCombined.length) {
-          const violations = findAllergenViolations(plan, allergensCombined)
-          if (violations.length) {
-            await logError('generate-plans:individual-allergen-check', `Possible allergen violation(s): ${JSON.stringify(violations)}`, { severity: 'error', memberId: profileId })
+        if (targets.wantsAssessment) {
+          try {
+            assessment = await generateIndividualPlanRationale(individualProfileForAI)
+          } catch (e) {
+            await logError('generate-plans:individual-rationale', e, { severity: 'warning', memberId: profileId })
+            generationFailed = true
           }
+        } else {
+          // Not regenerated this round — rationale describes the combined
+          // plan but is never displayed in the Individual UI or read by VYRA
+          // (audited directly), so it's preserved exactly rather than
+          // re-generated for a partial change. lastPlan is guaranteed
+          // non-null here (checked above).
+          assessment = lastPlan!.trainer_assessment
         }
-      } catch (e) { await logError('generate-plans:individual-nutrition', e, { severity: 'warning', memberId: profileId }) }
+
+        if (!generationFailed && targets.wantsTraining) {
+          try {
+            const plan = await generateIndividualWorkoutPlan(individualProfileForAI)
+            workout = JSON.stringify(plan)
+          } catch (e) {
+            await logError('generate-plans:individual-workout', e, { severity: 'warning', memberId: profileId })
+            generationFailed = true
+          }
+        } else if (!targets.wantsTraining) {
+          // Preserve the untouched half EXACTLY — the existing raw persisted
+          // text, passed straight through with no parse/reserialize (Part 4).
+          workout = lastPlan!.workout_plan
+        }
+
+        if (!generationFailed && targets.wantsNutrition) {
+          try {
+            const plan = await generateIndividualNutritionPlan(individualProfileForAI)
+            nutrition = JSON.stringify(plan)
+            if (allergensCombined.length) {
+              const violations = findAllergenViolations(plan, allergensCombined)
+              if (violations.length) {
+                await logError('generate-plans:individual-allergen-check', `Possible allergen violation(s): ${JSON.stringify(violations)}`, { severity: 'error', memberId: profileId })
+              }
+            }
+          } catch (e) {
+            await logError('generate-plans:individual-nutrition', e, { severity: 'warning', memberId: profileId })
+            generationFailed = true
+          }
+        } else if (!targets.wantsNutrition) {
+          nutrition = lastPlan!.nutrition_plan
+        }
+
+        if (generationFailed) {
+          return NextResponse.json({ error: "Couldn't regenerate your plan. Your existing plan is unchanged." }, { status: 502 })
+        }
+      } else {
+        // Unchanged — onboarding / BCA / profile-update: existing per-field
+        // graceful-degradation behavior, byte-identical to before Phase 2.
+        try {
+          assessment = await generateIndividualPlanRationale(individualProfileForAI)
+        } catch (e) { await logError('generate-plans:individual-rationale', e, { severity: 'warning', memberId: profileId }) }
+
+        try {
+          const plan = await generateIndividualWorkoutPlan(individualProfileForAI)
+          workout = JSON.stringify(plan)
+        } catch (e) { await logError('generate-plans:individual-workout', e, { severity: 'warning', memberId: profileId }) }
+
+        try {
+          const plan = await generateIndividualNutritionPlan(individualProfileForAI)
+          nutrition = JSON.stringify(plan)
+          // Deterministic allergen backstop (Phase 3 Part 9/15) — logged, never
+          // blocking: the plan the person is waiting on still ships, but a
+          // detected violation is a real, actionable signal worth recording.
+          if (allergensCombined.length) {
+            const violations = findAllergenViolations(plan, allergensCombined)
+            if (violations.length) {
+              await logError('generate-plans:individual-allergen-check', `Possible allergen violation(s): ${JSON.stringify(violations)}`, { severity: 'error', memberId: profileId })
+            }
+          }
+        } catch (e) { await logError('generate-plans:individual-nutrition', e, { severity: 'warning', memberId: profileId }) }
+      }
     } else {
       try {
         assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
@@ -384,7 +495,11 @@ export async function POST(req: NextRequest) {
       { trainer_assessment: assessment, workout_plan: workout, nutrition_plan: nutrition },
       isProfileUpdate ? 'ai_recommendation' : 'ai_generation',
       null,
-      isProfileUpdate ? 'Adapted to updated profile preferences' : null,
+      isProfileUpdate
+        ? 'Adapted to updated profile preferences'
+        : isRegeneration
+          ? `Manual regeneration (${regenerationType})${changeRequest ? `: ${changeRequest}` : ''}`
+          : null,
     )
 
     // Phase 6.6: scoped to THIS specific profile row (profileId), never a
