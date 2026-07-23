@@ -283,12 +283,12 @@ export default function AdminClient({
   return (
     <div className="min-h-screen" style={{ background: '#000' }}>
       <header
-        className="sticky top-0 z-40 px-6 py-4"
+        className="sticky top-0 z-40 px-4 sm:px-6 py-4"
         style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.95)', backdropFilter: 'blur(12px)' }}
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col leading-tight">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+            <div className="flex flex-col leading-tight shrink-0">
               <div
                 className="font-syne font-black text-2xl"
                 style={{
@@ -301,26 +301,28 @@ export default function AdminClient({
               </div>
             </div>
             <span
-              className="px-2 py-0.5 rounded-full text-xs font-semibold"
+              className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-xs font-semibold shrink-0"
               style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }}
             >
               Super Admin
             </span>
           </div>
-          <a
-            href={myOnboardingComplete ? '/member-dashboard' : '/onboard'}
-            className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors"
-            style={{ border: '1px solid #1a1a1a' }}
-          >
-            {myOnboardingComplete ? 'My plan →' : 'Create my plan →'}
-          </a>
-          <button
-            onClick={signOut}
-            className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors"
-            style={{ border: '1px solid #1a1a1a' }}
-          >
-            Sign out
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={myOnboardingComplete ? '/member-dashboard' : '/onboard'}
+              className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors whitespace-nowrap"
+              style={{ border: '1px solid #1a1a1a' }}
+            >
+              {myOnboardingComplete ? 'My plan →' : 'Create my plan →'}
+            </a>
+            <button
+              onClick={signOut}
+              className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors whitespace-nowrap"
+              style={{ border: '1px solid #1a1a1a' }}
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 

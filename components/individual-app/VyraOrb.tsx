@@ -1,6 +1,6 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import type { VyraVisualState } from '@/lib/individual/vyra'
 
@@ -25,11 +25,15 @@ const STATE_CONFIG: Record<VyraVisualState, { scale: number[]; opacity: number[]
 
 export default function VyraOrb({ state, size = 40 }: VyraOrbProps) {
   const cfg = STATE_CONFIG[state]
+  const reduceMotion = useReducedMotion()
+  // Reduced motion: the state change itself is essential feedback (idle vs.
+  // listening vs. thinking) so it isn't removed — only the continuous
+  // scale-pulse loop is, in favor of a single settle into the state's look.
   return (
     <motion.div
       aria-hidden="true"
-      animate={{ scale: cfg.scale, opacity: cfg.opacity }}
-      transition={{ duration: cfg.duration, repeat: Infinity, ease: 'easeInOut' }}
+      animate={reduceMotion ? { scale: 1, opacity: cfg.opacity[cfg.opacity.length - 1], boxShadow: cfg.boxShadow } : { scale: cfg.scale, opacity: cfg.opacity }}
+      transition={reduceMotion ? { duration: 0.2 } : { duration: cfg.duration, repeat: Infinity, ease: 'easeInOut' }}
       style={{
         width: size,
         height: size,

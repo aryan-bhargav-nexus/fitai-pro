@@ -62,9 +62,9 @@ export default async function IndividualProfilePage() {
 
       <div className="rounded-2xl overflow-hidden mb-8" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
         {rows.filter(([, v]) => v).map(([label, value]) => (
-          <div key={label} className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-            <span className="text-white/40 text-xs uppercase tracking-wider">{label}</span>
-            <span className="text-white/85 text-sm">{value}</span>
+          <div key={label} className="flex items-center justify-between gap-3 px-5 py-3.5" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+            <span className="text-white/40 text-xs uppercase tracking-wider shrink-0">{label}</span>
+            <span className="text-white/85 text-sm min-w-0 truncate text-right" title={String(value)}>{value}</span>
           </div>
         ))}
       </div>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter, DM_Mono } from "next/font/google";
 import "./globals.css";
 import GoldCursor from "@/components/ui/GoldCursor";
@@ -82,6 +82,15 @@ export const metadata: Metadata = {
   // report Section 12) — the walkthrough's manual instructions remain the
   // guaranteed path on every platform regardless.
   manifest: "/manifest.json",
+};
+
+// `viewport-fit=cover` lets content draw under notches/home-indicator areas
+// so `env(safe-area-inset-*)` below resolves to real values instead of 0 —
+// needed for fixed bottom nav/buttons to clear the home indicator correctly.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

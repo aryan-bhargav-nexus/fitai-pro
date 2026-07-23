@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
@@ -19,6 +19,8 @@ interface Rect { top: number; left: number; width: number; height: number }
 
 const FIND_TIMEOUT_MS = 3000
 const POLL_INTERVAL_MS = 100
+const VIEWPORT_MARGIN = 16
+const TARGET_GAP = 12
 
 // Phase 5 Part 10/12 — finds `step.selector` on the page (stable data-tour
 // attributes, never a fragile pixel position), highlights it, and shows a
@@ -31,6 +33,9 @@ export default function ProductTourOverlay({ step, stepIndex, total, onNext, onB
   const reduceMotion = useReducedMotion()
   const [rect, setRect] = useState<Rect | null>(null)
   const [notFound, setNotFound] = useState(false)
+  const [viewport, setViewport] = useState({ width: 0, height: 0 })
+  const tooltipRef = useRef<HTMLDivElement>(null)
+  const [tooltipHeight, setTooltipHeight] = useState(0)
 
   useEffect(() => {
     setRect(null)
@@ -62,9 +67,11 @@ export default function ProductTourOverlay({ step, stepIndex, total, onNext, onB
     poll()
 
     const onViewportChange = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight })
       const el = document.querySelector(step.selector)
       if (el) measure(el)
     }
+    onViewportChange()
     window.addEventListener('resize', onViewportChange)
     window.addEventListener('scroll', onViewportChange, true)
 
@@ -81,6 +88,17 @@ export default function ProductTourOverlay({ step, stepIndex, total, onNext, onB
     if (notFound) onNext()
   }, [notFound, onNext])
 
+  // Tracks the tooltip's actual rendered height (copy length varies per
+  // step, and wraps differently at every viewport width) so the position
+  // math below is never guessing at its own size.
+  useLayoutEffect(() => {
+    const el = tooltipRef.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => setTooltipHeight(entry.contentRect.height))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [step])
+
   const pad = 8
   const highlightStyle = rect
     ? {
@@ -90,6 +108,39 @@ export default function ProductTourOverlay({ step, stepIndex, total, onNext, onB
         height: rect.height + pad * 2,
       }
     : null
+
+  // Root-cause fix (was: a Tailwind `bottom-6 sm:bottom-auto` class paired
+  // with a conditionally-applied inline `top`). That combination could set
+  // BOTH `top` and `bottom` on a `position: fixed` box at once — which forces
+  // the browser to stretch the box to fill the span between them instead of
+  // sizing to its content — or set NEITHER at `sm:` and up, which collapses
+  // to an undefined static position at the top of the screen. Either way the
+  // tooltip ended up detached from the target and could extend past the
+  // visible viewport on narrow/short screens. This computes one explicit,
+  // always-valid `top` instead: below the target if there's room, above it
+  // otherwise, clamped so it can never leave the viewport regardless of
+  // breakpoint, orientation, or whether the target has been located yet.
+  const viewportHeight = viewport.height || (typeof window !== 'undefined' ? window.innerHeight : 800)
+  const effectiveTooltipHeight = tooltipHeight || 220 // best-effort before first measurement
+  let top: number
+  if (rect) {
+    const spaceBelow = viewportHeight - (rect.top + rect.height + pad)
+    const spaceAbove = rect.top - pad
+    if (spaceBelow >= effectiveTooltipHeight + TARGET_GAP + VIEWPORT_MARGIN) {
+      top = rect.top + rect.height + pad + TARGET_GAP
+    } else if (spaceAbove >= effectiveTooltipHeight + TARGET_GAP + VIEWPORT_MARGIN) {
+      top = rect.top - pad - TARGET_GAP - effectiveTooltipHeight
+    } else {
+      // Not enough clearance on either side (e.g. a target taller than the
+      // viewport) — anchor to whichever side has more room, then clamp below.
+      top = spaceBelow > spaceAbove ? rect.top + rect.height + pad + TARGET_GAP : rect.top - pad - TARGET_GAP - effectiveTooltipHeight
+    }
+  } else {
+    // Target not yet found/measured — keep the tooltip reachable near the
+    // bottom rather than leaving it unpositioned.
+    top = viewportHeight - effectiveTooltipHeight - VIEWPORT_MARGIN
+  }
+  top = Math.min(Math.max(top, VIEWPORT_MARGIN), Math.max(VIEWPORT_MARGIN, viewportHeight - effectiveTooltipHeight - VIEWPORT_MARGIN))
 
   return (
     <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="Product walkthrough">
@@ -108,18 +159,18 @@ export default function ProductTourOverlay({ step, stepIndex, total, onNext, onB
         )}
       </div>
 
-      {/* Tooltip card — fixed near the bottom on small screens (never depends on exact target position to remain reachable), anchored below/above the target on larger ones. */}
+      {/* Tooltip card — explicit computed `top` only (see above), width
+          always constrained below the viewport width, and a max-height +
+          internal scroll as a last-resort safety net on very short screens. */}
       <motion.div
+        ref={tooltipRef}
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="fixed left-1/2 -translate-x-1/2 bottom-6 sm:bottom-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl p-5"
+        animate={{ opacity: 1, y: 0, top }}
+        transition={{ duration: reduceMotion ? 0 : 0.3 }}
+        className="fixed left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-5"
         style={{
           background: INDIVIDUAL_COLORS.card,
           border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`,
-          ...(highlightStyle && highlightStyle.top > 220
-            ? { top: Math.max(16, highlightStyle.top - 170) }
-            : {}),
         }}
       >
         <div className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.blue }}>

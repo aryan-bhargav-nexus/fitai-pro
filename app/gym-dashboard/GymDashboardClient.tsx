@@ -14,6 +14,7 @@ import MemberCheckinHistory from '@/components/gym/MemberCheckinHistory'
 import IntelligenceFeed from '@/components/gym/IntelligenceFeed'
 import type { Profile } from '@/types'
 import { getLabels } from '@/lib/audience-labels'
+import { MOTION_SHEET_SPRING, MOTION_STANDARD } from '@/lib/motion'
 
 interface MemberRow {
   id: string
@@ -460,10 +461,10 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
             <div className="p-4 md:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style={{ borderBottom: '1px solid #1a1a1a' }}>
               <h2 className="font-syne font-bold text-white text-lg">{L.members}</h2>
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <div className="flex items-center gap-2 flex-1 sm:flex-none px-3 py-2 rounded-xl" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" /><path d="M10 10L13 13" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" /></svg>
-                  <input type="text" placeholder={`Search ${L.members.toLowerCase()}...`} value={search} onChange={e => setSearch(e.target.value)} className="bg-transparent text-white text-sm outline-none placeholder:text-white/20 w-40" />
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full sm:w-auto min-w-0 px-3 py-2 rounded-xl" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0"><circle cx="6" cy="6" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" /><path d="M10 10L13 13" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                  <input type="text" placeholder={`Search ${L.members.toLowerCase()}...`} value={search} onChange={e => setSearch(e.target.value)} className="bg-transparent text-white text-sm outline-none placeholder:text-white/20 w-full sm:w-40 min-w-0" />
                 </div>
                 {isOwner && (
                   <button onClick={() => { setTrainerCreds(null); setShowTrainerModal(true) }} className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-sm whitespace-nowrap" style={{ background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.25)', color: '#22D3EE' }}>+ Trainer</button>
@@ -594,17 +595,17 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       <AnimatePresence>
         {showQRModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)' }} onClick={closeQRModal}>
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ duration: 0.2 }} className="w-full max-w-xs rounded-2xl p-6 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-xs rounded-2xl p-6 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-syne font-bold text-white">QR Check-in</h2>
                 <button onClick={closeQRModal} className="w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-white" style={{ background: '#1a1a1a' }}>✕</button>
               </div>
               {generatingQR || !qrDataUrl ? (
-                <div className="w-[280px] h-[280px] mx-auto flex items-center justify-center rounded-xl" style={{ background: '#0a0a0a' }}>
+                <div className="w-full max-w-[280px] aspect-square mx-auto flex items-center justify-center rounded-xl" style={{ background: '#0a0a0a' }}>
                   <LoadingSpinner size={40} />
                 </div>
               ) : (
-                <img src={qrDataUrl} alt="QR Check-in" className="w-[280px] h-[280px] mx-auto rounded-xl" />
+                <img src={qrDataUrl} alt="QR Check-in" className="w-full max-w-[280px] aspect-square mx-auto rounded-xl" />
               )}
               <div className="mt-4">
                 <div className="font-mono font-bold text-2xl mb-1" style={{ color: qrCountdown > 10 ? '#3B82F6' : '#f87171' }}>{qrCountdown}s</div>
@@ -627,7 +628,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       <AnimatePresence>
         {showModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }} onClick={() => setShowModal(false)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }} className="w-full max-w-md rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-md rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
               {createdCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Member created ✅</h2>
@@ -666,7 +667,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       <AnimatePresence>
         {showTrainerModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }} onClick={() => setShowTrainerModal(false)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }} className="w-full max-w-md rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-md rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
               {trainerCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Trainer created ✅</h2>
@@ -705,7 +706,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       <AnimatePresence>
         {selectedMember && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-start justify-end" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} onClick={closeDrawer}>
-            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="h-full w-full max-w-2xl overflow-y-auto" style={{ background: '#0a0a0a', borderLeft: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={MOTION_SHEET_SPRING} className="h-full w-full max-w-2xl overflow-y-auto" style={{ background: '#0a0a0a', borderLeft: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
               <div className="sticky top-0 px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(10,10,10,0.95)', backdropFilter: 'blur(12px)' }}>
                 <div><h2 className="font-syne font-bold text-white">{selectedMember.name}</h2><p className="text-white/30 text-xs">{selectedMember.email}</p></div>
                 <button onClick={closeDrawer} className="w-8 h-8 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors" style={{ background: '#111' }}>✕</button>

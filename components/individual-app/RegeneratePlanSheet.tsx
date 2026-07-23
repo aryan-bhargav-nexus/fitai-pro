@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import { CHANGE_REQUEST_MAX_LENGTH, type RegenerationType } from '@/lib/individual/regeneration'
+import { MOTION_SHEET_SPRING } from '@/lib/motion'
 
 // Phase 2 — manual plan regeneration. A subtle secondary action off Home's
 // plan area (never competing visually with Ask VYRA), opening one bottom
@@ -99,8 +100,8 @@ export default function RegeneratePlanSheet({ remaining, cap }: { remaining: num
             />
             <motion.div
               initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="relative w-full sm:w-[440px] sm:max-h-[85vh] max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl flex flex-col"
+              transition={MOTION_SHEET_SPRING}
+              className="relative w-full sm:w-[440px] sm:max-h-[85dvh] max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl flex flex-col"
               style={{ background: INDIVIDUAL_COLORS.bg, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
             >
               <div className="p-6">

@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import { VYRA_NAME, VYRA_POSITIONING, type VyraVisualState } from '@/lib/individual/vyra'
+import { MOTION_SHEET_SPRING } from '@/lib/motion'
 import VyraOrb from './VyraOrb'
 import VyraProposalCard from './VyraProposalCard'
 
@@ -183,8 +184,8 @@ export default function VyraOverlay({ initialPrefill, onClose }: { initialPrefil
     <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-end" role="dialog" aria-label="VYRA">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <motion.div
-        initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-        className="relative w-full sm:w-[420px] sm:h-full max-h-[85vh] sm:max-h-full rounded-t-3xl sm:rounded-none flex flex-col"
+        initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={MOTION_SHEET_SPRING}
+        className="relative w-full sm:w-[420px] sm:h-full max-h-[85dvh] sm:max-h-full rounded-t-3xl sm:rounded-none flex flex-col"
         style={{ background: INDIVIDUAL_COLORS.bg, borderLeft: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
       >
         <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>

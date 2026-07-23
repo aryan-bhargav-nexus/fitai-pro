@@ -14,7 +14,7 @@ export default function VyraFloatingButton() {
       type="button"
       onClick={() => openVyra()}
       aria-label="Ask VYRA"
-      className="fixed z-30 bottom-24 right-5 md:bottom-6 md:right-6 w-14 h-14 rounded-full flex items-center justify-center"
+      className="fixed z-30 bottom-[calc(6rem+env(safe-area-inset-bottom))] right-5 md:bottom-6 md:right-6 w-14 h-14 rounded-full flex items-center justify-center"
       style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.blue}66`, boxShadow: '0 4px 24px rgba(0,0,0,0.4)' }}
     >
       <VyraOrb state="idle" size={28} />

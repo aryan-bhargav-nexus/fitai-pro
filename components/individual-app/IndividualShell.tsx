@@ -129,12 +129,13 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
           </Link>
         </header>
 
-        <main className="flex-1 px-5 md:px-10 py-6 md:py-10 pb-24 md:pb-10">{children}</main>
+        <main className="flex-1 px-5 md:px-10 py-6 md:py-10 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">{children}</main>
 
-        {/* Mobile bottom nav */}
+        {/* Mobile bottom nav — extra bottom padding clears the home
+            indicator on notched phones instead of sitting flush behind it. */}
         <nav
           className="md:hidden fixed bottom-0 left-0 right-0 z-20 flex items-stretch"
-          style={{ background: 'rgba(7,16,24,0.95)', backdropFilter: 'blur(12px)', borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+          style={{ background: 'rgba(7,16,24,0.95)', backdropFilter: 'blur(12px)', borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, paddingBottom: 'env(safe-area-inset-bottom)' }}
           aria-label="Primary"
         >
           {PRIMARY_NAV.map(item => (

@@ -90,8 +90,9 @@ export default function AIChat({ memberId }: AIChatProps) {
     <>
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl"
+        className="fixed right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl"
         style={{
+          bottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
           background: open ? '#111' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
           border: open ? '1px solid rgba(59,130,246,0.3)' : 'none',
           boxShadow: '0 0 30px rgba(59,130,246,0.4)',
@@ -115,12 +116,12 @@ export default function AIChat({ memberId }: AIChatProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.25 }}
-            className="fixed bottom-24 right-6 z-50 w-[380px] max-w-[calc(100vw-24px)] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+            className="fixed right-6 z-50 w-[380px] max-w-[calc(100vw-24px)] h-[min(520px,calc(100dvh-8rem))] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
             style={{
+              bottom: 'calc(6rem + env(safe-area-inset-bottom))',
               background: '#0a0a0a',
               border: '1px solid #1a1a1a',
               boxShadow: '0 20px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(59,130,246,0.1)',
-              height: 520,
             }}
           >
             <div
