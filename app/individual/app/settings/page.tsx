@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import ChangePasswordButton from '@/components/individual-app/ChangePasswordButton'
 import ReplayWalkthroughButtons from '@/components/individual-app/ReplayWalkthroughButtons'
-import { getMyProfileContexts, labelContexts } from '@/lib/identity/multiProduct'
+import { getMyProfileContexts, labelContexts, type ProfileContext } from '@/lib/identity/multiProduct'
 
 // Settings — "How do I want this product to behave?" (Phase 0.3, Section 4).
 // Phase 2 Part 11: only genuinely functional pieces are wired up (Account →
@@ -10,6 +10,14 @@ import { getMyProfileContexts, labelContexts } from '@/lib/identity/multiProduct
 // backing preference store yet, so they're honestly marked, not faked.
 export default async function IndividualSettingsPage() {
   const supabase = createClient()
+
+  // Phase 1B: same proven pattern as the layout — getMyProfileContexts()
+  // depends only on the session already on `supabase` (auth.uid()
+  // server-side), not on auth.getUser()'s JS result, so it's started here
+  // rather than after the auth+profile chain. `.catch()` is defense in
+  // depth on top of the function's own internal error handling.
+  const contextsPromise: Promise<ProfileContext[]> = getMyProfileContexts(supabase).catch(() => [])
+
   const { data: { user } } = await supabase.auth.getUser()
   const { data: profile } = await supabase.from('profiles').select('email').eq('user_id', user!.id).eq('audience', 'individual').single()
 
@@ -17,7 +25,7 @@ export default async function IndividualSettingsPage() {
   // only; never exposes role/audience/gym_id literals (labelContexts
   // already produces human-readable labels). Empty for a single-context
   // person — the section below simply doesn't render for them.
-  const contexts = await getMyProfileContexts(supabase)
+  const contexts = await contextsPromise
   const accessOptions = contexts.length > 1 ? await labelContexts(supabase, contexts) : []
 
   return (

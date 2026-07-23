@@ -31,19 +31,39 @@ export default async function IndividualHomePage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
+  // Phase 1B: profile + current plan + latest BCA in ONE PostgREST round
+  // trip instead of profile, then a separate Promise.all(plan, BCA) — same
+  // data, same shape, fewer round trips. Semantics proven empirically
+  // against the real backend before this change (not assumed):
+  //   - `.eq('plans.is_current', true)` WITHOUT `!inner` returns exactly the
+  //     current plan when one exists, excludes every historical plan, and —
+  //     critically — still returns the parent profiles row with `plans: []`
+  //     (not a dropped row) when no current plan exists. `!inner` would
+  //     have made the whole query return null for that case, which would
+  //     have silently broken the "plan is being put together" empty state.
+  //   - `.order(...).limit(1, {referencedTable:'inbody_reports'})` returns
+  //     exactly the latest report per profile, proven per-parent (not a
+  //     global cap) in the Phase 1A gym-dashboard work and re-confirmed here
+  //     in combination with the plans filter on the same query.
+  //   - `.single()` (same strictness this query always used) is unaffected
+  //     by either embedded array being empty — only the top-level profiles
+  //     row count matters to it.
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, name, primary_goal, target_goal, role, plan_tier, subscription_status, trial_started_at, trial_ends_at, current_period_start, complimentary_expires_at')
+    .select(`
+      id, name, primary_goal, target_goal, role, plan_tier, subscription_status, trial_started_at, trial_ends_at, current_period_start, complimentary_expires_at,
+      plans(id, generated_at, workout_plan, nutrition_plan),
+      inbody_reports(created_at, body_fat_percentage, smm_kg, weight_kg)
+    `)
     .eq('user_id', user!.id)
     .eq('audience', 'individual')
+    .eq('plans.is_current', true)
+    .order('created_at', { referencedTable: 'inbody_reports', ascending: false })
+    .limit(1, { referencedTable: 'inbody_reports' })
     .single()
 
-  const [{ data: plan }, { data: latestBca }] = profile
-    ? await Promise.all([
-        supabase.from('plans').select('id, generated_at, workout_plan, nutrition_plan').eq('member_id', profile.id).eq('is_current', true).maybeSingle(),
-        supabase.from('inbody_reports').select('created_at, body_fat_percentage, smm_kg, weight_kg').eq('member_id', profile.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      ])
-    : [{ data: null }, { data: null }]
+  const plan = profile?.plans?.[0] ?? null
+  const latestBca = profile?.inbody_reports?.[0] ?? null
 
   let reminderKind: BcaReminderKind | null = null
   if (!latestBca) {

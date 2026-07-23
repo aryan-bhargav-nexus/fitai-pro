@@ -13,11 +13,17 @@ export default async function IndividualNutritionPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: profile } = await supabase.from('profiles').select('id, plan_tier').eq('user_id', user!.id).eq('audience', 'individual').single()
-  const { data: plan } = profile
-    ? await supabase.from('plans').select('id, nutrition_plan').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
-    : { data: null }
+  // Phase 1B: profile + current plan in ONE round trip — same proven
+  // mechanism as Home/Training. VYRA-edits stays sequential (needs plan.id).
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, plan_tier, plans(id, nutrition_plan)')
+    .eq('user_id', user!.id)
+    .eq('audience', 'individual')
+    .eq('plans.is_current', true)
+    .single()
 
+  const plan = profile?.plans?.[0] ?? null
   const individualPlan = plan?.nutrition_plan ? safeParseIndividualNutritionPlan(plan.nutrition_plan) : null
 
   let vyraEditedFoods: Set<string> | undefined

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { resolveHomeForContexts } from '@/lib/product-context'
-import { getIndividualProfile, getMyProfileContexts, labelContexts } from '@/lib/identity/multiProduct'
+import { getIndividualProfile, getMyProfileContexts, labelContexts, type ProfileContext } from '@/lib/identity/multiProduct'
 import { hasFullIndividualEntitlement } from '@/lib/individual/trialState'
 import IndividualShell from '@/components/individual-app/IndividualShell'
 
@@ -20,6 +20,20 @@ import IndividualShell from '@/components/individual-app/IndividualShell'
 // old single-profile resolveHomeForProfile() lookup would have done.
 export default async function IndividualAppLayout({ children }: { children: React.ReactNode }) {
   const supabase = createClient()
+
+  // Phase 1B: getMyProfileContexts() calls supabase.rpc('get_my_profile_contexts')
+  // with no arguments — the underlying SQL function resolves identity via
+  // auth.uid() from the session JWT already present on `supabase`, so it has
+  // no JS-level dependency on auth.getUser()'s result. Started here,
+  // concurrently with auth verification, instead of sequenced after it.
+  // `.catch()` is attached immediately: if this identity turns out to be
+  // unauthenticated (or onboarding-incomplete) below, we redirect WITHOUT
+  // ever awaiting this promise, and it must never surface as an unhandled
+  // rejection — getMyProfileContexts() already treats its own errors as "no
+  // contexts" ([]) internally, this is an extra layer of safety on top of
+  // an already-safe function, not a substitute for it.
+  const contextsPromise: Promise<ProfileContext[]> = getMyProfileContexts(supabase).catch(() => [])
+
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/individual/login')
 
@@ -30,8 +44,9 @@ export default async function IndividualAppLayout({ children }: { children: Reac
     // create one here (that's an explicit action — /individual "Get
     // Started" or /api/individual/add-context, Phase 6.6 Part 4) — send
     // them to whatever real context they DO have, or to login if they
-    // somehow have none.
-    const contexts = await getMyProfileContexts(supabase)
+    // somehow have none. Reuses the same in-flight request started above
+    // instead of firing a second one.
+    const contexts = await contextsPromise
     const routing = resolveHomeForContexts(contexts)
     redirect(routing.type === 'none' ? '/individual/login' : routing.type === 'single' ? routing.route : '/choose-context')
   }
@@ -50,10 +65,11 @@ export default async function IndividualAppLayout({ children }: { children: Reac
   // here either.
   const entitlementActive = hasFullIndividualEntitlement(profile)
 
-  // Phase 6.6 Part 8 — only fetched/labeled when there's more than one
-  // context to switch between; a single-context person's page load does
-  // one extra cheap RPC call and renders nothing extra.
-  const allContexts = await getMyProfileContexts(supabase)
+  // Phase 6.6 Part 8 — only labeled when there's more than one context to
+  // switch between. The request itself has been in flight since the top of
+  // this function (overlapping with auth+profile resolution above), so this
+  // just awaits what's very likely already resolved.
+  const allContexts = await contextsPromise
   const switcherOptions = allContexts.length > 1 ? await labelContexts(supabase, allContexts) : []
 
   return (

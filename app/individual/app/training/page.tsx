@@ -16,11 +16,20 @@ export default async function IndividualTrainingPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: profile } = await supabase.from('profiles').select('id, plan_tier').eq('user_id', user!.id).eq('audience', 'individual').single()
-  const { data: plan } = profile
-    ? await supabase.from('plans').select('id, workout_plan, generated_at').eq('member_id', profile.id).eq('is_current', true).maybeSingle()
-    : { data: null }
+  // Phase 1B: profile + current plan in ONE round trip (same proven
+  // `.eq('plans.is_current', true)` mechanism as Home — see that file's
+  // comment for the full proof). The VYRA-edits query below stays
+  // sequential: it genuinely needs `plan.id` as a WHERE-clause value, which
+  // only exists once this query resolves.
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, plan_tier, plans(id, workout_plan, generated_at)')
+    .eq('user_id', user!.id)
+    .eq('audience', 'individual')
+    .eq('plans.is_current', true)
+    .single()
 
+  const plan = profile?.plans?.[0] ?? null
   const individualPlan = plan?.workout_plan ? safeParseIndividualWorkoutPlan(plan.workout_plan) : null
 
   // Phase 4 Part 21: a subtle "Updated with VYRA" indicator on any exercise
