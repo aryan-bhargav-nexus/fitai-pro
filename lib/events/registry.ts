@@ -8,7 +8,7 @@ import { MemberEventType, PAYLOAD_SCHEMAS, PayloadFor } from './types'
 // Feed asking "what changed for this member") — informational only in Phase 1.
 
 export interface EventTypeDefinition<T extends MemberEventType> {
-  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin' | 'signal' | 'intelligence' | 'memory'
+  domain: 'lifecycle' | 'body_composition' | 'plan' | 'attendance' | 'checkin' | 'signal' | 'intelligence' | 'memory' | 'workout'
   description: string
   /** Deterministic idempotency key for this event, or null if one call site
    *  can't reasonably produce a stable key for it. */
@@ -137,6 +137,29 @@ export const EVENT_REGISTRY: { [K in MemberEventType]: EventTypeDefinition<K> } 
     description: 'A weakened memory reached zero confidence and is no longer considered current. Terminal.',
     idempotencyKey: (_memberId, payload) => `memory.retired:${payload.memory_id}`,
   },
+  // Phase 2C — high-level workout lifecycle only (Part 17): no event per set
+  // logged/edited/deleted — that detail already lives in workout_sets and a
+  // per-set event would recreate exactly the noisy vocabulary Phase 1 was
+  // designed to avoid. A session can only ever be started once (the DB's
+  // one-in-progress-per-member index), completed once, or abandoned once, so
+  // session_id alone is a safe, permanent idempotency key for all three —
+  // unlike signal.updated/intelligence.*/memory.reinforced, there is no
+  // "same session, later distinct transition" case to worry about.
+  'workout.started': {
+    domain: 'workout',
+    description: 'A member started a new workout session (Individual, snapshotted from their current plan).',
+    idempotencyKey: (_memberId, payload) => `workout.started:${payload.session_id}`,
+  },
+  'workout.completed': {
+    domain: 'workout',
+    description: 'A member marked a workout session completed.',
+    idempotencyKey: (_memberId, payload) => `workout.completed:${payload.session_id}`,
+  },
+  'workout.abandoned': {
+    domain: 'workout',
+    description: 'A member abandoned an in-progress workout session without completing it.',
+    idempotencyKey: (_memberId, payload) => `workout.abandoned:${payload.session_id}`,
+  },
 }
 
 export function isKnownEventType(eventType: string): eventType is MemberEventType {
@@ -159,6 +182,7 @@ export const EVENT_SOURCES = [
   'signal-detection',
   'trainer-intelligence',
   'memory-evaluation',
+  'workout-service',
 ] as const
 export type EventSource = (typeof EVENT_SOURCES)[number]
 

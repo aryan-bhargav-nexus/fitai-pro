@@ -3,7 +3,7 @@ import { PAYLOAD_SCHEMAS } from '@/lib/events/types'
 import { EVENT_REGISTRY, isKnownEventType, isKnownSource } from '@/lib/events/registry'
 
 describe('event type registry', () => {
-  it('recognises exactly the 7 approved Phase 1 event types, the 2 approved Phase 2 check-in events, the 3 approved Phase 3 signal events, the 3 approved Phase 4 intelligence events, and the 5 approved Phase 5A memory events', () => {
+  it('recognises exactly the 7 approved Phase 1 event types, the 2 approved Phase 2 check-in events, the 3 approved Phase 3 signal events, the 3 approved Phase 4 intelligence events, the 5 approved Phase 5A memory events, and the 3 approved Phase 2C workout events', () => {
     const types = Object.keys(PAYLOAD_SCHEMAS).sort()
     expect(types).toEqual(
       [
@@ -27,12 +27,15 @@ describe('event type registry', () => {
         'memory.weakened',
         'memory.superseded',
         'memory.retired',
+        'workout.started',
+        'workout.completed',
+        'workout.abandoned',
       ].sort(),
     )
   })
 
   it('rejects an unknown event type', () => {
-    expect(isKnownEventType('workout.completed')).toBe(false)
+    expect(isKnownEventType('workout.set_logged')).toBe(false) // deliberately never added — Part 17, no per-set event
     expect(isKnownEventType('plan.generated')).toBe(true)
   })
 

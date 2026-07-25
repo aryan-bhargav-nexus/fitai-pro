@@ -158,6 +158,27 @@ export const MemoryRetiredPayload = z.object({
 })
 export type MemoryRetiredPayload = z.infer<typeof MemoryRetiredPayload>
 
+// Phase 2C — Workout Logging. Reference-only, same principle as every event
+// above: the full session/exercise/set data already lives in workout_sessions
+// et al. (see supabase/workout-logging.sql) — the event just points at it.
+// Deliberately no per-set event (Part 17): raw set data already exists in
+// workout_sets, and a set-level event for every log/edit would be exactly
+// the high-frequency noise the Phase 1 event vocabulary was designed to avoid.
+export const WorkoutStartedPayload = z.object({
+  session_id: z.string().uuid(),
+})
+export type WorkoutStartedPayload = z.infer<typeof WorkoutStartedPayload>
+
+export const WorkoutCompletedPayload = z.object({
+  session_id: z.string().uuid(),
+})
+export type WorkoutCompletedPayload = z.infer<typeof WorkoutCompletedPayload>
+
+export const WorkoutAbandonedPayload = z.object({
+  session_id: z.string().uuid(),
+})
+export type WorkoutAbandonedPayload = z.infer<typeof WorkoutAbandonedPayload>
+
 export const PAYLOAD_SCHEMAS = {
   'member.created': MemberCreatedPayload,
   'profile.completed': ProfileCompletedPayload,
@@ -179,6 +200,9 @@ export const PAYLOAD_SCHEMAS = {
   'memory.weakened': MemoryWeakenedPayload,
   'memory.superseded': MemorySupersededPayload,
   'memory.retired': MemoryRetiredPayload,
+  'workout.started': WorkoutStartedPayload,
+  'workout.completed': WorkoutCompletedPayload,
+  'workout.abandoned': WorkoutAbandonedPayload,
 } as const
 
 export type MemberEventType = keyof typeof PAYLOAD_SCHEMAS

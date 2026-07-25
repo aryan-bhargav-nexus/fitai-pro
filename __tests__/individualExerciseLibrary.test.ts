@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
   resolveEquipmentTags, filterExercisesByEquipment, findSubstitute, getExerciseById, EXERCISE_LIBRARY,
+  type TrackingModality,
 } from '@/lib/individual/exerciseLibrary'
+
+const VALID_MODALITIES: TrackingModality[] = ['load_reps', 'reps_only', 'duration', 'load_duration']
 
 describe('resolveEquipmentTags', () => {
   it('always includes bodyweight regardless of selection', () => {
@@ -91,5 +94,67 @@ describe('getExerciseById', () => {
   it('resolves every substitution target used in tests', () => {
     expect(getExerciseById('hack_squat')?.name).toBe('Hack Squat')
     expect(getExerciseById('goblet_squat')).toBeDefined()
+  })
+})
+
+// Phase 2B/2B.1 — Workout Logging's authoritative tracking-modality catalog.
+// These guard the two properties the whole downstream schema depends on:
+// every Individual exercise has a valid modality (workout_session_exercises.
+// tracking_modality is NOT NULL with a 4-value CHECK constraint — an
+// invalid/missing value here would fail that constraint at snapshot time),
+// and exercise_id stays unique and stable (it's the historical identity
+// key — see lib/individual/planSchema.ts and Phase 2A's exercise-identity
+// architecture).
+describe('EXERCISE_LIBRARY — tracking modality catalog completeness', () => {
+  it('every exercise has a tracking_modality', () => {
+    for (const ex of EXERCISE_LIBRARY) {
+      expect(ex.tracking_modality, `${ex.exercise_id} is missing tracking_modality`).toBeDefined()
+    }
+  })
+
+  it('every tracking_modality is one of the four V1-valid values', () => {
+    for (const ex of EXERCISE_LIBRARY) {
+      expect(VALID_MODALITIES, `${ex.exercise_id} has an invalid tracking_modality: ${ex.tracking_modality}`).toContain(ex.tracking_modality)
+    }
+  })
+
+  it('every exercise_id is present and non-empty', () => {
+    for (const ex of EXERCISE_LIBRARY) {
+      expect(ex.exercise_id).toBeTruthy()
+    }
+  })
+
+  it('exercise_id is unique across the whole catalog (the historical identity key must never collide)', () => {
+    const ids = EXERCISE_LIBRARY.map(ex => ex.exercise_id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('farmer_carry and suitcase_carry are load_duration (loaded, but tracked for time, not reps)', () => {
+    expect(getExerciseById('farmer_carry')?.tracking_modality).toBe('load_duration')
+    expect(getExerciseById('suitcase_carry')?.tracking_modality).toBe('load_duration')
+  })
+
+  it('representative exercises map to the expected modality', () => {
+    expect(getExerciseById('barbell_bench_press')?.tracking_modality).toBe('load_reps')
+    expect(getExerciseById('pushup')?.tracking_modality).toBe('reps_only')
+    expect(getExerciseById('plank')?.tracking_modality).toBe('duration')
+  })
+
+  it('bodyweight-only movement patterns never carry load_reps (nobody should be asked to enter a fake "0 kg")', () => {
+    // A conservative, narrow check — only exercises whose SOLE equipment
+    // option is bodyweight (no dual-equipment ambiguity) must be reps_only
+    // or duration, never load_reps.
+    const pureBodyweight = EXERCISE_LIBRARY.filter(ex => ex.equipment.length === 1 && ex.equipment[0] === 'bodyweight')
+    for (const ex of pureBodyweight) {
+      expect(ex.tracking_modality, `${ex.exercise_id} is bodyweight-only but tracking_modality is load_reps`).not.toBe('load_reps')
+    }
+  })
+
+  it('every steady-state/interval cardio exercise is tracked by duration, not reps', () => {
+    const cardio = EXERCISE_LIBRARY.filter(ex => ex.movement_pattern === 'cardio')
+    expect(cardio.length).toBeGreaterThan(0)
+    for (const ex of cardio) {
+      expect(ex.tracking_modality).toBe('duration')
+    }
   })
 })
