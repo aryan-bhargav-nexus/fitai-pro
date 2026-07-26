@@ -2,22 +2,35 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getExerciseById, type TrackingModality } from '@/lib/individual/exerciseLibrary'
 import { safeParseIndividualWorkoutPlan } from '@/lib/individual/planSchema'
 import { getActiveBlock } from '@/lib/individual/splitLogic'
+import { safeParseGymWorkoutPlan } from '@/lib/gym/planSchema'
 
 export type { TrackingModality }
 
-// Vytal — Workout Logging service layer (Phase 2C). Every operation here
-// takes the CALLER's own authenticated Supabase client (cookie-bound, RLS
-// enforced) — never a service-role client (Part 18). RLS is the final
-// security boundary; the member_id/ownership checks below are defense in
-// depth on top of it, not a substitute for it. The one deliberate exception
-// to "authenticated client only" is event emission (workout.started/
-// completed/abandoned): member_events has no member-level INSERT policy in
-// this codebase (only service_role/super_admin can insert — see
-// plan-versioning.sql's member_events policies), so every existing event
-// emission call site (checkins, plans, signals, memory) already uses a
-// service-role client for that one write. This file stays free of that
-// dependency entirely — event emission is the ROUTE layer's job, right after
-// a service call succeeds, exactly mirroring app/api/checkins/start/route.ts.
+// Vytal — Workout Logging service layer (Phase 2C, generalized to Gym in
+// Phase 2E). Every operation here takes the CALLER's own authenticated
+// Supabase client (cookie-bound, RLS enforced) — never a service-role client
+// (Part 18/16). RLS is the final security boundary; the member_id/ownership
+// checks below are defense in depth on top of it, not a substitute for it.
+// The one deliberate exception to "authenticated client only" is event
+// emission (workout.started/completed/abandoned): member_events has no
+// member-level INSERT policy in this codebase (only service_role/
+// super_admin can insert — see plan-versioning.sql's member_events
+// policies), so every existing event emission call site (checkins, plans,
+// signals, memory) already uses a service-role client for that one write.
+// This file stays free of that dependency entirely — event emission is the
+// ROUTE layer's job, right after a service call succeeds, exactly mirroring
+// app/api/checkins/start/route.ts. Reused unchanged for Gym (Part 17) — the
+// resolved profile's audience already tells the event where it came from,
+// so there is no gym_workout.started/etc.
+//
+// Phase 2E — every exported function now takes an explicit `context:
+// WorkoutContext` parameter instead of assuming Individual. This is
+// deliberately ONE set of shared operations, not startIndividualWorkout()/
+// startGymWorkout() duplicates (Part 4) — `context` only ever selects WHICH
+// of the caller's own profiles resolveWorkoutMemberContext resolves; it is
+// a routing hint, never trusted as authorization (see that function's own
+// comment). Every existing Individual call site is updated to pass
+// context: 'individual' explicitly — behavior for Individual is unchanged.
 
 // ============================================================
 // Types
@@ -27,6 +40,16 @@ export type WorkoutStatus = 'in_progress' | 'completed' | 'abandoned'
 export type ExerciseStatus = 'pending' | 'completed' | 'skipped'
 export type SourceSplit = 'split_a' | 'split_b'
 export type SetType = 'working' | 'warmup' | 'drop'
+
+// Phase 2E — the ONE thing every operation in this file must know before it
+// can resolve "which of the caller's own profiles am I acting as." Not an
+// authorization value by itself (auth.uid() + RLS still gate everything) —
+// purely a routing hint the caller supplies, exactly like the pattern
+// lib/identity/multiProduct.ts already established (Part 3): the browser
+// says WHICH context it's operating in, the server independently re-derives
+// the actual profiles row from auth.uid(), and a client can never make this
+// resolve to someone else's row no matter what it sends.
+export type WorkoutContext = 'individual' | 'gym'
 
 export interface WorkoutSessionRow {
   id: string
@@ -50,7 +73,7 @@ export interface WorkoutSessionRow {
 /** Only the prescribed data actually useful for understanding a historical
  *  workout later — never the whole plan (Part 4). equipment/movement_pattern
  *  are catalog facts already derivable from exercise_id, so they're left out. */
-export interface ExercisePrescriptionSnapshot {
+export interface IndividualExercisePrescriptionSnapshot {
   sets: number
   reps: string
   rest_seconds: number
@@ -58,6 +81,24 @@ export interface ExercisePrescriptionSnapshot {
   progression: string
   intent: string
 }
+
+/** Phase 2E — the Gym/gym_v1 equivalent. Deliberately a DIFFERENT shape, not
+ *  a superset with Individual-only fields left empty: gym_v1 plans (Phase
+ *  2E.1) genuinely have no effort/progression/intent, and carry cue/
+ *  muscle_group instead — matching lib/gym/planSchema.ts's
+ *  GYM_EXERCISE_PRESCRIPTION_SCHEMA exactly, minus exercise_id/name (already
+ *  stored on the parent row). Stored as opaque jsonb either way — see
+ *  supabase/workout-logging.sql's column comment on `prescription`, which
+ *  already documented this exact two-shape split back in Phase 2B. */
+export interface GymExercisePrescriptionSnapshot {
+  sets: number
+  reps: string
+  rest_seconds: number
+  cue: string
+  muscle_group: string
+}
+
+export type ExercisePrescriptionSnapshot = IndividualExercisePrescriptionSnapshot | GymExercisePrescriptionSnapshot
 
 export interface WorkoutSessionExerciseRow {
   id: string
@@ -113,6 +154,7 @@ export type WorkoutErrorCode =
   | 'EXERCISE_NOT_FOUND'
   | 'SET_NOT_FOUND'
   | 'INVALID_MODALITY_DATA'
+  | 'LEGACY_GYM_PLAN'
   | 'DB_ERROR'
 
 export interface WorkoutError {
@@ -128,22 +170,44 @@ function err(code: WorkoutErrorCode, message: string): WorkoutError {
 }
 
 // ============================================================
-// Profile resolution — Part 3: never a generic "primary profile" shortcut.
+// Profile resolution — Part 3: never a generic "primary profile" shortcut,
+// and never `is_primary`-based (Phase 2E Part 3/15): a dual-context identity
+// legitimately owns both an Individual row and a Gym row, and which one is
+// "primary" for login-routing purposes has nothing to do with which one a
+// given workout request is actually operating as. `context` is supplied by
+// the caller (ultimately the API route, from a client-sent hint) but is
+// NEVER trusted as authorization by itself — it only selects WHICH of this
+// authenticated user's own rows to resolve; the `.eq('user_id', userId)`
+// clause (userId always comes from the server's own auth.getUser() call,
+// never from the request body) is what actually scopes this to the caller.
 // ============================================================
 
-interface IndividualProfile {
+interface WorkoutMemberProfile {
   id: string
   gym_id: string | null
+  context: WorkoutContext
 }
 
-async function resolveIndividualProfile(supabase: SupabaseClient, userId: string): Promise<IndividualProfile | null> {
-  const { data } = await supabase
-    .from('profiles')
-    .select('id, gym_id')
-    .eq('user_id', userId)
-    .eq('audience', 'individual')
-    .maybeSingle()
-  return (data as IndividualProfile | null) ?? null
+async function resolveWorkoutMemberContext(
+  supabase: SupabaseClient,
+  userId: string,
+  context: WorkoutContext,
+): Promise<WorkoutMemberProfile | null> {
+  const query = supabase.from('profiles').select('id, gym_id').eq('user_id', userId)
+
+  if (context === 'individual') {
+    const { data } = await query.eq('audience', 'individual').maybeSingle()
+    return data ? { id: data.id, gym_id: data.gym_id, context } : null
+  }
+
+  // Gym context — Part 3/21 items 3/4: explicitly role='member'. A
+  // gym_owner or trainer row has audience='gym' too, but must NEVER resolve
+  // as a workout-logging identity through this path — owner/trainer access
+  // to member workout logs is an explicitly separate, later, not-yet-built
+  // feature (Part 16), not something that falls out of this resolver by
+  // accident.
+  const { data } = await query.eq('audience', 'gym').eq('role', 'member').maybeSingle()
+  return data ? { id: data.id, gym_id: data.gym_id, context } : null
 }
 
 // ============================================================
@@ -272,13 +336,40 @@ export interface StartWorkoutResult {
   resumed: boolean
 }
 
+type ExerciseSnapshot = { position: number; exercise_id: string; exercise_name: string; tracking_modality: TrackingModality; prescription: ExercisePrescriptionSnapshot }
+
+/** Shared by both contexts (Part 4 — no startIndividualWorkout/
+ *  startGymWorkout duplication): resolves exercise_id → catalog →
+ *  tracking_modality for a list of prescriptions, never guessing. Returns
+ *  the first unresolvable exercise_id as an error, exactly like Individual
+ *  already did before Gym existed. */
+function buildExerciseSnapshots(
+  prescriptions: { exercise_id: string; name: string; sets: number; reps: string; rest_seconds: number; prescription: Omit<ExercisePrescriptionSnapshot, 'sets' | 'reps' | 'rest_seconds'> }[],
+): { ok: true; snapshots: ExerciseSnapshot[] } | { ok: false; exerciseId: string } {
+  const snapshots: ExerciseSnapshot[] = []
+  for (let i = 0; i < prescriptions.length; i++) {
+    const ex = prescriptions[i]
+    const catalogEntry = getExerciseById(ex.exercise_id)
+    if (!catalogEntry) return { ok: false, exerciseId: ex.exercise_id }
+    snapshots.push({
+      position: i + 1,
+      exercise_id: ex.exercise_id,
+      exercise_name: ex.name,
+      tracking_modality: catalogEntry.tracking_modality,
+      prescription: { sets: ex.sets, reps: ex.reps, rest_seconds: ex.rest_seconds, ...ex.prescription } as ExercisePrescriptionSnapshot,
+    })
+  }
+  return { ok: true, snapshots }
+}
+
 export async function startWorkout(
   supabase: SupabaseClient,
   userId: string,
+  context: WorkoutContext,
   dayLabel: string,
 ): Promise<WorkoutResult<StartWorkoutResult>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   // Part 5 — double-tap / resume: check BEFORE attempting to create, so the
   // common case never even reaches an insert.
@@ -296,35 +387,55 @@ export async function startWorkout(
     .maybeSingle()
   if (!planRow || !planRow.workout_plan) return err('NO_WORKOUT_PLAN', 'No current workout plan found')
 
-  const parsedPlan = safeParseIndividualWorkoutPlan(planRow.workout_plan as string)
-  if (!parsedPlan) return err('NO_WORKOUT_PLAN', 'Current plan is not in a startable format')
+  let sourceSplit: SourceSplit | null = null
+  let snapshots: ExerciseSnapshot[]
 
-  const day = parsedPlan.days.find(d => d.day === dayLabel)
-  if (!day) return err('INVALID_DAY', `"${dayLabel}" is not a day in your current plan`)
+  if (context === 'individual') {
+    const parsedPlan = safeParseIndividualWorkoutPlan(planRow.workout_plan as string)
+    if (!parsedPlan) return err('NO_WORKOUT_PLAN', 'Current plan is not in a startable format')
 
-  // Split A/B is a deterministic function of time-since-activation (same
-  // logic WorkoutBlockView already renders from) — never client-supplied.
-  const block = getActiveBlock(planRow.generated_at as string)
-  const sourceSplit: SourceSplit = block.block === 'A' ? 'split_a' : 'split_b'
-  const prescriptions = day[sourceSplit]
-  if (!prescriptions || prescriptions.length === 0) return err('INVALID_DAY', `No exercises prescribed for "${dayLabel}"`)
+    const day = parsedPlan.days.find(d => d.day === dayLabel)
+    if (!day) return err('INVALID_DAY', `"${dayLabel}" is not a day in your current plan`)
 
-  const snapshots: { position: number; exercise_id: string; exercise_name: string; tracking_modality: TrackingModality; prescription: ExercisePrescriptionSnapshot }[] = []
-  for (let i = 0; i < prescriptions.length; i++) {
-    const ex = prescriptions[i]
-    // Authoritative modality comes ONLY from the catalog — never guessed
-    // from the exercise name (Part 4). A plan referencing an exercise_id
-    // that has since fallen out of the catalog fails the whole start rather
-    // than fabricating a modality for it.
-    const catalogEntry = getExerciseById(ex.exercise_id)
-    if (!catalogEntry) return err('INVALID_EXERCISE', `Exercise "${ex.exercise_id}" is not in the exercise catalog`)
-    snapshots.push({
-      position: i + 1,
-      exercise_id: ex.exercise_id,
-      exercise_name: ex.name,
-      tracking_modality: catalogEntry.tracking_modality,
-      prescription: { sets: ex.sets, reps: ex.reps, rest_seconds: ex.rest_seconds, effort: ex.effort, progression: ex.progression, intent: ex.intent },
-    })
+    // Split A/B is a deterministic function of time-since-activation (same
+    // logic WorkoutBlockView already renders from) — never client-supplied.
+    const block = getActiveBlock(planRow.generated_at as string)
+    sourceSplit = block.block === 'A' ? 'split_a' : 'split_b'
+    const prescriptions = day[sourceSplit]
+    if (!prescriptions || prescriptions.length === 0) return err('INVALID_DAY', `No exercises prescribed for "${dayLabel}"`)
+
+    const built = buildExerciseSnapshots(prescriptions.map(ex => ({
+      exercise_id: ex.exercise_id, name: ex.name, sets: ex.sets, reps: ex.reps, rest_seconds: ex.rest_seconds,
+      prescription: { effort: ex.effort, progression: ex.progression, intent: ex.intent },
+    })))
+    if (!built.ok) return err('INVALID_EXERCISE', `Exercise "${built.exerciseId}" is not in the exercise catalog`)
+    snapshots = built.snapshots
+  } else {
+    // Gym — Phase 2E.1 requires format: 'gym_v1' for any NEW workout to
+    // start. A legacy free-text plan (no format field, or a malformed one)
+    // is a distinct, expected, non-error state — not a startable one, and
+    // deliberately never fuzzy-matched or silently classified (Phase 2E
+    // Part 6). The caller (UI) is expected to already know not to offer
+    // Start Workout for a legacy plan (Part 6's "do not automatically
+    // regenerate"), but this is the actual, authoritative guard.
+    const parsedPlan = safeParseGymWorkoutPlan(planRow.workout_plan as string)
+    if (!parsedPlan) return err('LEGACY_GYM_PLAN', 'Your workout plan needs to be updated before you can start tracking it.')
+
+    const day = parsedPlan.days.find(d => d.day === dayLabel)
+    if (!day) return err('INVALID_DAY', `"${dayLabel}" is not a day in your current plan`)
+    if (!day.exercises || day.exercises.length === 0) return err('INVALID_DAY', `No exercises prescribed for "${dayLabel}"`)
+
+    const built = buildExerciseSnapshots(day.exercises.map(ex => ({
+      exercise_id: ex.exercise_id, name: ex.name, sets: ex.sets, reps: ex.reps, rest_seconds: ex.rest_seconds,
+      prescription: { cue: ex.cue, muscle_group: ex.muscle_group },
+    })))
+    // Should be unreachable in practice — Phase 2E.1's generation-time
+    // validation already guarantees every exercise_id in a gym_v1 plan
+    // resolves against the catalog — but the same defense-in-depth applies
+    // here as everywhere else in this file: never trust stored data merely
+    // because it parsed.
+    if (!built.ok) return err('INVALID_EXERCISE', `Exercise "${built.exerciseId}" is not in the exercise catalog`)
+    snapshots = built.snapshots
   }
 
   const { data: created, error: createErr } = await supabase
@@ -333,11 +444,12 @@ export async function startWorkout(
       member_id: profile.id,
       gym_id: profile.gym_id,
       plan_id: planRow.id,
-      // No plan_versions concept exists for Individual plan reads today
-      // (only Gym staff edits create plan_versions rows) — nothing
-      // meaningful to snapshot here yet.
+      // No plan_versions concept exists for either product's plan reads
+      // today (only Gym staff edits create plan_versions rows, and that's a
+      // different write path entirely) — nothing meaningful to snapshot
+      // here yet.
       plan_version_id: null,
-      audience: 'individual',
+      audience: context,
       source_day_label: dayLabel,
       source_split: sourceSplit,
       status: 'in_progress',
@@ -373,9 +485,9 @@ export async function startWorkout(
 // 6 — getActiveWorkout
 // ============================================================
 
-export async function getActiveWorkout(supabase: SupabaseClient, userId: string): Promise<WorkoutResult<WorkoutBundle | null>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function getActiveWorkout(supabase: SupabaseClient, userId: string, context: WorkoutContext): Promise<WorkoutResult<WorkoutBundle | null>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const session = await fetchInProgressSession(supabase, profile.id)
   if (!session) return { ok: true, data: null }
@@ -396,9 +508,9 @@ export interface LogSetInput extends SetDataInput {
   notes?: string | null
 }
 
-export async function logSet(supabase: SupabaseClient, userId: string, input: LogSetInput): Promise<WorkoutResult<WorkoutSetRow>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function logSet(supabase: SupabaseClient, userId: string, context: WorkoutContext, input: LogSetInput): Promise<WorkoutResult<WorkoutSetRow>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const found = await fetchExerciseAndSession(supabase, input.sessionExerciseId)
   if (!found || found.session.member_id !== profile.id) return err('EXERCISE_NOT_FOUND', 'Exercise not found')
@@ -446,9 +558,9 @@ export interface SetPatchInput {
   notes?: string | null
 }
 
-export async function editSet(supabase: SupabaseClient, userId: string, setId: string, patch: SetPatchInput): Promise<WorkoutResult<WorkoutSetRow>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function editSet(supabase: SupabaseClient, userId: string, context: WorkoutContext, setId: string, patch: SetPatchInput): Promise<WorkoutResult<WorkoutSetRow>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const { data: setRow } = await supabase.from('workout_sets').select('*').eq('id', setId).maybeSingle()
   if (!setRow) return err('SET_NOT_FOUND', 'Set not found')
@@ -482,9 +594,9 @@ export async function editSet(supabase: SupabaseClient, userId: string, setId: s
   return { ok: true, data: data as WorkoutSetRow }
 }
 
-export async function deleteSet(supabase: SupabaseClient, userId: string, setId: string): Promise<WorkoutResult<{ id: string }>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function deleteSet(supabase: SupabaseClient, userId: string, context: WorkoutContext, setId: string): Promise<WorkoutResult<{ id: string }>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const { data: setRow } = await supabase.from('workout_sets').select('*').eq('id', setId).maybeSingle()
   if (!setRow) return err('SET_NOT_FOUND', 'Set not found')
@@ -505,11 +617,12 @@ export async function deleteSet(supabase: SupabaseClient, userId: string, setId:
 export async function skipExercise(
   supabase: SupabaseClient,
   userId: string,
+  context: WorkoutContext,
   sessionExerciseId: string,
   reason?: string | null,
 ): Promise<WorkoutResult<WorkoutSessionExerciseRow>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const found = await fetchExerciseAndSession(supabase, sessionExerciseId)
   if (!found || found.session.member_id !== profile.id) return err('EXERCISE_NOT_FOUND', 'Exercise not found')
@@ -527,9 +640,9 @@ export async function skipExercise(
   return { ok: true, data: data as WorkoutSessionExerciseRow }
 }
 
-export async function completeExercise(supabase: SupabaseClient, userId: string, sessionExerciseId: string): Promise<WorkoutResult<WorkoutSessionExerciseRow>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function completeExercise(supabase: SupabaseClient, userId: string, context: WorkoutContext, sessionExerciseId: string): Promise<WorkoutResult<WorkoutSessionExerciseRow>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const found = await fetchExerciseAndSession(supabase, sessionExerciseId)
   if (!found || found.session.member_id !== profile.id) return err('EXERCISE_NOT_FOUND', 'Exercise not found')
@@ -556,9 +669,9 @@ export interface FinishWorkoutResult {
   alreadyDone: boolean
 }
 
-export async function completeWorkout(supabase: SupabaseClient, userId: string, sessionId: string): Promise<WorkoutResult<FinishWorkoutResult>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function completeWorkout(supabase: SupabaseClient, userId: string, context: WorkoutContext, sessionId: string): Promise<WorkoutResult<FinishWorkoutResult>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const { data: sessionRow } = await supabase.from('workout_sessions').select('*').eq('id', sessionId).maybeSingle()
   if (!sessionRow || (sessionRow as WorkoutSessionRow).member_id !== profile.id) return err('SESSION_NOT_FOUND', 'Workout not found')
@@ -581,9 +694,9 @@ export async function completeWorkout(supabase: SupabaseClient, userId: string, 
   return { ok: true, data: { session: data as WorkoutSessionRow, alreadyDone: false } }
 }
 
-export async function abandonWorkout(supabase: SupabaseClient, userId: string, sessionId: string): Promise<WorkoutResult<FinishWorkoutResult>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function abandonWorkout(supabase: SupabaseClient, userId: string, context: WorkoutContext, sessionId: string): Promise<WorkoutResult<FinishWorkoutResult>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const { data: sessionRow } = await supabase.from('workout_sessions').select('*').eq('id', sessionId).maybeSingle()
   if (!sessionRow || (sessionRow as WorkoutSessionRow).member_id !== profile.id) return err('SESSION_NOT_FOUND', 'Workout not found')
@@ -622,9 +735,9 @@ export interface WorkoutHistoryItem {
 
 const DEFAULT_HISTORY_LIMIT = 20
 
-export async function getWorkoutHistory(supabase: SupabaseClient, userId: string, limit: number = DEFAULT_HISTORY_LIMIT): Promise<WorkoutResult<WorkoutHistoryItem[]>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function getWorkoutHistory(supabase: SupabaseClient, userId: string, context: WorkoutContext, limit: number = DEFAULT_HISTORY_LIMIT): Promise<WorkoutResult<WorkoutHistoryItem[]>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const { data: sessionRows } = await supabase
     .from('workout_sessions')
@@ -673,9 +786,9 @@ export async function getWorkoutHistory(supabase: SupabaseClient, userId: string
 // 16 — getWorkoutSession
 // ============================================================
 
-export async function getWorkoutSession(supabase: SupabaseClient, userId: string, sessionId: string): Promise<WorkoutResult<WorkoutBundle>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+export async function getWorkoutSession(supabase: SupabaseClient, userId: string, context: WorkoutContext, sessionId: string): Promise<WorkoutResult<WorkoutBundle>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const { data: sessionRow } = await supabase.from('workout_sessions').select('*').eq('id', sessionId).maybeSingle()
   if (!sessionRow || (sessionRow as WorkoutSessionRow).member_id !== profile.id) return err('SESSION_NOT_FOUND', 'Workout not found')
@@ -697,10 +810,11 @@ export async function getWorkoutSession(supabase: SupabaseClient, userId: string
 export async function getPreviousPerformance(
   supabase: SupabaseClient,
   userId: string,
+  context: WorkoutContext,
   exerciseIds: string[],
 ): Promise<WorkoutResult<Record<string, WorkoutSetRow[]>>> {
-  const profile = await resolveIndividualProfile(supabase, userId)
-  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
 
   const uniqueExerciseIds = Array.from(new Set(exerciseIds.filter(Boolean)))
   if (uniqueExerciseIds.length === 0) return { ok: true, data: {} }

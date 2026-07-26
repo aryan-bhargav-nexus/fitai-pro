@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveWorkout, getPreviousPerformance } from '@/lib/services/workout'
-import WorkoutLoggerScreen from '@/components/individual-app/workout/WorkoutLoggerScreen'
+import WorkoutLoggerScreen from '@/components/workout/WorkoutLoggerScreen'
 
 // The focused active-workout logger (Phase 2D, Part 3). Reuses the
 // Individual app shell (app/individual/app/layout.tsx already wraps this
@@ -14,14 +14,14 @@ export default async function WorkoutPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/individual/login')
 
-  const active = await getActiveWorkout(supabase, user.id)
+  const active = await getActiveWorkout(supabase, user.id, 'individual')
   // No active workout to resume (finished, abandoned, or never started) —
   // nothing for this screen to show. Training is the correct landing spot.
   if (!active.ok || !active.data) redirect('/individual/app/training')
 
   const exerciseIds = active.data.exercises.map(e => e.exercise_id).filter((id): id is string => !!id)
-  const previousResult = await getPreviousPerformance(supabase, user.id, exerciseIds)
+  const previousResult = await getPreviousPerformance(supabase, user.id, 'individual', exerciseIds)
   const previousPerformance = previousResult.ok ? previousResult.data : {}
 
-  return <WorkoutLoggerScreen initialBundle={active.data} previousPerformance={previousPerformance} />
+  return <WorkoutLoggerScreen context="individual" initialBundle={active.data} previousPerformance={previousPerformance} />
 }

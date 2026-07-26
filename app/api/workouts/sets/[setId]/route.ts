@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { editSet, deleteSet } from '@/lib/services/workout'
-import { requireUser, workoutErrorResponse } from '../../_lib'
+import { requireUser, workoutErrorResponse, resolveContextParam } from '../../_lib'
 
 // Part 8 — correcting a mistake. set_number/session_exercise_id are
 // deliberately not editable here (renumbering risks the DB's own uniqueness
@@ -15,6 +15,7 @@ const EditSetSchema = z.object({
   setType: z.enum(['working', 'warmup', 'drop']).optional(),
   completed: z.boolean().optional(),
   notes: z.string().max(500).nullable().optional(),
+  context: z.enum(['individual', 'gym']).optional(),
 })
 
 export async function PATCH(req: NextRequest, { params }: { params: { setId: string } }) {
@@ -29,7 +30,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { setId: str
     const parsed = EditSetSchema.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return NextResponse.json({ error: 'Invalid set data' }, { status: 400 })
 
-    const result = await editSet(supabase, user.id, params.setId, parsed.data)
+    const { context: rawContext, ...patch } = parsed.data
+    const context = resolveContextParam(rawContext)
+    const result = await editSet(supabase, user.id, context, params.setId, patch)
     if (!result.ok) return workoutErrorResponse(result)
     return NextResponse.json({ success: true, set: result.data })
   } catch (e) {
@@ -38,7 +41,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { setId: str
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { setId: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: { setId: string } }) {
   try {
     const { supabase, user } = await requireUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -47,7 +50,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: { setId: s
       return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
     }
 
-    const result = await deleteSet(supabase, user.id, params.setId)
+    const context = resolveContextParam(new URL(req.url).searchParams.get('context'))
+    const result = await deleteSet(supabase, user.id, context, params.setId)
     if (!result.ok) return workoutErrorResponse(result)
     return NextResponse.json({ success: true, deleted: result.data })
   } catch (e) {

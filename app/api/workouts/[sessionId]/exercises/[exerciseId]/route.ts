@@ -3,13 +3,13 @@ import { z } from 'zod'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { skipExercise, completeExercise } from '@/lib/services/workout'
-import { requireUser, workoutErrorResponse } from '../../../_lib'
+import { requireUser, workoutErrorResponse, resolveContextParam } from '../../../_lib'
 
 // Parts 10/11 — one endpoint for both terminal exercise actions (never
 // deletes the row either way): { action: 'skip', reason? } or { action: 'complete' }.
 const PatchSchema = z.union([
-  z.object({ action: z.literal('skip'), reason: z.string().max(200).nullable().optional() }),
-  z.object({ action: z.literal('complete') }),
+  z.object({ action: z.literal('skip'), reason: z.string().max(200).nullable().optional(), context: z.enum(['individual', 'gym']).optional() }),
+  z.object({ action: z.literal('complete'), context: z.enum(['individual', 'gym']).optional() }),
 ])
 
 export async function PATCH(req: NextRequest, { params }: { params: { sessionId: string; exerciseId: string } }) {
@@ -24,10 +24,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { sessionId:
     const parsed = PatchSchema.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
 
+    const context = resolveContextParam(parsed.data.context)
     const result =
       parsed.data.action === 'skip'
-        ? await skipExercise(supabase, user.id, params.exerciseId, parsed.data.reason ?? null)
-        : await completeExercise(supabase, user.id, params.exerciseId)
+        ? await skipExercise(supabase, user.id, context, params.exerciseId, parsed.data.reason ?? null)
+        : await completeExercise(supabase, user.id, context, params.exerciseId)
 
     if (!result.ok) return workoutErrorResponse(result)
     return NextResponse.json({ success: true, exercise: result.data })

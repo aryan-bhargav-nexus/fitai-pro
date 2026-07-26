@@ -1,10 +1,74 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+﻿import { describe, it, expect, beforeEach } from 'vitest'
 import { makeFakeSupabase, type FakeDB } from './testUtils'
 import {
   startWorkout, getActiveWorkout, logSet, editSet, deleteSet,
   skipExercise, completeExercise, completeWorkout, abandonWorkout,
   getWorkoutHistory, getWorkoutSession, validateSetDataForModality, getPreviousPerformance,
 } from '@/lib/services/workout'
+
+// Phase 2E — Gym plan fixtures, gym_v1 shaped (lib/gym/planSchema.ts),
+// using the SAME real exerciseLibrary catalog ids as the Individual
+// fixtures below (rx/buildPlanJson) so tracking_modality resolution is
+// exercised identically end-to-end for both audiences.
+function gx(exerciseId: string, name: string, overrides: Record<string, unknown> = {}) {
+  return {
+    exercise_id: exerciseId,
+    name,
+    sets: 3,
+    reps: '8-10',
+    rest_seconds: 90,
+    cue: 'Keep tension throughout.',
+    muscle_group: 'Chest',
+    ...overrides,
+  }
+}
+
+function buildGymPlanJson(opts: { exercises?: ReturnType<typeof gx>[] } = {}) {
+  const exercises = opts.exercises ?? [
+    gx('barbell_bench_press', 'Barbell Bench Press'),
+    gx('pushup', 'Push-Up', { muscle_group: 'Chest' }),
+    gx('plank', 'Plank', { reps: '45 sec', muscle_group: 'Core' }),
+    gx('farmer_carry', "Farmer's Carry", { reps: '40 sec', muscle_group: 'Grip' }),
+  ]
+  return JSON.stringify({
+    format: 'gym_v1',
+    plan_name: 'Gym Test Plan',
+    overview: 'A test plan.',
+    days: [{ day: 'Monday', focus: 'Full Body', exercises }],
+    weekly_notes: 'Progress weekly.',
+    progression: 'Add load when top reps hit.',
+  })
+}
+
+const LEGACY_GYM_PLAN_JSON = JSON.stringify({
+  plan_name: 'Old Free-Text Plan',
+  overview: 'Legacy plan.',
+  days: [{ day: 'Monday', focus: 'Full Body', exercises: [{ name: 'Bench Press', sets: 3, reps: '8-10', rest: '90s', cue: 'x', muscle_group: 'Chest' }] }],
+})
+
+function seedGymDb(): FakeDB {
+  return {
+    profiles: [
+      // A dual-context identity: SAME user_id, two separate profile rows —
+      // exactly the Part 15/21-5 scenario ("multi-context identity resolves
+      // correct profile").
+      { id: 'profile-1', user_id: 'user-1', gym_id: null, audience: 'individual' },
+      { id: 'gym-profile-1', user_id: 'user-1', gym_id: 'gym-a', audience: 'gym', role: 'member' },
+      { id: 'gym-profile-2', user_id: 'user-2', gym_id: 'gym-a', audience: 'gym', role: 'member' },
+      // Same gym_id as gym-profile-1/2, but NOT role='member' — Part 16/21-3/21-4.
+      { id: 'gym-owner-profile', user_id: 'user-owner', gym_id: 'gym-a', audience: 'gym', role: 'gym_owner' },
+      { id: 'gym-trainer-profile', user_id: 'user-trainer', gym_id: 'gym-a', audience: 'gym', role: 'trainer' },
+    ],
+    plans: [
+      { id: 'plan-1', member_id: 'profile-1', workout_plan: buildPlanJson({ generatedAt: NOW }), generated_at: NOW, is_current: true },
+      { id: 'gym-plan-1', member_id: 'gym-profile-1', workout_plan: buildGymPlanJson(), generated_at: NOW, is_current: true },
+      { id: 'gym-plan-2', member_id: 'gym-profile-2', workout_plan: buildGymPlanJson(), generated_at: NOW, is_current: true },
+    ],
+    workout_sessions: [],
+    workout_session_exercises: [],
+    workout_sets: [],
+  }
+}
 
 // Individual plan fixtures use REAL exerciseLibrary catalog ids so
 // tracking_modality resolution is exercised end-to-end, exactly like
@@ -80,7 +144,7 @@ describe('startWorkout', () => {
 
   it('starts a weighted (load_reps) workout and snapshots position/modality/prescription from the catalog', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const result = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.resumed).toBe(false)
@@ -101,7 +165,7 @@ describe('startWorkout', () => {
 
   it('snapshots a reps_only exercise without a load field', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const result = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const pushup = result.data.bundle.exercises.find(e => e.exercise_id === 'pushup')!
@@ -110,7 +174,7 @@ describe('startWorkout', () => {
 
   it('snapshots a duration exercise', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const result = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const plank = result.data.bundle.exercises.find(e => e.exercise_id === 'plank')!
@@ -119,7 +183,7 @@ describe('startWorkout', () => {
 
   it('snapshots a load_duration exercise (Farmer Carry)', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const result = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const carry = result.data.bundle.exercises.find(e => e.exercise_id === 'farmer_carry')!
@@ -128,11 +192,11 @@ describe('startWorkout', () => {
 
   it('a second Start Workout call resumes the same session instead of creating a duplicate', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const first = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const first = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(first.ok).toBe(true)
     if (!first.ok) return
 
-    const second = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const second = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(second.ok).toBe(true)
     if (!second.ok) return
     expect(second.data.resumed).toBe(true)
@@ -142,7 +206,7 @@ describe('startWorkout', () => {
 
   it('rejects a day that is not in the current plan', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await startWorkout(supabase as any, 'user-1', 'Friday')
+    const result = await startWorkout(supabase as any, 'user-1', 'individual', 'Friday')
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('INVALID_DAY')
@@ -151,7 +215,7 @@ describe('startWorkout', () => {
   it('rejects starting when there is no current plan', async () => {
     db.plans = []
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const result = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('NO_WORKOUT_PLAN')
@@ -160,7 +224,7 @@ describe('startWorkout', () => {
   it('rejects an exercise_id that has fallen out of the catalog, without creating an orphan session', async () => {
     db = seedDb({ splitA: [rx('not_a_real_exercise', 'Mystery Move')] })
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const result = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('INVALID_EXERCISE')
@@ -169,7 +233,7 @@ describe('startWorkout', () => {
 
   it('rejects an unauthenticated / non-Individual identity', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await startWorkout(supabase as any, 'no-such-user', 'Monday')
+    const result = await startWorkout(supabase as any, 'no-such-user', 'individual', 'Monday')
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('UNAUTHORIZED')
@@ -182,7 +246,7 @@ describe('getActiveWorkout', () => {
 
   it('returns null when there is no active workout', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getActiveWorkout(supabase as any, 'user-1')
+    const result = await getActiveWorkout(supabase as any, 'user-1', 'individual')
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data).toBeNull()
@@ -190,15 +254,15 @@ describe('getActiveWorkout', () => {
 
   it('resumes an active workout with exercises and sets in order', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(started.ok).toBe(true)
     if (!started.ok) return
     const bench = started.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
 
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: bench.id, setNumber: 2, actualLoad: 60, actualReps: 8 })
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: bench.id, setNumber: 1, actualLoad: 55, actualReps: 8 })
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: bench.id, setNumber: 2, actualLoad: 60, actualReps: 8 })
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: bench.id, setNumber: 1, actualLoad: 55, actualReps: 8 })
 
-    const result = await getActiveWorkout(supabase as any, 'user-1')
+    const result = await getActiveWorkout(supabase as any, 'user-1', 'individual')
     expect(result.ok).toBe(true)
     if (!result.ok || !result.data) return
     expect(result.data.exercises.map(e => e.exercise_id)).toEqual(['barbell_bench_press', 'pushup', 'plank', 'farmer_carry'])
@@ -215,13 +279,13 @@ describe('logSet', () => {
   beforeEach(async () => {
     db = seedDb()
     supabase = makeFakeSupabase(db, fakeOpts())
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!started.ok) throw new Error('setup failed')
     exerciseIds = Object.fromEntries(started.data.bundle.exercises.map(e => [e.exercise_id!, e.id]))
   })
 
   it('logs a load_reps set', async () => {
-    const result = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    const result = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.actual_load).toBe(60)
@@ -230,7 +294,7 @@ describe('logSet', () => {
   })
 
   it('logs a reps_only set with no load field', async () => {
-    const result = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.pushup, setNumber: 1, actualReps: 20 })
+    const result = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.pushup, setNumber: 1, actualReps: 20 })
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.actual_reps).toBe(20)
@@ -238,7 +302,7 @@ describe('logSet', () => {
   })
 
   it('logs a duration set', async () => {
-    const result = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.plank, setNumber: 1, actualDurationSeconds: 45 })
+    const result = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.plank, setNumber: 1, actualDurationSeconds: 45 })
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.actual_duration_seconds).toBe(45)
@@ -247,7 +311,7 @@ describe('logSet', () => {
   })
 
   it('logs a load_duration set (Farmer Carry) with reps left null', async () => {
-    const result = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.farmer_carry, setNumber: 1, actualLoad: 24, actualDurationSeconds: 40 })
+    const result = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.farmer_carry, setNumber: 1, actualLoad: 24, actualDurationSeconds: 40 })
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.actual_load).toBe(24)
@@ -256,29 +320,29 @@ describe('logSet', () => {
   })
 
   it('rejects load_reps data missing reps', async () => {
-    const result = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60 })
+    const result = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60 })
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('INVALID_MODALITY_DATA')
   })
 
   it('rejects a fake 0kg load on a reps_only exercise', async () => {
-    const result = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.pushup, setNumber: 1, actualReps: 20, actualLoad: 0 })
+    const result = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.pushup, setNumber: 1, actualReps: 20, actualLoad: 0 })
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('INVALID_MODALITY_DATA')
   })
 
   it('rejects a negative value', async () => {
-    const result = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.plank, setNumber: 1, actualDurationSeconds: -5 })
+    const result = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.plank, setNumber: 1, actualDurationSeconds: -5 })
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('INVALID_MODALITY_DATA')
   })
 
   it('a duplicate set submission converges on one row (retry-safe), reflecting the latest values', async () => {
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
-    const retry = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 62.5, actualReps: 7 })
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    const retry = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 62.5, actualReps: 7 })
     expect(retry.ok).toBe(true)
     if (!retry.ok) return
     expect(retry.data.actual_load).toBe(62.5)
@@ -288,24 +352,24 @@ describe('logSet', () => {
 
   it('allows extra sets beyond the prescribed count of 3', async () => {
     for (let n = 1; n <= 4; n++) {
-      const r = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: n, actualLoad: 60, actualReps: 8 })
+      const r = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: n, actualLoad: 60, actualReps: 8 })
       expect(r.ok).toBe(true)
     }
     expect(db.workout_sets.filter(s => s.session_exercise_id === exerciseIds.barbell_bench_press)).toHaveLength(4)
   })
 
   it('allows fewer sets than prescribed (only 2 of 3 logged)', async () => {
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 2, actualLoad: 60, actualReps: 8 })
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 2, actualLoad: 60, actualReps: 8 })
     expect(db.workout_sets.filter(s => s.session_exercise_id === exerciseIds.barbell_bench_press)).toHaveLength(2)
-    const complete = await completeExercise(supabase as any, 'user-1', exerciseIds.barbell_bench_press)
+    const complete = await completeExercise(supabase as any, 'user-1', 'individual', exerciseIds.barbell_bench_press)
     expect(complete.ok).toBe(true) // performance records reality, not the prescription
   })
 
   it('rejects logging a set once the workout is no longer active', async () => {
     const { data: session } = await (supabase as any).from('workout_sessions').select('*').eq('member_id', 'profile-1').eq('status', 'in_progress').maybeSingle()
-    await abandonWorkout(supabase as any, 'user-1', session.id)
-    const result = await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    await abandonWorkout(supabase as any, 'user-1', 'individual', session.id)
+    const result = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('SESSION_NOT_ACTIVE')
@@ -321,16 +385,16 @@ describe('editSet / deleteSet', () => {
   beforeEach(async () => {
     db = seedDb()
     supabase = makeFakeSupabase(db, fakeOpts())
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!started.ok) throw new Error('setup failed')
     benchExerciseId = started.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!.id
-    const logged = await logSet(supabase as any, 'user-1', { sessionExerciseId: benchExerciseId, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    const logged = await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: benchExerciseId, setNumber: 1, actualLoad: 60, actualReps: 8 })
     if (!logged.ok) throw new Error('setup failed')
     setId = logged.data.id
   })
 
   it('edits a set, preserving fields not included in the patch', async () => {
-    const result = await editSet(supabase as any, 'user-1', setId, { actualLoad: 65 })
+    const result = await editSet(supabase as any, 'user-1', 'individual', setId, { actualLoad: 65 })
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.actual_load).toBe(65)
@@ -338,24 +402,24 @@ describe('editSet / deleteSet', () => {
   })
 
   it('rejects an edit that would produce invalid modality data', async () => {
-    const result = await editSet(supabase as any, 'user-1', setId, { actualReps: null })
+    const result = await editSet(supabase as any, 'user-1', 'individual', setId, { actualReps: null })
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('INVALID_MODALITY_DATA')
   })
 
   it('deletes a set', async () => {
-    const result = await deleteSet(supabase as any, 'user-1', setId)
+    const result = await deleteSet(supabase as any, 'user-1', 'individual', setId)
     expect(result.ok).toBe(true)
     expect(db.workout_sets.find(s => s.id === setId)).toBeUndefined()
   })
 
   it('a wrong user cannot edit or delete another member\'s set', async () => {
-    const editResult = await editSet(supabase as any, 'user-2', setId, { actualLoad: 999 })
+    const editResult = await editSet(supabase as any, 'user-2', 'individual', setId, { actualLoad: 999 })
     expect(editResult.ok).toBe(false)
     if (!editResult.ok) expect(editResult.code).toBe('SET_NOT_FOUND')
 
-    const deleteResult = await deleteSet(supabase as any, 'user-2', setId)
+    const deleteResult = await deleteSet(supabase as any, 'user-2', 'individual', setId)
     expect(deleteResult.ok).toBe(false)
     if (!deleteResult.ok) expect(deleteResult.code).toBe('SET_NOT_FOUND')
 
@@ -372,13 +436,13 @@ describe('skipExercise / completeExercise', () => {
   beforeEach(async () => {
     db = seedDb()
     supabase = makeFakeSupabase(db, fakeOpts())
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!started.ok) throw new Error('setup failed')
     exerciseIds = Object.fromEntries(started.data.bundle.exercises.map(e => [e.exercise_id!, e.id]))
   })
 
   it('skips an exercise with a reason, without deleting the row', async () => {
-    const result = await skipExercise(supabase as any, 'user-1', exerciseIds.plank, 'Knee soreness')
+    const result = await skipExercise(supabase as any, 'user-1', 'individual', exerciseIds.plank, 'Knee soreness')
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.status).toBe('skipped')
@@ -387,7 +451,7 @@ describe('skipExercise / completeExercise', () => {
   })
 
   it('completes an exercise even with zero logged sets', async () => {
-    const result = await completeExercise(supabase as any, 'user-1', exerciseIds.pushup)
+    const result = await completeExercise(supabase as any, 'user-1', 'individual', exerciseIds.pushup)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.status).toBe('completed')
@@ -403,15 +467,15 @@ describe('completeWorkout / abandonWorkout', () => {
   beforeEach(async () => {
     db = seedDb()
     supabase = makeFakeSupabase(db, fakeOpts())
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!started.ok) throw new Error('setup failed')
     sessionId = started.data.bundle.session.id
     exerciseIds = Object.fromEntries(started.data.bundle.exercises.map(e => [e.exercise_id!, e.id]))
   })
 
   it('completes a workout even when an exercise was skipped', async () => {
-    await skipExercise(supabase as any, 'user-1', exerciseIds.farmer_carry, 'No kettlebells today')
-    const result = await completeWorkout(supabase as any, 'user-1', sessionId)
+    await skipExercise(supabase as any, 'user-1', 'individual', exerciseIds.farmer_carry, 'No kettlebells today')
+    const result = await completeWorkout(supabase as any, 'user-1', 'individual', sessionId)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.session.status).toBe('completed')
@@ -419,24 +483,24 @@ describe('completeWorkout / abandonWorkout', () => {
   })
 
   it('completing an already-completed workout is idempotent', async () => {
-    await completeWorkout(supabase as any, 'user-1', sessionId)
-    const second = await completeWorkout(supabase as any, 'user-1', sessionId)
+    await completeWorkout(supabase as any, 'user-1', 'individual', sessionId)
+    const second = await completeWorkout(supabase as any, 'user-1', 'individual', sessionId)
     expect(second.ok).toBe(true)
     if (!second.ok) return
     expect(second.data.alreadyDone).toBe(true)
   })
 
   it('cannot complete an already-abandoned workout', async () => {
-    await abandonWorkout(supabase as any, 'user-1', sessionId)
-    const result = await completeWorkout(supabase as any, 'user-1', sessionId)
+    await abandonWorkout(supabase as any, 'user-1', 'individual', sessionId)
+    const result = await completeWorkout(supabase as any, 'user-1', 'individual', sessionId)
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('SESSION_NOT_ACTIVE')
   })
 
   it('abandons a workout without deleting the session or its sets', async () => {
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
-    const result = await abandonWorkout(supabase as any, 'user-1', sessionId)
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    const result = await abandonWorkout(supabase as any, 'user-1', 'individual', sessionId)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.session.status).toBe('abandoned')
@@ -446,19 +510,19 @@ describe('completeWorkout / abandonWorkout', () => {
   })
 
   it('cannot abandon an already-completed workout', async () => {
-    await completeWorkout(supabase as any, 'user-1', sessionId)
-    const result = await abandonWorkout(supabase as any, 'user-1', sessionId)
+    await completeWorkout(supabase as any, 'user-1', 'individual', sessionId)
+    const result = await abandonWorkout(supabase as any, 'user-1', 'individual', sessionId)
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('SESSION_NOT_ACTIVE')
   })
 
   it('a wrong user cannot complete or abandon another member\'s workout', async () => {
-    const completeResult = await completeWorkout(supabase as any, 'user-2', sessionId)
+    const completeResult = await completeWorkout(supabase as any, 'user-2', 'individual', sessionId)
     expect(completeResult.ok).toBe(false)
     if (!completeResult.ok) expect(completeResult.code).toBe('SESSION_NOT_FOUND')
 
-    const abandonResult = await abandonWorkout(supabase as any, 'user-2', sessionId)
+    const abandonResult = await abandonWorkout(supabase as any, 'user-2', 'individual', sessionId)
     expect(abandonResult.ok).toBe(false)
     if (!abandonResult.ok) expect(abandonResult.code).toBe('SESSION_NOT_FOUND')
 
@@ -466,29 +530,29 @@ describe('completeWorkout / abandonWorkout', () => {
   })
 })
 
-describe('plan regeneration during an active workout (Part 14 — critical proof)', () => {
+describe('plan regeneration during an active workout (Part 14 â€” critical proof)', () => {
   it('mutating the current plan after starting a workout never changes the already-active session', async () => {
     const db = seedDb()
     const supabase = makeFakeSupabase(db, fakeOpts())
 
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     expect(started.ok).toBe(true)
     if (!started.ok) return
     const originalBench = started.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
     expect(originalBench.prescription.reps).toBe('8-10')
 
     // Simulate VYRA/regeneration replacing the member's current plan content
-    // in place — the exact same plans row id, brand new content.
+    // in place â€” the exact same plans row id, brand new content.
     db.plans[0].workout_plan = buildPlanJson({
       generatedAt: NOW,
       splitA: [rx('barbell_bench_press', 'Barbell Bench Press', { reps: '3-5', sets: 5 })],
     })
 
-    const active = await getActiveWorkout(supabase as any, 'user-1')
+    const active = await getActiveWorkout(supabase as any, 'user-1', 'individual')
     expect(active.ok).toBe(true)
     if (!active.ok || !active.data) return
     const stillOriginal = active.data.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
-    expect(stillOriginal.prescription.reps).toBe('8-10') // NOT '3-5' — the snapshot never re-reads plans
+    expect(stillOriginal.prescription.reps).toBe('8-10') // NOT '3-5' â€” the snapshot never re-reads plans
     expect(stillOriginal.prescription.sets).toBe(3)
     expect(active.data.exercises.map(e => e.exercise_id)).toEqual(['barbell_bench_press', 'pushup', 'plank', 'farmer_carry']) // pushup/plank/farmer_carry not dropped either
   })
@@ -501,12 +565,12 @@ describe('getWorkoutHistory / getWorkoutSession', () => {
   beforeEach(() => { db = seedDb(); supabase = makeFakeSupabase(db, fakeOpts()) })
 
   it('lists completed/abandoned workouts with exercise counts, excluding the active one', async () => {
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!started.ok) throw new Error('setup failed')
-    await completeExercise(supabase as any, 'user-1', started.data.bundle.exercises[0].id)
-    await completeWorkout(supabase as any, 'user-1', started.data.bundle.session.id)
+    await completeExercise(supabase as any, 'user-1', 'individual', started.data.bundle.exercises[0].id)
+    await completeWorkout(supabase as any, 'user-1', 'individual', started.data.bundle.session.id)
 
-    const history = await getWorkoutHistory(supabase as any, 'user-1')
+    const history = await getWorkoutHistory(supabase as any, 'user-1', 'individual')
     expect(history.ok).toBe(true)
     if (!history.ok) return
     expect(history.data).toHaveLength(1)
@@ -516,13 +580,13 @@ describe('getWorkoutHistory / getWorkoutSession', () => {
   })
 
   it('a historical session keeps its original prescription even after the plan later changes', async () => {
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!started.ok) throw new Error('setup failed')
-    await completeWorkout(supabase as any, 'user-1', started.data.bundle.session.id)
+    await completeWorkout(supabase as any, 'user-1', 'individual', started.data.bundle.session.id)
 
     db.plans[0].workout_plan = buildPlanJson({ generatedAt: NOW, splitA: [rx('barbell_bench_press', 'Barbell Bench Press', { reps: '1RM test', sets: 1 })] })
 
-    const historical = await getWorkoutSession(supabase as any, 'user-1', started.data.bundle.session.id)
+    const historical = await getWorkoutSession(supabase as any, 'user-1', 'individual', started.data.bundle.session.id)
     expect(historical.ok).toBe(true)
     if (!historical.ok) return
     const bench = historical.data.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
@@ -530,9 +594,9 @@ describe('getWorkoutHistory / getWorkoutSession', () => {
   })
 
   it('a wrong user cannot read another member\'s workout session', async () => {
-    const started = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const started = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!started.ok) throw new Error('setup failed')
-    const result = await getWorkoutSession(supabase as any, 'user-2', started.data.bundle.session.id)
+    const result = await getWorkoutSession(supabase as any, 'user-2', 'individual', started.data.bundle.session.id)
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('SESSION_NOT_FOUND')
@@ -544,36 +608,36 @@ describe('getPreviousPerformance (Phase 2D)', () => {
     const db = seedDb()
     const supabase = makeFakeSupabase(db, fakeOpts())
 
-    // Older completed workout — bench 60kg x8. The fake DB client (unlike
+    // Older completed workout â€” bench 60kg x8. The fake DB client (unlike
     // real Postgres) has no `default now()` for started_at, so it's stamped
     // explicitly here to make "most recent" order deterministic.
-    const first = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const first = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!first.ok) throw new Error('setup failed')
     db.workout_sessions.find((s: any) => s.id === first.data.bundle.session.id)!.started_at = '2026-01-01T00:00:00Z'
     const firstBench = first.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: firstBench.id, setNumber: 1, actualLoad: 60, actualReps: 8 })
-    await completeWorkout(supabase as any, 'user-1', first.data.bundle.session.id)
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: firstBench.id, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    await completeWorkout(supabase as any, 'user-1', 'individual', first.data.bundle.session.id)
 
-    // Newer completed workout — bench 65kg x6 (this is the one that should win).
-    const second = await startWorkout(supabase as any, 'user-1', 'Monday')
+    // Newer completed workout â€” bench 65kg x6 (this is the one that should win).
+    const second = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!second.ok) throw new Error('setup failed')
     db.workout_sessions.find((s: any) => s.id === second.data.bundle.session.id)!.started_at = '2026-01-08T00:00:00Z'
     const secondBench = second.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: secondBench.id, setNumber: 1, actualLoad: 65, actualReps: 6 })
-    await completeWorkout(supabase as any, 'user-1', second.data.bundle.session.id)
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: secondBench.id, setNumber: 1, actualLoad: 65, actualReps: 6 })
+    await completeWorkout(supabase as any, 'user-1', 'individual', second.data.bundle.session.id)
 
-    const result = await getPreviousPerformance(supabase as any, 'user-1', ['barbell_bench_press', 'pushup'])
+    const result = await getPreviousPerformance(supabase as any, 'user-1', 'individual', ['barbell_bench_press', 'pushup'])
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data.barbell_bench_press).toHaveLength(1)
     expect(result.data.barbell_bench_press[0].actual_load).toBe(65)
-    expect(result.data.pushup ?? []).toEqual([]) // never logged before — no invented data
+    expect(result.data.pushup ?? []).toEqual([]) // never logged before â€” no invented data
   })
 
   it('returns an empty map when the member has no completed workout history', async () => {
     const db = seedDb()
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getPreviousPerformance(supabase as any, 'user-1', ['barbell_bench_press'])
+    const result = await getPreviousPerformance(supabase as any, 'user-1', 'individual', ['barbell_bench_press'])
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data).toEqual({})
@@ -582,13 +646,13 @@ describe('getPreviousPerformance (Phase 2D)', () => {
   it('does not leak another member\'s workout history', async () => {
     const db = seedDb()
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const first = await startWorkout(supabase as any, 'user-1', 'Monday')
+    const first = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
     if (!first.ok) throw new Error('setup failed')
     const bench = first.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
-    await logSet(supabase as any, 'user-1', { sessionExerciseId: bench.id, setNumber: 1, actualLoad: 60, actualReps: 8 })
-    await completeWorkout(supabase as any, 'user-1', first.data.bundle.session.id)
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: bench.id, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    await completeWorkout(supabase as any, 'user-1', 'individual', first.data.bundle.session.id)
 
-    const result = await getPreviousPerformance(supabase as any, 'user-2', ['barbell_bench_press'])
+    const result = await getPreviousPerformance(supabase as any, 'user-2', 'individual', ['barbell_bench_press'])
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.data).toEqual({})
@@ -626,5 +690,313 @@ describe('validateSetDataForModality (pure business logic)', () => {
     expect(validateSetDataForModality('load_reps', { actualLoad: -1, actualReps: 5 }).ok).toBe(false)
     expect(validateSetDataForModality('reps_only', { actualReps: -1 }).ok).toBe(false)
     expect(validateSetDataForModality('duration', { actualDurationSeconds: -1 }).ok).toBe(false)
+  })
+})
+
+// ============================================================
+// Phase 2E — Gym member workout logging (shared engine, context-resolved).
+// ============================================================
+
+describe('Phase 2E — workout context resolution (Part 3/15/21 items 1-5)', () => {
+  let db: FakeDB
+  let supabase: ReturnType<typeof makeFakeSupabase>
+  beforeEach(() => { db = seedGymDb(); supabase = makeFakeSupabase(db, fakeOpts()) })
+
+  it('context "individual" resolves the Individual profile, not any Gym row', async () => {
+    const result = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data.bundle.session.member_id).toBe('profile-1')
+    expect(result.data.bundle.session.audience).toBe('individual')
+  })
+
+  it('context "gym" resolves the Gym member profile, not the Individual row', async () => {
+    const result = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data.bundle.session.member_id).toBe('gym-profile-1')
+    expect(result.data.bundle.session.audience).toBe('gym')
+  })
+
+  it('a gym_owner role cannot resolve as a workout-logging member (Part 21-3)', async () => {
+    const result = await startWorkout(supabase as any, 'user-owner', 'gym', 'Monday')
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('UNAUTHORIZED')
+  })
+
+  it('a trainer role cannot resolve as a workout-logging member (Part 21-4)', async () => {
+    const result = await startWorkout(supabase as any, 'user-trainer', 'gym', 'Monday')
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('UNAUTHORIZED')
+  })
+
+  it('a dual-context identity (same user_id, two profile rows) resolves the correct profile for each request, never mixing them (Part 21-5)', async () => {
+    const individualStart = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
+    const gymStart = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    expect(individualStart.ok).toBe(true)
+    expect(gymStart.ok).toBe(true)
+    if (!individualStart.ok || !gymStart.ok) return
+
+    // Two entirely separate sessions, never merged into one "the user's session".
+    expect(individualStart.data.bundle.session.id).not.toBe(gymStart.data.bundle.session.id)
+    expect(individualStart.data.bundle.session.member_id).toBe('profile-1')
+    expect(gymStart.data.bundle.session.member_id).toBe('gym-profile-1')
+
+    // Reading "active workout" back under each context returns ONLY that
+    // context's session — switching portal context never leaks the other's.
+    const activeIndividual = await getActiveWorkout(supabase as any, 'user-1', 'individual')
+    const activeGym = await getActiveWorkout(supabase as any, 'user-1', 'gym')
+    expect(activeIndividual.ok && activeIndividual.data?.session.id).toBe(individualStart.data.bundle.session.id)
+    expect(activeGym.ok && activeGym.data?.session.id).toBe(gymStart.data.bundle.session.id)
+  })
+})
+
+describe('Phase 2E — Gym gym_v1 start/resume (Part 5/6/21 items 6-10)', () => {
+  let db: FakeDB
+  let supabase: ReturnType<typeof makeFakeSupabase>
+  beforeEach(() => { db = seedGymDb(); supabase = makeFakeSupabase(db, fakeOpts()) })
+
+  it('starts a gym_v1 workout, snapshotting exercise_id/tracking_modality/prescription (cue/muscle_group shape, not effort/intent)', async () => {
+    const result = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data.bundle.session.source_split).toBeNull() // Gym has no Split A/B concept
+    const bench = result.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
+    expect(bench.tracking_modality).toBe('load_reps')
+    expect(bench.prescription).toMatchObject({ sets: 3, reps: '8-10', rest_seconds: 90, cue: 'Keep tension throughout.', muscle_group: 'Chest' })
+    expect((bench.prescription as any).effort).toBeUndefined()
+  })
+
+  it('resolves all four modalities deterministically from the canonical catalog, same as Individual', async () => {
+    const result = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!.tracking_modality).toBe('load_reps')
+    expect(result.data.bundle.exercises.find(e => e.exercise_id === 'pushup')!.tracking_modality).toBe('reps_only')
+    expect(result.data.bundle.exercises.find(e => e.exercise_id === 'plank')!.tracking_modality).toBe('duration')
+    expect(result.data.bundle.exercises.find(e => e.exercise_id === 'farmer_carry')!.tracking_modality).toBe('load_duration')
+  })
+
+  it('rejects a legacy (non-gym_v1) plan with LEGACY_GYM_PLAN, without guessing or fuzzy-matching, and creates no session (Part 6/21-8/21-9)', async () => {
+    db.plans[1].workout_plan = LEGACY_GYM_PLAN_JSON // gym-profile-1's plan
+    const result = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('LEGACY_GYM_PLAN')
+    expect(db.workout_sessions).toHaveLength(0)
+  })
+
+  it('rejects an exercise_id that does not resolve in the catalog, never silently matching by name (Part 21-9)', async () => {
+    db.plans[1].workout_plan = buildGymPlanJson({ exercises: [gx('not_a_real_exercise', 'Mystery Move')] })
+    const result = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('INVALID_EXERCISE')
+  })
+
+  it('a second Start Workout call resumes the same Gym session instead of duplicating (Part 21-10)', async () => {
+    const first = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    const second = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    expect(first.ok && second.ok).toBe(true)
+    if (!first.ok || !second.ok) return
+    expect(second.data.resumed).toBe(true)
+    expect(second.data.bundle.session.id).toBe(first.data.bundle.session.id)
+
+    const active = await getActiveWorkout(supabase as any, 'user-1', 'gym')
+    expect(active.ok && active.data?.session.id).toBe(first.data.bundle.session.id)
+  })
+})
+
+describe('Phase 2E — Gym set logging/edit/delete/skip/complete (Part 8/21 items 11-13)', () => {
+  let db: FakeDB
+  let supabase: ReturnType<typeof makeFakeSupabase>
+  let exerciseIds: Record<string, string>
+
+  beforeEach(async () => {
+    db = seedGymDb()
+    supabase = makeFakeSupabase(db, fakeOpts())
+    const started = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    if (!started.ok) throw new Error('setup failed')
+    exerciseIds = Object.fromEntries(started.data.bundle.exercises.map(e => [e.exercise_id!, e.id]))
+  })
+
+  it('logs a load_reps set for a Gym member', async () => {
+    const result = await logSet(supabase as any, 'user-1', 'gym', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data.actual_load).toBe(60)
+  })
+
+  it('logs a reps_only set for a Gym member', async () => {
+    const result = await logSet(supabase as any, 'user-1', 'gym', { sessionExerciseId: exerciseIds.pushup, setNumber: 1, actualReps: 20 })
+    expect(result.ok).toBe(true)
+  })
+
+  it('logs a duration set for a Gym member', async () => {
+    const result = await logSet(supabase as any, 'user-1', 'gym', { sessionExerciseId: exerciseIds.plank, setNumber: 1, actualDurationSeconds: 45 })
+    expect(result.ok).toBe(true)
+  })
+
+  it('logs a load_duration set for a Gym member', async () => {
+    const result = await logSet(supabase as any, 'user-1', 'gym', { sessionExerciseId: exerciseIds.farmer_carry, setNumber: 1, actualLoad: 24, actualDurationSeconds: 40 })
+    expect(result.ok).toBe(true)
+  })
+
+  it('edits and deletes a Gym member set', async () => {
+    const logged = await logSet(supabase as any, 'user-1', 'gym', { sessionExerciseId: exerciseIds.barbell_bench_press, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    if (!logged.ok) throw new Error('setup failed')
+    const edited = await editSet(supabase as any, 'user-1', 'gym', logged.data.id, { actualLoad: 65 })
+    expect(edited.ok).toBe(true)
+    expect(edited.ok && edited.data.actual_load).toBe(65)
+
+    const deleted = await deleteSet(supabase as any, 'user-1', 'gym', logged.data.id)
+    expect(deleted.ok).toBe(true)
+    expect(db.workout_sets.find(s => s.id === logged.data.id)).toBeUndefined()
+  })
+
+  it('skips and completes a Gym member exercise', async () => {
+    const skipped = await skipExercise(supabase as any, 'user-1', 'gym', exerciseIds.plank, 'Too fatigued')
+    expect(skipped.ok).toBe(true)
+    expect(skipped.ok && skipped.data.status).toBe('skipped')
+
+    const completed = await completeExercise(supabase as any, 'user-1', 'gym', exerciseIds.pushup)
+    expect(completed.ok).toBe(true)
+    expect(completed.ok && completed.data.status).toBe('completed')
+  })
+})
+
+describe('Phase 2E — Gym finish/abandon (Part 21 items 14-15)', () => {
+  let db: FakeDB
+  let supabase: ReturnType<typeof makeFakeSupabase>
+  let sessionId: string
+
+  beforeEach(async () => {
+    db = seedGymDb()
+    supabase = makeFakeSupabase(db, fakeOpts())
+    const started = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    if (!started.ok) throw new Error('setup failed')
+    sessionId = started.data.bundle.session.id
+  })
+
+  it('completes a Gym workout', async () => {
+    const result = await completeWorkout(supabase as any, 'user-1', 'gym', sessionId)
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.data.session.status).toBe('completed')
+  })
+
+  it('abandons a Gym workout without deleting it', async () => {
+    const result = await abandonWorkout(supabase as any, 'user-1', 'gym', sessionId)
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.data.session.status).toBe('abandoned')
+    expect(db.workout_sessions.find(s => s.id === sessionId)).toBeDefined()
+  })
+})
+
+describe('Phase 2E — Gym previous performance is member-scoped (Part 13/21-16)', () => {
+  it('returns only THIS Gym member\'s previous performance, never another member\'s, even for the same gym', async () => {
+    const db = seedGymDb()
+    const supabase = makeFakeSupabase(db, fakeOpts())
+
+    // gym-profile-1 (user-1) logs and completes a bench session.
+    const first = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    if (!first.ok) throw new Error('setup failed')
+    const bench1 = first.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
+    await logSet(supabase as any, 'user-1', 'gym', { sessionExerciseId: bench1.id, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    await completeWorkout(supabase as any, 'user-1', 'gym', first.data.bundle.session.id)
+
+    // gym-profile-2 (user-2), same gym_id, asks for their own previous
+    // performance on the same exercise — must come back empty, never
+    // gym-profile-1's 60kg set (Part 13: "never same gym + same exercise
+    // without member ownership").
+    const result = await getPreviousPerformance(supabase as any, 'user-2', 'gym', ['barbell_bench_press'])
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data.barbell_bench_press ?? []).toEqual([])
+  })
+
+  it('a dual-context member\'s Gym previous performance never includes their Individual history, or vice versa', async () => {
+    const db = seedGymDb()
+    const supabase = makeFakeSupabase(db, fakeOpts())
+
+    const individualStart = await startWorkout(supabase as any, 'user-1', 'individual', 'Monday')
+    if (!individualStart.ok) throw new Error('setup failed')
+    const individualBench = individualStart.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
+    await logSet(supabase as any, 'user-1', 'individual', { sessionExerciseId: individualBench.id, setNumber: 1, actualLoad: 100, actualReps: 5 })
+    await completeWorkout(supabase as any, 'user-1', 'individual', individualStart.data.bundle.session.id)
+
+    const gymPrevious = await getPreviousPerformance(supabase as any, 'user-1', 'gym', ['barbell_bench_press'])
+    expect(gymPrevious.ok).toBe(true)
+    if (!gymPrevious.ok) return
+    expect(gymPrevious.data.barbell_bench_press ?? []).toEqual([]) // NOT the Individual 100kg set
+  })
+})
+
+describe('Phase 2E — Gym RLS-equivalent ownership checks (Part 16/21 items 17-18)', () => {
+  let db: FakeDB
+  let supabase: ReturnType<typeof makeFakeSupabase>
+  let sessionId: string
+
+  beforeEach(async () => {
+    db = seedGymDb()
+    supabase = makeFakeSupabase(db, fakeOpts())
+    const started = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    if (!started.ok) throw new Error('setup failed')
+    sessionId = started.data.bundle.session.id
+  })
+
+  it('another Gym member cannot complete or abandon a session that is not theirs (Part 21-17)', async () => {
+    const completeResult = await completeWorkout(supabase as any, 'user-2', 'gym', sessionId)
+    expect(completeResult.ok).toBe(false)
+    if (!completeResult.ok) expect(completeResult.code).toBe('SESSION_NOT_FOUND')
+
+    const abandonResult = await abandonWorkout(supabase as any, 'user-2', 'gym', sessionId)
+    expect(abandonResult.ok).toBe(false)
+    if (!abandonResult.ok) expect(abandonResult.code).toBe('SESSION_NOT_FOUND')
+  })
+
+  it('the Gym owner of the SAME gym_id cannot access a member\'s workout session (Part 16/21-18 — critical)', async () => {
+    const result = await getWorkoutSession(supabase as any, 'user-owner', 'gym', sessionId)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    // Fails at profile resolution itself — a gym_owner has no role='member'
+    // row to resolve as, so this never even reaches a session-ownership
+    // comparison. Same outcome (no access) either way, but this is the
+    // authoritative reason: owner/trainer access is a separate, later,
+    // not-yet-built feature (Part 16), not something that falls out of
+    // shared gym_id by accident.
+    expect(result.code).toBe('UNAUTHORIZED')
+  })
+
+  it('a trainer of the SAME gym_id cannot access a member\'s workout session', async () => {
+    const result = await completeExercise(supabase as any, 'user-trainer', 'gym', 'not-relevant')
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.code).toBe('UNAUTHORIZED')
+  })
+})
+
+describe('Phase 2E — Gym plan regeneration after start does not mutate the active session (Part 21-19)', () => {
+  it('mutating the Gym member\'s current plan after starting never changes the already-active session\'s prescription', async () => {
+    const db = seedGymDb()
+    const supabase = makeFakeSupabase(db, fakeOpts())
+
+    const started = await startWorkout(supabase as any, 'user-1', 'gym', 'Monday')
+    expect(started.ok).toBe(true)
+    if (!started.ok) return
+    const originalBench = started.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
+    expect(originalBench.prescription.reps).toBe('8-10')
+
+    // Simulate a Gym plan regeneration replacing the member's current plan
+    // content in place — same plans row id, brand new content.
+    db.plans[1].workout_plan = buildGymPlanJson({ exercises: [gx('barbell_bench_press', 'Barbell Bench Press', { reps: '3-5', sets: 5 })] })
+
+    const active = await getActiveWorkout(supabase as any, 'user-1', 'gym')
+    expect(active.ok).toBe(true)
+    if (!active.ok || !active.data) return
+    const stillOriginal = active.data.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
+    expect(stillOriginal.prescription.reps).toBe('8-10') // NOT '3-5'
+    expect(active.data.exercises.map(e => e.exercise_id)).toEqual(['barbell_bench_press', 'pushup', 'plank', 'farmer_carry'])
   })
 })

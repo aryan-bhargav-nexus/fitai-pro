@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import { modalityFields, formatPerformance } from '@/lib/individual/workoutUi'
 import type { TrackingModality, WorkoutSetRow } from '@/lib/services/workout'
+import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
 
 interface SetRowProps {
   sessionId: string
@@ -12,6 +12,7 @@ interface SetRowProps {
   setNumber: number
   existingSet?: WorkoutSetRow
   previousSet?: WorkoutSetRow
+  context?: WorkoutVisualContext
   onSaved: (set: WorkoutSetRow) => void
   onDeleteRequest: (setNumber: number) => void
 }
@@ -23,8 +24,12 @@ const inputClass =
 // fields render is a pure lookup, modalityFields), doubling as both the
 // FIRST log (POST) and every subsequent edit (PATCH) of the same set: once
 // `existingSet` is present, saving again edits it via the Phase 2C edit
-// operation rather than re-logging.
-export default function SetRow({ sessionId, sessionExerciseId, modality, setNumber, existingSet, previousSet, onSaved, onDeleteRequest }: SetRowProps) {
+// operation rather than re-logging. Phase 2E — `context` is sent on every
+// save/edit call so the server resolves the correct (Individual vs Gym
+// member) profile; defaults to 'individual' so the existing Individual call
+// site needs no change.
+export default function SetRow({ sessionId, sessionExerciseId, modality, setNumber, existingSet, previousSet, context = 'individual', onSaved, onDeleteRequest }: SetRowProps) {
+  const COLORS = resolveWorkoutColors(context)
   const { showLoad, showReps, showDuration } = modalityFields(modality)
   const [load, setLoad] = useState(existingSet?.actual_load != null ? String(existingSet.actual_load) : '')
   const [reps, setReps] = useState(existingSet?.actual_reps != null ? String(existingSet.actual_reps) : '')
@@ -49,6 +54,7 @@ export default function SetRow({ sessionId, sessionExerciseId, modality, setNumb
       actualLoad: showLoad ? Number(load) : null,
       actualReps: showReps ? Number(reps) : null,
       actualDurationSeconds: showDuration ? Number(duration) : null,
+      context,
     }
     try {
       const res = existingSet
@@ -86,7 +92,7 @@ export default function SetRow({ sessionId, sessionExerciseId, modality, setNumb
           value={load} onChange={e => { setLoad(e.target.value); markDirty() }}
           disabled={saving}
           className={inputClass}
-          style={{ border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+          style={{ border: `1px solid ${COLORS.cardBorder}` }}
         />
       )}
       {showReps && (
@@ -96,7 +102,7 @@ export default function SetRow({ sessionId, sessionExerciseId, modality, setNumb
           value={reps} onChange={e => { setReps(e.target.value); markDirty() }}
           disabled={saving}
           className={inputClass}
-          style={{ border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+          style={{ border: `1px solid ${COLORS.cardBorder}` }}
         />
       )}
       {showDuration && (
@@ -106,7 +112,7 @@ export default function SetRow({ sessionId, sessionExerciseId, modality, setNumb
           value={duration} onChange={e => { setDuration(e.target.value); markDirty() }}
           disabled={saving}
           className={inputClass}
-          style={{ border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+          style={{ border: `1px solid ${COLORS.cardBorder}` }}
         />
       )}
 
@@ -117,9 +123,9 @@ export default function SetRow({ sessionId, sessionExerciseId, modality, setNumb
         aria-label={buttonLabel}
         className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-base font-bold"
         style={{
-          background: isSaved ? 'rgba(16,185,129,0.15)' : INDIVIDUAL_COLORS.gradient,
-          border: isSaved ? `1px solid ${INDIVIDUAL_COLORS.emerald}` : 'none',
-          color: isSaved ? INDIVIDUAL_COLORS.emerald : '#000',
+          background: isSaved ? 'rgba(16,185,129,0.15)' : COLORS.gradient,
+          border: isSaved ? `1px solid ${COLORS.emerald}` : 'none',
+          color: isSaved ? COLORS.emerald : '#000',
         }}
       >
         {icon}

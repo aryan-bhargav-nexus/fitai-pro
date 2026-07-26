@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logSet } from '@/lib/services/workout'
-import { requireUser, workoutErrorResponse } from '../../../../_lib'
+import { requireUser, workoutErrorResponse, resolveContextParam } from '../../../../_lib'
 
 // Part 7 — modality-aware validation happens in the service layer (it needs
 // the exercise's tracking_modality, which this route doesn't know). This is
@@ -16,6 +16,7 @@ const LogSetSchema = z.object({
   actualDurationSeconds: z.number().int().min(0).nullable().optional(),
   completed: z.boolean().optional(),
   notes: z.string().max(500).nullable().optional(),
+  context: z.enum(['individual', 'gym']).optional(),
 })
 
 export async function POST(req: NextRequest, { params }: { params: { sessionId: string; exerciseId: string } }) {
@@ -30,7 +31,9 @@ export async function POST(req: NextRequest, { params }: { params: { sessionId: 
     const parsed = LogSetSchema.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return NextResponse.json({ error: 'Invalid set data' }, { status: 400 })
 
-    const result = await logSet(supabase, user.id, { sessionExerciseId: params.exerciseId, ...parsed.data })
+    const { context: rawContext, ...setData } = parsed.data
+    const context = resolveContextParam(rawContext)
+    const result = await logSet(supabase, user.id, context, { sessionExerciseId: params.exerciseId, ...setData })
     if (!result.ok) return workoutErrorResponse(result)
     return NextResponse.json({ success: true, set: result.data })
   } catch (e) {

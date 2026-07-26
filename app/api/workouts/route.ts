@@ -5,9 +5,9 @@ import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { startWorkout, getWorkoutHistory } from '@/lib/services/workout'
-import { requireUser, workoutErrorResponse } from './_lib'
+import { requireUser, workoutErrorResponse, resolveContextParam } from './_lib'
 
-const StartWorkoutSchema = z.object({ dayLabel: z.string().min(1).max(30) })
+const StartWorkoutSchema = z.object({ dayLabel: z.string().min(1).max(30), context: z.enum(['individual', 'gym']).optional() })
 
 // POST — startWorkout (Part 2/5): idempotent create-or-resume, same shape as
 // checkins/start. GET — getWorkoutHistory (Part 15).
@@ -23,7 +23,8 @@ export async function POST(req: NextRequest) {
     const parsed = StartWorkoutSchema.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return NextResponse.json({ error: 'A workout day is required.' }, { status: 400 })
 
-    const result = await startWorkout(supabase, user.id, parsed.data.dayLabel)
+    const context = resolveContextParam(parsed.data.context)
+    const result = await startWorkout(supabase, user.id, context, parsed.data.dayLabel)
     if (!result.ok) return workoutErrorResponse(result)
 
     if (!result.data.resumed) {
@@ -54,10 +55,12 @@ export async function GET(req: NextRequest) {
     const { supabase, user } = await requireUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const limitParam = new URL(req.url).searchParams.get('limit')
+    const url = new URL(req.url)
+    const limitParam = url.searchParams.get('limit')
     const limit = limitParam ? Math.min(Math.max(parseInt(limitParam, 10) || 20, 1), 50) : 20
+    const context = resolveContextParam(url.searchParams.get('context'))
 
-    const result = await getWorkoutHistory(supabase, user.id, limit)
+    const result = await getWorkoutHistory(supabase, user.id, context, limit)
     if (!result.ok) return workoutErrorResponse(result)
     return NextResponse.json({ success: true, workouts: result.data })
   } catch (e) {

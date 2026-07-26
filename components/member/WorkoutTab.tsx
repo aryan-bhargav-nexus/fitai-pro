@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import ResumeWorkoutBanner from '@/components/workout/ResumeWorkoutBanner'
+import StartDayWorkoutButton from '@/components/workout/StartDayWorkoutButton'
 
 interface Exercise {
   name: string
@@ -43,9 +45,20 @@ interface WorkoutPlan {
 interface WorkoutTabProps {
   workoutPlan: string
   isFree?: boolean
+  // Phase 2E Part 11 — Gym member workout-logging entry point. Deliberately
+  // left `undefined` (never defaulted) unless the caller explicitly passes
+  // them: the ONLY existing caller that doesn't is Individual's free-tier
+  // taster render (app/individual/app/training/page.tsx via WorkoutTab
+  // fallback), which must see zero behavior change — this whole section is
+  // gated on `workoutTrackingEnabled !== undefined` below, so it only ever
+  // renders for the Gym member dashboard, which is the one caller that
+  // passes it (app/member-dashboard/MemberDashboardClient.tsx).
+  hasActiveWorkout?: boolean
+  activeWorkoutDayLabel?: string | null
+  workoutTrackingEnabled?: boolean
 }
 
-export default function WorkoutTab({ workoutPlan, isFree = false }: WorkoutTabProps) {
+export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorkout, activeWorkoutDayLabel, workoutTrackingEnabled }: WorkoutTabProps) {
   const [completedDays, setCompletedDays] = useState<Set<string>>(new Set())
   const [expandedDay, setExpandedDay] = useState<string | null>(null)
 
@@ -73,8 +86,28 @@ export default function WorkoutTab({ workoutPlan, isFree = false }: WorkoutTabPr
     setCompletedDays(next)
   }
 
+  const showGymEntryPoint = workoutTrackingEnabled !== undefined
+
   return (
     <div className="space-y-4">
+      {showGymEntryPoint && (
+        hasActiveWorkout && activeWorkoutDayLabel ? (
+          <ResumeWorkoutBanner dayLabel={activeWorkoutDayLabel} context="gym" />
+        ) : !workoutTrackingEnabled ? (
+          // Part 6 — LEGACY_GYM_PLAN safe blocked state. Never fuzzy-matches
+          // exercise names or silently assigns tracking modalities; the
+          // member must intentionally update their plan (via the existing
+          // rescan/profile-update flow — Part 6's "reuse the EXISTING safe
+          // Gym regeneration mechanism", never a new one-click "regenerate
+          // workout only" action, which doesn't exist yet).
+          <div className="rounded-2xl p-5 mb-2" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)' }}>
+            <div className="text-white font-syne font-bold text-base mb-1">Workout tracking isn&rsquo;t available yet</div>
+            <p className="text-white/50 text-sm mb-4">Update your workout plan to enable workout tracking — set logging, timers and resume all need your plan in the new format first.</p>
+            <a href="/onboard?rescan=1" className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Update my plan →</a>
+          </div>
+        ) : null
+      )}
+
       {plan.plan_name && (
         <div
           className="rounded-2xl p-5 mb-6"
@@ -180,6 +213,9 @@ export default function WorkoutTab({ workoutPlan, isFree = false }: WorkoutTabPr
                   <div className="mt-3 p-3 rounded-xl text-xs text-white/40 italic" style={{ background: '#0a0a0a' }}>
                     📝 {day.notes}
                   </div>
+                )}
+                {showGymEntryPoint && workoutTrackingEnabled && !hasActiveWorkout && (
+                  <StartDayWorkoutButton dayLabel={day.day} context="gym" />
                 )}
               </div>
             )}

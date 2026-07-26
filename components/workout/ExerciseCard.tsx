@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import SetRow from './SetRow'
 import ConfirmSheet from './ConfirmSheet'
+import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
 import { modalityFields, computeVisibleSetNumbers, shouldCollapseRowOnDelete, SKIP_REASONS, type SkipReason } from '@/lib/individual/workoutUi'
 import type { WorkoutExerciseWithSets, WorkoutSessionExerciseRow, WorkoutSetRow } from '@/lib/services/workout'
 
@@ -12,12 +12,24 @@ interface ExerciseCardProps {
   sessionId: string
   exercise: WorkoutExerciseWithSets
   previousSets?: WorkoutSetRow[]
+  context?: WorkoutVisualContext
   onSetSaved: (exerciseId: string, set: WorkoutSetRow) => void
   onSetDeleted: (exerciseId: string, setId: string) => void
   onExerciseResolved: (exercise: WorkoutExerciseWithSets) => void
 }
 
-export default function ExerciseCard({ sessionId, exercise, previousSets, onSetSaved, onSetDeleted, onExerciseResolved }: ExerciseCardProps) {
+// Phase 2E — the prescription snapshot has two possible shapes depending on
+// which product it was started from (lib/services/workout.ts's
+// ExercisePrescriptionSnapshot union): Individual's effort/progression/
+// intent, or Gym's cue/muscle_group. `sets`/`reps`/`rest_seconds` are common
+// to both. Never guessed — the presence of `effort` is what distinguishes
+// them, matching the union's actual shape exactly.
+function isIndividualPrescription(p: WorkoutExerciseWithSets['prescription']): p is WorkoutExerciseWithSets['prescription'] & { effort: string; progression: string; intent: string } {
+  return 'effort' in p
+}
+
+export default function ExerciseCard({ sessionId, exercise, previousSets, context = 'individual', onSetSaved, onSetDeleted, onExerciseResolved }: ExerciseCardProps) {
+  const COLORS = resolveWorkoutColors(context)
   const { showLoad, showReps, showDuration } = modalityFields(exercise.tracking_modality)
   const [desiredRowCount, setDesiredRowCount] = useState(exercise.prescription.sets)
   const [confirmDeleteSetNumber, setConfirmDeleteSetNumber] = useState<number | null>(null)
@@ -30,6 +42,8 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
   const visibleSetNumbers = computeVisibleSetNumbers(desiredRowCount, loggedNumbers, 0)
   const previousBySetNumber = new Map((previousSets ?? []).map(s => [s.set_number, s]))
   const resolved = exercise.status !== 'pending'
+  const prescription = exercise.prescription
+  const individualPrescription = isIndividualPrescription(prescription)
 
   const addSet = () => setDesiredRowCount(visibleSetNumbers.length + 1)
 
@@ -40,7 +54,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
     if (existing) {
       setDeleting(true)
       try {
-        const res = await fetch(`/api/workouts/sets/${existing.id}`, { method: 'DELETE' })
+        const res = await fetch(`/api/workouts/sets/${existing.id}?context=${context}`, { method: 'DELETE' })
         if (!res.ok) {
           const data = await res.json().catch(() => ({}))
           toast.error(data.error || 'Could not delete set')
@@ -65,7 +79,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
     setActionBusy(true)
     try {
       const res = await fetch(`/api/workouts/${sessionId}/exercises/${exercise.id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'complete' }),
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'complete', context }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.error || 'Could not complete exercise'); return }
@@ -83,7 +97,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
     setActionBusy(true)
     try {
       const res = await fetch(`/api/workouts/${sessionId}/exercises/${exercise.id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'skip', reason: skipReason }),
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'skip', reason: skipReason, context }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.error || 'Could not skip exercise'); return }
@@ -98,7 +112,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
   }
 
   return (
-    <div className="rounded-2xl p-4 sm:p-5" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+    <div className="rounded-2xl p-4 sm:p-5" style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}` }}>
       <div className="flex items-start justify-between gap-3 mb-1">
         <h2 className="text-white font-syne font-bold text-lg leading-snug">{exercise.exercise_name}</h2>
         {resolved && (
@@ -106,7 +120,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
             className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0"
             style={{
               background: exercise.status === 'completed' ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
-              color: exercise.status === 'completed' ? INDIVIDUAL_COLORS.emerald : '#F59E0B',
+              color: exercise.status === 'completed' ? COLORS.emerald : '#F59E0B',
             }}
           >
             {exercise.status}
@@ -114,9 +128,14 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
         )}
       </div>
       <p className="text-white/40 text-xs mb-1">
-        {exercise.prescription.sets} sets × {exercise.prescription.reps} · Rest {exercise.prescription.rest_seconds}s · {exercise.prescription.effort}
+        {prescription.sets} sets × {prescription.reps} · Rest {prescription.rest_seconds}s{individualPrescription ? ` · ${prescription.effort}` : ''}
       </p>
-      {exercise.prescription.intent && <p className="text-white/30 text-xs leading-relaxed mb-4">{exercise.prescription.intent}</p>}
+      {individualPrescription && prescription.intent && <p className="text-white/30 text-xs leading-relaxed mb-4">{prescription.intent}</p>}
+      {!individualPrescription && (prescription.cue || prescription.muscle_group) && (
+        <p className="text-white/30 text-xs leading-relaxed mb-4">
+          {prescription.muscle_group}{prescription.muscle_group && prescription.cue ? ' — ' : ''}{prescription.cue}
+        </p>
+      )}
       {exercise.status === 'skipped' && exercise.skipped_reason && (
         <p className="text-xs mb-4" style={{ color: '#F59E0B' }}>Skipped — {exercise.skipped_reason}</p>
       )}
@@ -131,7 +150,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
         <span className="w-9 shrink-0" />
       </div>
 
-      <div className="divide-y" style={{ borderColor: INDIVIDUAL_COLORS.cardBorder }}>
+      <div className="divide-y" style={{ borderColor: COLORS.cardBorder }}>
         {visibleSetNumbers.map(n =>
           confirmDeleteSetNumber === n ? (
             <div key={n} className="flex items-center justify-between gap-3 py-2">
@@ -140,7 +159,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
                 <button type="button" onClick={confirmDelete} disabled={deleting} className="px-3 py-2 rounded-lg text-xs font-semibold min-h-[36px]" style={{ background: 'rgba(239,68,68,0.15)', color: '#F87171' }}>
                   {deleting ? 'Deleting…' : 'Delete'}
                 </button>
-                <button type="button" onClick={() => setConfirmDeleteSetNumber(null)} disabled={deleting} className="px-3 py-2 rounded-lg text-xs min-h-[36px]" style={{ color: INDIVIDUAL_COLORS.textFaint }}>
+                <button type="button" onClick={() => setConfirmDeleteSetNumber(null)} disabled={deleting} className="px-3 py-2 rounded-lg text-xs min-h-[36px]" style={{ color: COLORS.textFaint }}>
                   Cancel
                 </button>
               </div>
@@ -154,6 +173,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
               setNumber={n}
               existingSet={exercise.sets.find(s => s.set_number === n)}
               previousSet={previousBySetNumber.get(n)}
+              context={context}
               onSaved={set => onSetSaved(exercise.id, set)}
               onDeleteRequest={setNumber => setConfirmDeleteSetNumber(setNumber)}
             />
@@ -165,7 +185,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
         type="button"
         onClick={addSet}
         className="mt-3 text-xs font-semibold px-3 py-2.5 rounded-lg min-h-[40px]"
-        style={{ color: INDIVIDUAL_COLORS.blue, background: 'rgba(59,130,246,0.08)' }}
+        style={{ color: COLORS.blue, background: 'rgba(59,130,246,0.08)' }}
       >
         + Add Set
       </button>
@@ -176,7 +196,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
           onClick={() => setSkipOpen(true)}
           disabled={actionBusy || resolved}
           className="flex-1 py-3 rounded-xl text-sm font-semibold min-h-[48px] disabled:opacity-40"
-          style={{ background: 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.6)' }}
+          style={{ background: 'transparent', border: `1px solid ${COLORS.cardBorder}`, color: 'rgba(255,255,255,0.6)' }}
         >
           Skip
         </button>
@@ -185,7 +205,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
           onClick={handleComplete}
           disabled={actionBusy || resolved}
           className="flex-1 py-3 rounded-xl text-sm font-bold text-black min-h-[48px] disabled:opacity-40"
-          style={{ background: INDIVIDUAL_COLORS.gradient }}
+          style={{ background: COLORS.gradient }}
         >
           Complete Exercise
         </button>
@@ -196,6 +216,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
         title="Skip this exercise?"
         confirmLabel="Skip Exercise"
         loading={actionBusy}
+        context={context}
         onConfirm={handleSkip}
         onClose={() => { setSkipOpen(false); setSkipReason(null) }}
       >
@@ -208,8 +229,8 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, onSetS
               onClick={() => setSkipReason(r => (r === reason ? null : reason))}
               className="text-left px-3 py-3 rounded-lg text-sm min-h-[44px]"
               style={{
-                background: skipReason === reason ? 'rgba(59,130,246,0.15)' : INDIVIDUAL_COLORS.card,
-                border: `1px solid ${skipReason === reason ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`,
+                background: skipReason === reason ? 'rgba(59,130,246,0.15)' : COLORS.card,
+                border: `1px solid ${skipReason === reason ? COLORS.blue : COLORS.cardBorder}`,
                 color: 'white',
               }}
             >

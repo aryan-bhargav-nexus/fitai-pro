@@ -7,8 +7,8 @@ import type { IndividualWorkoutPlan, IndividualTrainingDay, IndividualExercisePr
 import { VYRA_NAME } from '@/lib/individual/vyra'
 import NextBlockButton from './NextBlockButton'
 import VyraTrigger from './VyraTrigger'
-import ResumeWorkoutBanner from './workout/ResumeWorkoutBanner'
-import StartDayWorkoutButton from './workout/StartDayWorkoutButton'
+import ResumeWorkoutBanner from '@/components/workout/ResumeWorkoutBanner'
+import StartDayWorkoutButton from '@/components/workout/StartDayWorkoutButton'
 
 interface WorkoutBlockViewProps {
   plan: IndividualWorkoutPlan

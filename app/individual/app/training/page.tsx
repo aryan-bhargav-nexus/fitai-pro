@@ -52,7 +52,7 @@ export default async function IndividualTrainingPage() {
   let hasActiveWorkout = false
   let activeWorkoutDayLabel: string | null = null
   if (individualPlan) {
-    const active = await getActiveWorkout(supabase, user!.id)
+    const active = await getActiveWorkout(supabase, user!.id, 'individual')
     if (active.ok && active.data) {
       hasActiveWorkout = true
       activeWorkoutDayLabel = active.data.session.source_day_label

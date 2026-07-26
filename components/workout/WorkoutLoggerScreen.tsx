@@ -3,25 +3,37 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import WorkoutTimer from './WorkoutTimer'
 import ExerciseCard from './ExerciseCard'
 import ConfirmSheet from './ConfirmSheet'
 import WorkoutSummaryView from './WorkoutSummaryView'
+import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
 import { computeExerciseCounts, computeWorkoutSummary, resolveInitialExerciseIndex, type WorkoutSummaryData } from '@/lib/individual/workoutUi'
 import type { WorkoutBundle, WorkoutExerciseWithSets, WorkoutSetRow, WorkoutSessionRow } from '@/lib/services/workout'
 
 interface WorkoutLoggerScreenProps {
   initialBundle: WorkoutBundle
   previousPerformance: Record<string, WorkoutSetRow[]>
+  context?: WorkoutVisualContext
+}
+
+const TRAINING_ROUTE: Record<WorkoutVisualContext, string> = {
+  individual: '/individual/app/training',
+  gym: '/member-dashboard',
 }
 
 // Part 3 — the focused active-workout screen. Orchestrates state only;
 // every actual business rule (modality fields, row counts, elapsed time,
 // counts, summary math) lives in lib/individual/workoutUi.ts so it's
-// unit-testable without a browser.
-export default function WorkoutLoggerScreen({ initialBundle, previousPerformance }: WorkoutLoggerScreenProps) {
+// unit-testable without a browser. Phase 2E — this is the ONE shared logger
+// for both Individual and Gym member workouts (Part 2's explicit "do not
+// build a second workout logger"): `context` selects only the palette
+// (resolveWorkoutColors), the API `context` field sent with every request
+// (so the server resolves the right profile), and where "back to
+// training"/abandon land — every other behavior is identical.
+export default function WorkoutLoggerScreen({ initialBundle, previousPerformance, context = 'individual' }: WorkoutLoggerScreenProps) {
   const router = useRouter()
+  const COLORS = resolveWorkoutColors(context)
   const [bundle, setBundle] = useState(initialBundle)
   const [currentIndex, setCurrentIndex] = useState(() => resolveInitialExerciseIndex(initialBundle.exercises))
   const [view, setView] = useState<'active' | 'summary'>('active')
@@ -68,7 +80,7 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
   const handleFinish = async () => {
     setBusy(true)
     try {
-      const res = await fetch(`/api/workouts/${bundle.session.id}/complete`, { method: 'POST' })
+      const res = await fetch(`/api/workouts/${bundle.session.id}/complete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ context }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.error || 'Could not finish workout'); return }
       const session = data.workout as WorkoutSessionRow
@@ -86,11 +98,11 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
   const handleAbandon = async () => {
     setBusy(true)
     try {
-      const res = await fetch(`/api/workouts/${bundle.session.id}/abandon`, { method: 'POST' })
+      const res = await fetch(`/api/workouts/${bundle.session.id}/abandon`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ context }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.error || 'Could not end workout'); setBusy(false); return }
       toast.success('Saved to your history as abandoned.')
-      router.push('/individual/app/training')
+      router.push(TRAINING_ROUTE[context])
     } catch {
       toast.error('Could not end workout — check your connection and try again')
       setBusy(false)
@@ -98,7 +110,7 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
   }
 
   if (view === 'summary' && summary) {
-    return <WorkoutSummaryView summary={summary} dayLabel={bundle.session.source_day_label} />
+    return <WorkoutSummaryView summary={summary} dayLabel={bundle.session.source_day_label} context={context} />
   }
   if (!currentExercise) return null
 
@@ -116,7 +128,7 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
         <button
           type="button" onClick={goPrev} disabled={currentIndex === 0} aria-label="Previous exercise"
           className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-lg disabled:opacity-30"
-          style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'white' }}
+          style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}`, color: 'white' }}
         >
           ‹
         </button>
@@ -126,7 +138,7 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
         <button
           type="button" onClick={goNext} disabled={currentIndex === exercises.length - 1} aria-label="Next exercise"
           className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-lg disabled:opacity-30"
-          style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'white' }}
+          style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}`, color: 'white' }}
         >
           ›
         </button>
@@ -136,6 +148,7 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
         sessionId={bundle.session.id}
         exercise={currentExercise}
         previousSets={previousPerformance[currentExercise.exercise_id ?? '']}
+        context={context}
         onSetSaved={handleSetSaved}
         onSetDeleted={handleSetDeleted}
         onExerciseResolved={handleExerciseResolved}
@@ -145,20 +158,20 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
         <button
           type="button" onClick={() => setFinishOpen(true)}
           className="flex-1 py-3.5 rounded-xl font-bold text-black text-sm min-h-[48px] order-1"
-          style={{ background: INDIVIDUAL_COLORS.gradient }}
+          style={{ background: COLORS.gradient }}
         >
           Finish Workout
         </button>
         <button
           type="button" onClick={() => setAbandonOpen(true)}
           className="flex-1 sm:flex-none sm:px-5 py-3.5 rounded-xl font-semibold text-sm min-h-[48px] order-2"
-          style={{ background: 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.5)' }}
+          style={{ background: 'transparent', border: `1px solid ${COLORS.cardBorder}`, color: 'rgba(255,255,255,0.5)' }}
         >
           End without completing
         </button>
       </div>
 
-      <ConfirmSheet open={finishOpen} title="Finish workout?" confirmLabel="Finish Workout" loading={busy} onConfirm={handleFinish} onClose={() => setFinishOpen(false)}>
+      <ConfirmSheet open={finishOpen} title="Finish workout?" confirmLabel="Finish Workout" loading={busy} context={context} onConfirm={handleFinish} onClose={() => setFinishOpen(false)}>
         <ul className="text-white/60 text-sm space-y-1.5">
           <li>{counts.completed} exercise{counts.completed === 1 ? '' : 's'} completed</li>
           <li>{counts.skipped} skipped</li>
@@ -166,7 +179,7 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
         </ul>
       </ConfirmSheet>
 
-      <ConfirmSheet open={abandonOpen} title="End this workout?" confirmLabel="End Without Completing" danger loading={busy} onConfirm={handleAbandon} onClose={() => setAbandonOpen(false)}>
+      <ConfirmSheet open={abandonOpen} title="End this workout?" confirmLabel="End Without Completing" danger loading={busy} context={context} onConfirm={handleAbandon} onClose={() => setAbandonOpen(false)}>
         <p className="text-white/50 text-sm leading-relaxed">
           This workout will be saved to your history as abandoned — nothing you&rsquo;ve logged will be lost, but it won&rsquo;t count as completed.
         </p>

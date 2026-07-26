@@ -4,11 +4,11 @@ import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { abandonWorkout } from '@/lib/services/workout'
-import { requireUser, workoutErrorResponse } from '../../_lib'
+import { requireUser, workoutErrorResponse, resolveContextParam } from '../../_lib'
 
 // Part 13 — never deletes the session or its sets. Idempotent: abandoning an
 // already-abandoned workout returns it unchanged.
-export async function POST(_req: Request, { params }: { params: { sessionId: string } }) {
+export async function POST(req: Request, { params }: { params: { sessionId: string } }) {
   try {
     const { supabase, user } = await requireUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -17,7 +17,9 @@ export async function POST(_req: Request, { params }: { params: { sessionId: str
       return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
     }
 
-    const result = await abandonWorkout(supabase, user.id, params.sessionId)
+    const body = await req.json().catch(() => ({}))
+    const context = resolveContextParam((body as { context?: unknown })?.context)
+    const result = await abandonWorkout(supabase, user.id, context, params.sessionId)
     if (!result.ok) return workoutErrorResponse(result)
 
     if (!result.data.alreadyDone) {

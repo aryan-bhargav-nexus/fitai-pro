@@ -3,6 +3,8 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import MemberDashboardClient from './MemberDashboardClient'
 import { getAttendanceStats } from '@/lib/services/attendance'
 import { getOrComputeScore } from '@/lib/services/score'
+import { getActiveWorkout } from '@/lib/services/workout'
+import { safeParseGymWorkoutPlan } from '@/lib/gym/planSchema'
 
 export default async function MemberDashboardPage() {
   const supabase = createClient()
@@ -41,6 +43,24 @@ export default async function MemberDashboardPage() {
     getOrComputeScore(serviceClient, profileId).catch(() => null),
   ])
 
+  // Phase 2E Part 11 — Gym member workout-logging entry point. Every role/
+  // audience combination other than audience='gym' + role='member' has
+  // already been redirected away above, so `profile.id` here is guaranteed
+  // to be exactly the row getActiveWorkout(..., 'gym') itself would resolve
+  // (Part 15 — never assumed via is_primary for the workout resolution
+  // itself; that resolution happens inside the service layer, this is only
+  // reading its result). Part 6 — a plan that isn't gym_v1 (or doesn't
+  // parse) is a distinct, expected, non-error "not trackable yet" state,
+  // never fuzzy-matched or silently upgraded.
+  let hasActiveWorkout = false
+  let activeWorkoutDayLabel: string | null = null
+  const active = await getActiveWorkout(supabase, user.id, 'gym')
+  if (active.ok && active.data) {
+    hasActiveWorkout = true
+    activeWorkoutDayLabel = active.data.session.source_day_label
+  }
+  const workoutTrackingEnabled = !!plansRes.data?.workout_plan && !!safeParseGymWorkoutPlan(plansRes.data.workout_plan as string)
+
   return (
     <MemberDashboardClient
       profile={profile}
@@ -52,6 +72,9 @@ export default async function MemberDashboardPage() {
       attendanceCount={attendanceStats.totalCheckins}
       recentDates={attendanceStats.checkinDates.slice(0, 7)}
       score={score}
+      hasActiveWorkout={hasActiveWorkout}
+      activeWorkoutDayLabel={activeWorkoutDayLabel}
+      workoutTrackingEnabled={workoutTrackingEnabled}
     />
   )
 }

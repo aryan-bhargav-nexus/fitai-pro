@@ -26,6 +26,10 @@ interface Props {
   attendanceCount?: number
   recentDates?: string[]
   score?: VytalScoreBreakdown | null
+  // Phase 2E — Gym member workout-logging entry point (Part 11).
+  hasActiveWorkout?: boolean
+  activeWorkoutDayLabel?: string | null
+  workoutTrackingEnabled?: boolean
 }
 
 type Tab = 'home' | 'assessment' | 'workout' | 'nutrition' | 'progress'
@@ -100,6 +104,7 @@ function VytalScoreRing({ score }: { score: number }) {
 export default function MemberDashboardClient({
   profile, inbody, plans, history, userId, isFree = false,
   attendanceCount = 0, recentDates = [], score = null,
+  hasActiveWorkout = false, activeWorkoutDayLabel = null, workoutTrackingEnabled = false,
 }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('home')
   const [checkingIn, setCheckingIn] = useState(false)
@@ -315,7 +320,15 @@ export default function MemberDashboardClient({
                 <div>
                   <MedicalDisclaimer className="mb-5" />
                   {activeTab === 'assessment' && <AssessmentTab assessment={plans.trainer_assessment} />}
-                  {activeTab === 'workout' && <WorkoutTab workoutPlan={plans.workout_plan} isFree={isFree} />}
+                  {activeTab === 'workout' && (
+                    <WorkoutTab
+                      workoutPlan={plans.workout_plan}
+                      isFree={isFree}
+                      hasActiveWorkout={hasActiveWorkout}
+                      activeWorkoutDayLabel={activeWorkoutDayLabel}
+                      workoutTrackingEnabled={workoutTrackingEnabled}
+                    />
+                  )}
                   {activeTab === 'nutrition' && (isFree
                     ? <Paywall title="Your nutrition plan is locked" desc="Personalised, allergen-safe nutrition is part of a subscription. Upgrade to unlock your full meal plan." />
                     : <NutritionTab nutritionPlan={plans.nutrition_plan} />)}
