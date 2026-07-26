@@ -6,9 +6,21 @@ interface Exercise {
   name: string
   sets: number
   reps: string
-  rest: string
+  // Legacy free-text Gym plans carry `rest` as a display-ready string (e.g.
+  // "150s"). Phase 2E.1's canonical gym_v1 plans carry `rest_seconds` as a
+  // number instead (part of the same structured contract as exercise_id) —
+  // both are supported here so this one renderer serves both plan
+  // generations without a fork. exercise_id itself is deliberately not
+  // declared/read here — it is never displayed (Part 10).
+  rest?: string
+  rest_seconds?: number
   cue: string
   muscle_group?: string
+}
+
+function formatRest(ex: Exercise): string {
+  if (ex.rest_seconds != null) return `${ex.rest_seconds}s`
+  return ex.rest ?? '—'
 }
 
 interface Day {
@@ -150,7 +162,7 @@ export default function WorkoutTab({ workoutPlan, isFree = false }: WorkoutTabPr
                           </td>
                           <td className="py-3 px-3 text-center font-mono font-bold" style={{ color: '#3B82F6' }}>{ex.sets}</td>
                           <td className="py-3 px-3 text-center text-white/70">{ex.reps}</td>
-                          <td className="py-3 px-3 text-center text-white/40 text-xs">{ex.rest}</td>
+                          <td className="py-3 px-3 text-center text-white/40 text-xs">{formatRest(ex)}</td>
                           <td className="py-3 pl-3 text-white/50 text-xs leading-relaxed max-w-xs">{ex.cue}</td>
                         </tr>
                       ))}

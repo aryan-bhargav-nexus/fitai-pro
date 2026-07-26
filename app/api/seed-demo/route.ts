@@ -30,21 +30,31 @@ Explosive lower-body power, posterior-chain strength, progressive hypertrophy ac
 ## Goal Feasibility
 Target vertical-jump increase in 12 weeks is realistic with consistent plyometrics + strength and adequate protein.`
 
+// Phase 2E.1 — demo data now uses the canonical gym_v1 contract (real
+// exercise_id values resolving through lib/individual/exerciseLibrary.ts,
+// including the trap_bar_deadlift/box_jump/weighted_pull_up entries Phase
+// 2E.1 added specifically because this demo data needed them) rather than
+// the old free-text shape, so this demo identity is honest proof that
+// workout logging (Phase 2E, once restarted) can consume a real Gym plan
+// without any name-matching guesswork — see Phase 2E.1 Part 13's success
+// condition. `name` fields intentionally already match the catalog's
+// canonical display name (generation would overwrite them anyway).
 const DEMO_WORKOUT = JSON.stringify({
+  format: 'gym_v1',
   plan_name: 'Power & Hypertrophy — 4 Day',
   overview: 'Blends explosive plyometrics with progressive strength to raise power and lean mass.',
   days: [
     { day: 'Monday', focus: 'Lower — Power', warmup: '5 min bike, hips + ankles',
       exercises: [
-        { name: 'Trap-bar Deadlift', sets: 4, reps: '5', rest: '150s', cue: 'Drive floor away, flat back', muscle_group: 'Posterior chain' },
-        { name: 'Box Jumps', sets: 5, reps: '3', rest: '90s', cue: 'Land soft, full hip extension', muscle_group: 'Power' },
-        { name: 'Bulgarian Split Squat', sets: 3, reps: '8/leg', rest: '90s', cue: 'Vertical shin', muscle_group: 'Quads/Glutes' },
+        { exercise_id: 'trap_bar_deadlift', name: 'Trap-Bar Deadlift', sets: 4, reps: '5', rest_seconds: 150, cue: 'Drive floor away, flat back', muscle_group: 'Posterior chain' },
+        { exercise_id: 'box_jump', name: 'Box Jump', sets: 5, reps: '3', rest_seconds: 90, cue: 'Land soft, full hip extension', muscle_group: 'Power' },
+        { exercise_id: 'bulgarian_split_squat', name: 'Bulgarian Split Squat', sets: 3, reps: '8/leg', rest_seconds: 90, cue: 'Vertical shin', muscle_group: 'Quads/Glutes' },
       ], cooldown: 'Hip flexor + calf stretch', notes: 'Jumps before fatigue.' },
     { day: 'Wednesday', focus: 'Upper — Strength', warmup: 'Band pull-aparts',
       exercises: [
-        { name: 'Barbell Bench Press', sets: 4, reps: '6', rest: '150s', cue: 'Tuck elbows', muscle_group: 'Chest' },
-        { name: 'Weighted Pull-ups', sets: 4, reps: '6', rest: '120s', cue: 'Full hang to chin over bar', muscle_group: 'Back' },
-        { name: 'DB Shoulder Press', sets: 3, reps: '10', rest: '90s', cue: 'Ribs down', muscle_group: 'Shoulders' },
+        { exercise_id: 'barbell_bench_press', name: 'Barbell Bench Press', sets: 4, reps: '6', rest_seconds: 150, cue: 'Tuck elbows', muscle_group: 'Chest' },
+        { exercise_id: 'weighted_pull_up', name: 'Weighted Pull-Up', sets: 4, reps: '6', rest_seconds: 120, cue: 'Full hang to chin over bar', muscle_group: 'Back' },
+        { exercise_id: 'db_shoulder_press', name: 'Dumbbell Shoulder Press', sets: 3, reps: '10', rest_seconds: 90, cue: 'Ribs down', muscle_group: 'Shoulders' },
       ], cooldown: 'Lat + pec stretch', notes: 'Add load when top reps hit.' },
   ],
   weekly_notes: 'Two more sessions (Fri lower hypertrophy, Sat upper) follow the same structure.',

@@ -5,6 +5,7 @@ import {
   generateIndividualWorkoutPlan, generateIndividualNutritionPlan, generateIndividualPlanRationale,
   type IndividualProfileForAI,
 } from '@/lib/individual/generation'
+import { generateGymWorkoutPlan, type GymProfileForAI } from '@/lib/gym/generation'
 import { findAllergenViolations } from '@/lib/individual/safetyCheck'
 import { getExcludedEquipmentTags, getRecurringDietaryConstraints } from '@/lib/individual/vyraMemory'
 import { sendPlanReadyEmail } from '@/lib/resend'
@@ -296,6 +297,29 @@ export async function POST(req: NextRequest) {
       supplements_ok: profile.supplements_ok === true,
     }
 
+    // Phase 2E.1 — the canonical-catalog subset of profileForAI needed for
+    // Gym workout generation. Built unconditionally (cheap object literal);
+    // consumed by both the free-tier taster and the full paid/onboarding/
+    // regeneration path below (Phase 2E.1.1 Part 1 — every new Gym workout
+    // plan uses this, no free/preview exception). Nutrition/assessment
+    // generation for Gym remains untouched (Part 12).
+    const gymProfileForAI: GymProfileForAI = {
+      name: profileForAI.name,
+      age: profileForAI.age,
+      gender: profileForAI.gender,
+      primary_goal: profileForAI.primary_goal,
+      training_experience: profileForAI.training_experience,
+      days_available: profileForAI.days_available,
+      available_equipment: profileForAI.available_equipment,
+      sport: profileForAI.sport,
+      position: profileForAI.position,
+      team: profileForAI.team,
+      competition_date: profileForAI.competition_date,
+      injury_history: profileForAI.injury_history,
+      medical_considerations: profileForAI.medical_considerations,
+      plan_tier: tierLevel,
+    }
+
     const inbodyForAI = {
       weight_kg: inbody.weight_kg,
       skeletal_muscle_mass_kg: inbody.smm_kg,
@@ -313,12 +337,26 @@ export async function POST(req: NextRequest) {
 
     if (isFree) {
       // Free preview: generate ONLY a 3-day workout taster. The rest is
-      // locked. Unchanged for Individual's free tier too — this is the same
-      // 3-day-taster promise made at signup (app/try/page.tsx); the new
-      // Split A/B Training Intelligence pipeline below is paid-tier only.
-      try {
-        workout = await generateWorkoutPlan({ ...profileForAI, preview: true }, inbodyForAI, 'Free 3-day workout preview.', getPrompt('workout_plan'))
-      } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', memberId: profileId }) }
+      // locked. Individual free tier is unchanged — still the pre-Phase-3
+      // free-text taster (out of scope per Phase 2E.1.1 Part 1; the new
+      // Split A/B Training Intelligence pipeline below remains paid-tier
+      // only). Gym (and Academy/Trainer) free tier, however, now goes
+      // through the SAME canonical gym_v1 generator as paid Gym plans
+      // (Phase 2E.1.1 Part 1) — the "it's just a preview" exception that
+      // used to let a free-tier Gym plan through the old free-text
+      // generateWorkoutPlan no longer exists. Every new Gym workout plan,
+      // free or paid, now carries gym_v1 + real exercise_id values, with no
+      // remaining path around that.
+      if (isIndividual) {
+        try {
+          workout = await generateWorkoutPlan({ ...profileForAI, preview: true }, inbodyForAI, 'Free 3-day workout preview.', getPrompt('workout_plan'))
+        } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', memberId: profileId }) }
+      } else {
+        try {
+          const plan = await generateGymWorkoutPlan({ ...gymProfileForAI, preview: true })
+          workout = JSON.stringify(plan)
+        } catch (e) { await logError('generate-plans:gym-workout-preview', e, { severity: 'warning', memberId: profileId }) }
+      }
       assessment = FREE_ASSESSMENT
       nutrition = FREE_NUTRITION_LOCKED
     } else if (isIndividual) {
@@ -458,10 +496,43 @@ export async function POST(req: NextRequest) {
         assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
       } catch (e) { await logError('generate-plans:assessment', e, { severity: 'warning', memberId: profileId }) }
 
+      // Phase 2E.1 — the ONE producer of a full (non-free-preview) Gym
+      // workout plan, covering onboarding, profile-triggered generation, AND
+      // manual regeneration alike (all three reach this same branch). Now
+      // canonical-catalog-constrained (lib/gym/generation.ts) instead of the
+      // old free-text generateWorkoutPlan. On failure, `workout` simply stays
+      // FALLBACK_WORKOUT (an empty-days shell — never a fabricated
+      // free-text exercise, so it satisfies "no new legacy plan" trivially)
+      // — deliberately NOT a fallback to the old free-text generator, which
+      // would recreate the exact problem this phase eliminates (Part 15).
+      let gymWorkoutGenerationFailed = false
       try {
-        workout = await generateWorkoutPlan(profileForAI, inbodyForAI, assessment, getPrompt('workout_plan'))
-      } catch (e) { await logError('generate-plans:workout', e, { severity: 'warning', memberId: profileId }) }
+        const plan = await generateGymWorkoutPlan(gymProfileForAI)
+        workout = JSON.stringify(plan)
+      } catch (e) {
+        gymWorkoutGenerationFailed = true
+        await logError('generate-plans:gym-workout', e, { severity: 'warning', memberId: profileId })
+      }
 
+      // Phase 2E.1.1 Part 2 — a REGENERATION failure must never destroy the
+      // member's existing usable workout by persisting the empty
+      // FALLBACK_WORKOUT shell over it (create_current_plan below would
+      // otherwise happily do exactly that). Mirrors the same
+      // abort-before-persistence principle Individual's isRegeneration
+      // branch already uses (see its `generationFailed` short-circuit
+      // above) — scoped to workout only, per this cleanup's explicit ask,
+      // not a general redesign of Gym regeneration. `lastPlan` is
+      // guaranteed non-null here: isRegeneration was already rejected
+      // earlier in this route if no current plan existed. An INITIAL
+      // generation failure (onboarding/profile-update, no prior plan to
+      // protect) is unaffected — FALLBACK_WORKOUT remains an acceptable,
+      // empty-but-safe first plan for that case.
+      if (isRegeneration && gymWorkoutGenerationFailed) {
+        return NextResponse.json({ error: "Couldn't regenerate your workout plan. Your existing plan is unchanged." }, { status: 502 })
+      }
+
+      // Nutrition generation for Gym is deliberately untouched (Part 12 —
+      // this phase is about workout exercise identity only).
       try {
         nutrition = await generateNutritionPlan(profileForAI, inbodyForAI, getPrompt('nutrition_plan'))
       } catch (e) { await logError('generate-plans:nutrition', e, { severity: 'warning', memberId: profileId }) }

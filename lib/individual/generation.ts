@@ -1,4 +1,4 @@
-import { getFlashJsonModel, getFlashModel } from '@/lib/gemini'
+import { getFlashModel, callJsonModelWithValidation } from '@/lib/gemini'
 import {
   resolveEquipmentTags, filterExercisesByEquipment, type EquipmentTag,
 } from './exerciseLibrary'
@@ -88,35 +88,6 @@ function equipmentCandidateBlock(equipmentTags: Set<EquipmentTag>, experience: s
     `${ex.exercise_id} | ${ex.name} | pattern:${ex.movement_pattern} | primary:${ex.primary_muscles.join('/')} | equipment:${ex.equipment.join('/')} | difficulty:${ex.difficulty} | family:${ex.substitution_family}`
   )
   return `AVAILABLE EXERCISES (select exercise_id ONLY from this list — never invent one; each entry's format is "exercise_id | name | pattern | primary muscles | equipment | difficulty | substitution family"). The person's training_experience is "${experience}" — beginners should draw mostly from difficulty:beginner and difficulty:intermediate entries; advanced users may draw from any:\n${lines.join('\n')}`
-}
-
-async function callJsonModelWithValidation<T>(
-  buildPrompt: (repairNote: string) => string,
-  schema: { safeParse: (v: unknown) => { success: boolean; data?: T; error?: unknown } },
-  maxAttempts = 2,
-): Promise<T> {
-  const model = getFlashJsonModel()
-  let repairNote = ''
-  let lastError: unknown = null
-
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const prompt = buildPrompt(repairNote)
-    const result = await model.generateContent(prompt)
-    const text = result.response.text()
-    let raw: unknown
-    try {
-      raw = JSON.parse(text)
-    } catch (e) {
-      lastError = e
-      repairNote = `\n\nYour previous response was not valid JSON. Return ONLY a single valid JSON object, no markdown fences, no commentary.`
-      continue
-    }
-    const parsed = schema.safeParse(raw)
-    if (parsed.success && parsed.data) return parsed.data
-    lastError = parsed.error
-    repairNote = `\n\nYour previous response failed schema validation: ${JSON.stringify(parsed.error)}. If any field exceeded a maximum length, SHORTEN that field's content — do not rewrite the rest of the response, and do not simply restate similarly long text. Correct it and return ONLY the fixed JSON object.`
-  }
-  throw new Error('Individual plan generation failed schema validation after retry: ' + String(lastError))
 }
 
 export async function generateIndividualWorkoutPlan(profile: IndividualProfileForAI): Promise<IndividualWorkoutPlan> {

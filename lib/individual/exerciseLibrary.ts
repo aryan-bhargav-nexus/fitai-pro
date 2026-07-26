@@ -1,20 +1,31 @@
-// Vytal Individual — equipment-aware exercise taxonomy (Phase 3, Part 7).
+// Vytal — canonical exercise taxonomy (originally Phase 3 Part 7, Individual-
+// only; promoted to the shared Vytal exercise catalog in Phase 2E.1 once Gym
+// workout generation needed the same stable exercise identity + tracking
+// modality Individual already had). Still physically under lib/individual/
+// deliberately — moving the file would touch every existing import across
+// splitLogic.ts, the workout-logging service, and both generation modules
+// for zero functional benefit (Phase 2E.1 Part 2: "functionality matters
+// more than folder naming"). Logically, this is no longer Individual-only:
+// lib/gym/generation.ts (Phase 2E.1) imports it exactly the same way
+// lib/individual/generation.ts does.
 //
 // This is deliberately NOT an exercise video/animation library — no media
 // today (`media_id` is a nullable placeholder for that future work). It
 // exists so exercise SELECTION can be constrained programmatically before
-// the AI ever runs, rather than trusting a prompt instruction alone:
-// Training Intelligence filters this list down to what the user's equipment
-// actually supports, and the model is only allowed to choose from what's
-// left. `substitution_family` is what lets Phase 4's AI Assistant (or this
-// phase's own fallback substitution logic, see splitLogic.ts) find a
-// same-intent replacement without re-reasoning from scratch — see Rule 4
-// (Phase 3 Part 2).
+// the AI ever runs, rather than trusting a prompt instruction alone: both
+// Individual's Training Intelligence and Gym's workout generation filter
+// this list down to what the member's equipment actually supports, and the
+// model is only allowed to choose from what's left. `substitution_family` is
+// what lets Phase 4's AI Assistant (or this phase's own fallback
+// substitution logic, see splitLogic.ts) find a same-intent replacement
+// without re-reasoning from scratch — see Rule 4 (Phase 3 Part 2).
 //
 // Coverage is intentionally modest (not hundreds of exercises) — enough per
 // movement pattern x equipment tier to make equipment-aware generation and
 // substitution reliable for V1, per the explicit Part 7 instruction not to
-// over-build this.
+// over-build this. Phase 2E.1 Part 4 added five entries closing gaps found
+// auditing real Gym-generated plan text (see EXERCISE_LIBRARY's trailing
+// "Gym coverage additions" section below) — same modesty bar applies.
 
 export type EquipmentTag =
   | 'bodyweight' | 'dumbbells' | 'barbell' | 'squat_rack' | 'bench' | 'kettlebells'
@@ -28,7 +39,7 @@ export type MovementPattern =
 export type SubstitutionFamily =
   | 'squat_quad_dominant' | 'hinge_hip_dominant' | 'horizontal_press' | 'horizontal_row'
   | 'overhead_press' | 'vertical_pull' | 'single_leg_squat' | 'single_leg_hinge'
-  | 'anti_extension_core' | 'anti_rotation_core' | 'loaded_carry' | 'steady_cardio'
+  | 'anti_extension_core' | 'anti_rotation_core' | 'loaded_carry' | 'steady_cardio' | 'explosive_power'
   | 'interval_cardio' | 'calf' | 'arm_isolation' | 'shoulder_isolation'
 
 // Workout Logging (Phase 2B/2B.1) — how a performed set of THIS exercise is
@@ -176,6 +187,38 @@ export const EXERCISE_LIBRARY: ExerciseDef[] = [
   { exercise_id: 'row_steady', name: 'Steady-State Rowing Machine', movement_pattern: 'cardio', primary_muscles: ['cardiovascular'], secondary_muscles: ['upper back', 'legs'], equipment: ['rowing_machine'], difficulty: 'beginner', substitution_family: 'steady_cardio', media_id: null, tracking_modality: 'duration' },
   { exercise_id: 'bw_intervals', name: 'Bodyweight Interval Circuit', movement_pattern: 'cardio', primary_muscles: ['cardiovascular'], secondary_muscles: ['full body'], equipment: ['bodyweight'], difficulty: 'intermediate', substitution_family: 'interval_cardio', media_id: null, tracking_modality: 'duration' },
   { exercise_id: 'treadmill_intervals', name: 'Treadmill Intervals', movement_pattern: 'cardio', primary_muscles: ['cardiovascular'], secondary_muscles: ['legs'], equipment: ['treadmill'], difficulty: 'intermediate', substitution_family: 'interval_cardio', media_id: null, tracking_modality: 'duration' },
+
+  // ---- Gym coverage additions (Phase 2E.1 Part 4) ----
+  // Found missing/mismatched by auditing real Gym-generated plan text
+  // (demo seed data + the spec's own worked examples) against this catalog:
+  // - trap_bar_deadlift: genuinely missing — the closest existing entry
+  //   (barbell_deadlift) is a different bar path/grip, not a safe stand-in.
+  //   No dedicated equipment tag exists for a trap bar in this V1 taxonomy,
+  //   so it's tagged 'barbell' as the nearest equipment-gating approximation
+  //   (any gym with barbell access commonly also racks a trap bar).
+  // - box_jump: genuinely missing — no plyometric/explosive-power entry
+  //   existed anywhere in the catalog. Reps-counted (landings), not loaded.
+  // - weighted_pull_up: the exact case Part 4 called out by name. pull_up
+  //   already exists as reps_only (bodyweight) — a WEIGHTED pull-up is a
+  //   materially different tracking behavior (external load + reps), so it
+  //   is its own canonical entry rather than silently inheriting reps_only
+  //   from pull_up, which would either reject or silently drop the load a
+  //   member actually logs.
+  // - kettlebell_swing: a materially common commercial-gym/kettlebell
+  //   exercise with no existing entry (kb_deadlift/kb_press don't cover it).
+  // - barbell_biceps_curl: only dumbbell/band curl variants existed;
+  //   barbell curls are a standard commercial-gym staple.
+  { exercise_id: 'trap_bar_deadlift', name: 'Trap-Bar Deadlift', movement_pattern: 'hinge', primary_muscles: ['glutes', 'hamstrings'], secondary_muscles: ['lower back', 'quadriceps'], equipment: ['barbell'], difficulty: 'intermediate', substitution_family: 'hinge_hip_dominant', media_id: null, tracking_modality: 'load_reps' },
+  // Deliberately its OWN substitution_family, not squat_quad_dominant: a
+  // plyometric power movement is not a valid same-intent substitute for a
+  // strength squat (different training purpose despite the shared
+  // movement_pattern/equipment) — sharing squat_quad_dominant would let
+  // findSubstitute() start proposing box_jump in place of e.g. hack_squat
+  // or back_squat, which Rule 4 (Phase 3 Part 2) explicitly forbids.
+  { exercise_id: 'box_jump', name: 'Box Jump', movement_pattern: 'squat', primary_muscles: ['quadriceps', 'glutes'], secondary_muscles: ['calves', 'core'], equipment: ['bodyweight'], difficulty: 'intermediate', substitution_family: 'explosive_power', media_id: null, tracking_modality: 'reps_only' },
+  { exercise_id: 'weighted_pull_up', name: 'Weighted Pull-Up', movement_pattern: 'vertical_pull', primary_muscles: ['lats'], secondary_muscles: ['biceps', 'upper back'], equipment: ['pull_up_bar'], difficulty: 'advanced', substitution_family: 'vertical_pull', media_id: null, tracking_modality: 'load_reps' },
+  { exercise_id: 'kettlebell_swing', name: 'Kettlebell Swing', movement_pattern: 'hinge', primary_muscles: ['glutes', 'hamstrings'], secondary_muscles: ['core', 'shoulders'], equipment: ['kettlebells'], difficulty: 'beginner', substitution_family: 'hinge_hip_dominant', media_id: null, tracking_modality: 'load_reps' },
+  { exercise_id: 'barbell_biceps_curl', name: 'Barbell Biceps Curl', movement_pattern: 'horizontal_pull', primary_muscles: ['biceps'], secondary_muscles: [], equipment: ['barbell'], difficulty: 'beginner', substitution_family: 'arm_isolation', media_id: null, tracking_modality: 'load_reps' },
 ]
 
 /** Onboarding checkbox label → normalized equipment tags this unlocks. */

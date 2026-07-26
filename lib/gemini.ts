@@ -50,6 +50,46 @@ export function getFlashJsonModel() {
   })
 }
 
+// Phase 3 (Individual) / Phase 2E.1 (Gym) — shared JSON-mode generation
+// harness: call the model, parse its response, validate it, and give it ONE
+// repair attempt with a specific error description before giving up. Lives
+// here (not in an audience-specific generation module) because it is
+// genuinely generic — it knows nothing about Individual or Gym plan shapes,
+// only "call a JSON model, validate the result against a caller-supplied
+// validator, retry with feedback on failure." `schema` only needs a
+// `safeParse` method, so callers can pass either a real Zod schema or a
+// custom validator function wrapped as `{ safeParse: myValidator }` (Gym's
+// generator does the latter, to add catalog-existence checks a Zod schema
+// alone can't express — see lib/gym/generation.ts).
+export async function callJsonModelWithValidation<T>(
+  buildPrompt: (repairNote: string) => string,
+  schema: { safeParse: (v: unknown) => { success: boolean; data?: T; error?: unknown } },
+  maxAttempts = 2,
+): Promise<T> {
+  const model = getFlashJsonModel()
+  let repairNote = ''
+  let lastError: unknown = null
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const prompt = buildPrompt(repairNote)
+    const result = await model.generateContent(prompt)
+    const text = result.response.text()
+    let raw: unknown
+    try {
+      raw = JSON.parse(text)
+    } catch (e) {
+      lastError = e
+      repairNote = `\n\nYour previous response was not valid JSON. Return ONLY a single valid JSON object, no markdown fences, no commentary.`
+      continue
+    }
+    const parsed = schema.safeParse(raw)
+    if (parsed.success && parsed.data) return parsed.data
+    lastError = parsed.error
+    repairNote = `\n\nYour previous response failed validation: ${JSON.stringify(parsed.error)}. If any field exceeded a maximum length, SHORTEN that field's content — do not rewrite the rest of the response, and do not simply restate similarly long text. Correct it and return ONLY the fixed JSON object.`
+  }
+  throw new Error('AI plan generation failed validation after retry: ' + String(lastError))
+}
+
 export function getVisionModel() {
   return genAI.getGenerativeModel({
     model: MODEL,

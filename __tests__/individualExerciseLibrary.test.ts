@@ -158,3 +158,25 @@ describe('EXERCISE_LIBRARY — tracking modality catalog completeness', () => {
     }
   })
 })
+
+// Phase 2E.1 Part 4 — Gym coverage additions. These guard the exact scenario
+// the phase's worked example called out: a loaded variant must never
+// silently inherit its bodyweight sibling's modality.
+describe('Gym coverage additions (Phase 2E.1)', () => {
+  it('weighted_pull_up and pull_up are distinct entries with different tracking_modality', () => {
+    const weighted = getExerciseById('weighted_pull_up')
+    const bodyweight = getExerciseById('pull_up')
+    expect(weighted).toBeDefined()
+    expect(bodyweight).toBeDefined()
+    expect(weighted!.exercise_id).not.toBe(bodyweight!.exercise_id)
+    expect(weighted!.tracking_modality).toBe('load_reps')
+    expect(bodyweight!.tracking_modality).toBe('reps_only')
+  })
+
+  it('trap_bar_deadlift, box_jump, kettlebell_swing, and barbell_biceps_curl all resolve with a valid modality', () => {
+    expect(getExerciseById('trap_bar_deadlift')?.tracking_modality).toBe('load_reps')
+    expect(getExerciseById('box_jump')?.tracking_modality).toBe('reps_only')
+    expect(getExerciseById('kettlebell_swing')?.tracking_modality).toBe('load_reps')
+    expect(getExerciseById('barbell_biceps_curl')?.tracking_modality).toBe('load_reps')
+  })
+})
