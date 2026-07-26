@@ -5,8 +5,11 @@ import toast from 'react-hot-toast'
 import SetRow from './SetRow'
 import ConfirmSheet from './ConfirmSheet'
 import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
-import { modalityFields, computeVisibleSetNumbers, shouldCollapseRowOnDelete, SKIP_REASONS, type SkipReason } from '@/lib/individual/workoutUi'
+import { modalityFields, computeVisibleSetNumbers, shouldCollapseRowOnDelete, primaryAssistantQuestion, SKIP_REASONS, type SkipReason } from '@/lib/individual/workoutUi'
 import type { WorkoutExerciseWithSets, WorkoutSessionExerciseRow, WorkoutSetRow } from '@/lib/services/workout'
+import VyraTrigger from '@/components/individual-app/VyraTrigger'
+import { VYRA_NAME } from '@/lib/individual/vyra'
+import { useAIChat } from '@/components/member/AIChatProvider'
 
 interface ExerciseCardProps {
   sessionId: string
@@ -140,6 +143,28 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
         <p className="text-xs mb-4" style={{ color: '#F59E0B' }}>Skipped — {exercise.skipped_reason}</p>
       )}
 
+      {/* Phase 2F Part 2/14 — opened from an active exercise, the default
+          question is always "How do I do [canonical name]?", never the old
+          "equipment isn't available" default (that one stays put on the
+          plan-viewing screen as a secondary suggestion). exercise.exercise_id
+          is guaranteed for any startable session (Phase 2E.1), so this is
+          never rendered against an undefined name. */}
+      {context === 'individual' && exercise.exercise_id && (
+        <div className="mb-4">
+          <VyraTrigger
+            prefill={primaryAssistantQuestion(exercise.exercise_name) ?? undefined}
+            activeContext={{ surface: 'workout', sessionId, exerciseId: exercise.exercise_id }}
+            label={`Ask ${VYRA_NAME}`}
+            variant="subtle"
+          />
+        </div>
+      )}
+      {context === 'gym' && exercise.exercise_id && (
+        <div className="mb-4">
+          <AskAITrainerButton sessionId={sessionId} exerciseId={exercise.exercise_id} exerciseName={exercise.exercise_name} colorBlue={COLORS.blue} />
+        </div>
+      )}
+
       <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-white/30 font-semibold px-0.5 mb-1">
         <span className="w-5 shrink-0">Set</span>
         <span className="flex-1">Previous</span>
@@ -240,5 +265,25 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
         </div>
       </ConfirmSheet>
     </div>
+  )
+}
+
+// Phase 2F — Gym's equivalent of VyraTrigger. Only ever rendered when
+// context === 'gym' (so AIChatProvider is guaranteed mounted — see
+// app/member-dashboard/workout/page.tsx), kept as its own component so its
+// useAIChat() call obeys the rules of hooks (ExerciseCard itself never
+// calls both useVyra() and useAIChat() unconditionally).
+function AskAITrainerButton({ sessionId, exerciseId, exerciseName, colorBlue }: { sessionId: string; exerciseId: string; exerciseName: string; colorBlue: string }) {
+  const { openChat } = useAIChat()
+  const question = primaryAssistantQuestion(exerciseName)
+  return (
+    <button
+      type="button"
+      onClick={() => openChat(question ?? undefined, { surface: 'workout', sessionId, exerciseId })}
+      className="text-xs px-3 py-1.5 rounded-full font-medium"
+      style={{ background: 'rgba(59,130,246,0.1)', border: `1px solid ${colorBlue}40`, color: colorBlue }}
+    >
+      Ask AI Trainer
+    </button>
   )
 }

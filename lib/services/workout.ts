@@ -3,6 +3,7 @@ import { getExerciseById, type TrackingModality } from '@/lib/individual/exercis
 import { safeParseIndividualWorkoutPlan } from '@/lib/individual/planSchema'
 import { getActiveBlock } from '@/lib/individual/splitLogic'
 import { safeParseGymWorkoutPlan } from '@/lib/gym/planSchema'
+import { calculateTrainingSummary, type TrainingSummary } from './trainingSummary'
 
 export type { TrackingModality }
 
@@ -182,13 +183,19 @@ function err(code: WorkoutErrorCode, message: string): WorkoutError {
 // never from the request body) is what actually scopes this to the caller.
 // ============================================================
 
-interface WorkoutMemberProfile {
+export interface WorkoutMemberProfile {
   id: string
   gym_id: string | null
   context: WorkoutContext
 }
 
-async function resolveWorkoutMemberContext(
+// Exported (Phase 2F safety cleanup) so other domains that need the SAME
+// authoritative "which of this auth user's own profiles" answer — e.g.
+// app/api/chat/route.ts's Gym AI Trainer — reuse this one resolver instead
+// of growing a second, potentially-divergent copy (e.g. an is_primary-based
+// shortcut, which is wrong here: a dual-context member's primary profile
+// has nothing to do with which product they're actually acting as).
+export async function resolveWorkoutMemberContext(
   supabase: SupabaseClient,
   userId: string,
   context: WorkoutContext,
@@ -866,4 +873,143 @@ export async function getPreviousPerformance(
     result[exerciseId] = setsByChosenId.get(info.sessionExerciseId) ?? []
   })
   return { ok: true, data: result }
+}
+
+// ============================================================
+// Phase 2F Part 8 — getExercisePerformanceHistory. Like
+// getPreviousPerformance above, but returns the last N sessions containing
+// an exercise (not just the single most recent) — the read a future
+// exercise-history view and VYRA's training memory both need. Three flat
+// queries, no embedded joins (same shape as getWorkoutHistory), never mixes
+// profiles (Part 17). Includes abandoned sessions — a set logged before a
+// session was abandoned is still real performance data (Part 7: workout
+// history is the source of truth, never deleted).
+// ============================================================
+
+// How many of the member's own most-recent sessions are scanned before
+// filtering down to ones containing the requested exercise (Part 12/18) —
+// generous enough to cover several years of realistic training frequency
+// (3-5x/week ≈ 150-250 sessions/year) as a single bounded, indexed query
+// (idx_workout_sessions_member_started_at), regardless of true history length.
+const EXERCISE_HISTORY_SESSION_SCAN_LIMIT = 300
+
+export interface ExercisePerformanceSession {
+  sessionId: string
+  startedAt: string
+  status: 'completed' | 'abandoned'
+  exerciseName: string
+  tracking_modality: TrackingModality
+  sets: WorkoutSetRow[]
+}
+
+export async function getExercisePerformanceHistory(
+  supabase: SupabaseClient,
+  userId: string,
+  context: WorkoutContext,
+  exerciseId: string,
+  limit: number = 10,
+): Promise<WorkoutResult<ExercisePerformanceSession[]>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
+
+  const { data: sessionRows } = await supabase
+    .from('workout_sessions')
+    .select('id, started_at, status')
+    .eq('member_id', profile.id)
+    .in('status', ['completed', 'abandoned'])
+    .order('started_at', { ascending: false })
+    .limit(EXERCISE_HISTORY_SESSION_SCAN_LIMIT)
+  const sessions = (sessionRows ?? []) as { id: string; started_at: string; status: 'completed' | 'abandoned' }[]
+  if (sessions.length === 0) return { ok: true, data: [] }
+  const sessionById = new Map(sessions.map(s => [s.id, s]))
+
+  const { data: exerciseRows } = await supabase
+    .from('workout_session_exercises')
+    .select('id, session_id, exercise_name, tracking_modality')
+    .eq('exercise_id', exerciseId)
+    .in('session_id', sessions.map(s => s.id))
+  const matches = (exerciseRows ?? []) as { id: string; session_id: string; exercise_name: string; tracking_modality: TrackingModality }[]
+  if (matches.length === 0) return { ok: true, data: [] }
+
+  // Most recent `limit` sessions containing this exercise, newest first.
+  const ranked = matches
+    .map(m => ({ ...m, startedAt: sessionById.get(m.session_id)!.started_at }))
+    .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))
+    .slice(0, limit)
+
+  const { data: setRows } = await supabase
+    .from('workout_sets')
+    .select('*')
+    .in('session_exercise_id', ranked.map(r => r.id))
+    .order('set_number', { ascending: true })
+  const setsBySessionExercise = new Map<string, WorkoutSetRow[]>()
+  for (const s of (setRows ?? []) as WorkoutSetRow[]) {
+    const list = setsBySessionExercise.get(s.session_exercise_id) ?? []
+    list.push(s)
+    setsBySessionExercise.set(s.session_exercise_id, list)
+  }
+
+  return {
+    ok: true,
+    data: ranked.map(r => ({
+      sessionId: r.session_id,
+      startedAt: r.startedAt,
+      status: sessionById.get(r.session_id)!.status,
+      exerciseName: r.exercise_name,
+      tracking_modality: r.tracking_modality,
+      sets: setsBySessionExercise.get(r.id) ?? [],
+    })),
+  }
+}
+
+// ============================================================
+// Phase 2F Part 9 — getTrainingSummary. Fetches a bounded window of recent
+// sessions/exercises/sets (three flat queries, same shape as the reads
+// above) and hands the raw rows to trainingSummary.ts's pure calculator —
+// this function does no math itself, only I/O + resolution (Part 9: "do not
+// use an LLM for calculations that can be deterministic," kept out of the
+// prompt-building layer entirely).
+// ============================================================
+
+const TRAINING_SUMMARY_SESSION_SCAN_LIMIT = 60
+
+export async function getTrainingSummary(
+  supabase: SupabaseClient,
+  userId: string,
+  context: WorkoutContext,
+  windowDays: number = 30,
+): Promise<WorkoutResult<TrainingSummary>> {
+  const profile = await resolveWorkoutMemberContext(supabase, userId, context)
+  if (!profile) return err('UNAUTHORIZED', context === 'individual' ? 'No Individual profile found for this account' : 'No Gym member profile found for this account')
+
+  const { data: sessionRows } = await supabase
+    .from('workout_sessions')
+    .select('id, started_at, status')
+    .eq('member_id', profile.id)
+    .in('status', ['completed', 'abandoned'])
+    .order('started_at', { ascending: false })
+    .limit(TRAINING_SUMMARY_SESSION_SCAN_LIMIT)
+  const sessions = (sessionRows ?? []) as { id: string; started_at: string; status: 'completed' | 'abandoned' }[]
+  if (sessions.length === 0) return { ok: true, data: calculateTrainingSummary([], [], [], windowDays) }
+
+  const sessionIds = sessions.map(s => s.id)
+  const { data: exerciseRows } = await supabase
+    .from('workout_session_exercises')
+    .select('id, session_id, exercise_id, exercise_name, tracking_modality, status')
+    .in('session_id', sessionIds)
+  const exercises = (exerciseRows ?? []) as {
+    id: string; session_id: string; exercise_id: string | null
+    exercise_name: string; tracking_modality: TrackingModality; status: ExerciseStatus
+  }[]
+
+  let sets: { session_exercise_id: string; actual_load: number | null; actual_reps: number | null; actual_duration_seconds: number | null }[] = []
+  if (exercises.length > 0) {
+    const { data: setRows } = await supabase
+      .from('workout_sets')
+      .select('session_exercise_id, actual_load, actual_reps, actual_duration_seconds')
+      .in('session_exercise_id', exercises.map(e => e.id))
+    sets = setRows ?? []
+  }
+
+  return { ok: true, data: calculateTrainingSummary(sessions, exercises, sets, windowDays) }
 }

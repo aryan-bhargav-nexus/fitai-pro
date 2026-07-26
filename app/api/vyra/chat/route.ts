@@ -5,6 +5,7 @@ import { logError } from '@/lib/error-logger'
 import { assembleVyraContext } from '@/lib/individual/vyraContext'
 import { interpretVyraMessage } from '@/lib/individual/vyraIntent'
 import { resolveVyraAccess, vyraAccessDeniedResponse } from '@/lib/individual/vyraAccess'
+import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 import {
   buildWorkoutReplacementProposal, buildNutritionReplacementProposal,
   buildMealReplacementProposal, buildRecurringConstraintProposal,
@@ -30,13 +31,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many messages. Please slow down.' }, { status: 429 })
     }
 
-    const { message } = await req.json()
+    const { message, activeContext: rawActiveContext } = await req.json()
     if (!message || typeof message !== 'string' || !message.trim()) {
       return NextResponse.json({ error: 'A message is required.' }, { status: 400 })
     }
     if (message.length > 2000) {
       return NextResponse.json({ error: 'Message is too long.' }, { status: 400 })
     }
+    // Shape-only validation — this is never trusted as ownership (Part 3).
+    // assembleVyraContext -> assembleTrainingMemory -> getWorkoutSession
+    // independently re-resolves and owns-checks sessionId/exerciseId against
+    // this request's own authenticated user before using either value.
+    const activeContext: WorkoutAssistantActiveContext | undefined =
+      rawActiveContext && typeof rawActiveContext === 'object' && rawActiveContext.surface === 'workout' && typeof rawActiveContext.sessionId === 'string'
+        ? { surface: 'workout', sessionId: rawActiveContext.sessionId, exerciseId: typeof rawActiveContext.exerciseId === 'string' ? rawActiveContext.exerciseId : undefined }
+        : undefined
 
     const supabase = createServiceClient()
 
@@ -47,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
     const profile = access.profile!
 
-    const context = await assembleVyraContext(supabase, user.id)
+    const context = await assembleVyraContext(supabase, user.id, activeContext)
     if (!context) return NextResponse.json({ error: 'Could not load your context' }, { status: 404 })
 
     const { data: historyRows } = await supabase

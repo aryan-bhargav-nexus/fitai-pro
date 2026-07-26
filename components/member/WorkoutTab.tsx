@@ -108,6 +108,18 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
         ) : null
       )}
 
+      {/* Phase 2F Part 5 — same gate as StartDayWorkoutButton below: only
+          the actual Gym member dashboard passes workoutTrackingEnabled, so
+          this never appears on Individual's free-tier WorkoutTab fallback
+          (which points nowhere near /member-dashboard). */}
+      {showGymEntryPoint && workoutTrackingEnabled && (
+        <div className="flex justify-end -mt-2 mb-2">
+          <a href="/member-dashboard/history" className="text-xs font-medium px-3 py-1.5 rounded-full" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.4)', color: '#3B82F6' }}>
+            History
+          </a>
+        </div>
+      )}
+
       {plan.plan_name && (
         <div
           className="rounded-2xl p-5 mb-6"

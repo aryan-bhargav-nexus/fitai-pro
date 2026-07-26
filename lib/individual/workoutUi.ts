@@ -169,3 +169,40 @@ export const SKIP_REASONS = [
   'Other',
 ] as const
 export type SkipReason = (typeof SKIP_REASONS)[number]
+
+// ============================================================
+// Phase 2F Part 6 — historical-session duration. Same math as
+// computeWorkoutSummary's durationSeconds, factored out standalone so the
+// History UI can compute a completed/abandoned session's duration
+// (started_at -> completed_at ?? abandoned_at) without needing a full
+// exercises array.
+// ============================================================
+
+export function computeSessionDurationSeconds(startedAt: string, endedAt: string): number {
+  return Math.max(0, Math.floor((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000))
+}
+
+// ============================================================
+// Phase 2F Part 2/14 — VYRA/AI Trainer suggested-question rule, and the
+// structured "active exercise" context passed alongside it. Shared between
+// Individual (VYRA) and Gym (AI Trainer) — both trigger sites use the exact
+// same primary question and the exact same context shape (Part 16).
+// ============================================================
+
+/** Product rule: opening the assistant from an active exercise defaults the
+ *  suggested question to "How do I do [canonical name]?" — never a fuzzy
+ *  guess, never "How do I do undefined?" (Part 2). `exerciseName` must
+ *  already be the canonical snapshot stored on the session_exercise row. */
+export function primaryAssistantQuestion(exerciseName: string | null | undefined): string | null {
+  const trimmed = exerciseName?.trim()
+  return trimmed ? `How do I do ${trimmed}?` : null
+}
+
+/** Structured, server-verified context (Part 3) — the client only ever
+ *  supplies ids; the server independently resolves and owns-checks them
+ *  before trusting anything derived from `exerciseId`/`sessionId`. */
+export interface WorkoutAssistantActiveContext {
+  surface: 'workout'
+  sessionId: string
+  exerciseId?: string
+}

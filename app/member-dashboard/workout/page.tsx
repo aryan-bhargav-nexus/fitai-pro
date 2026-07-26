@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveWorkout, getPreviousPerformance } from '@/lib/services/workout'
 import WorkoutLoggerScreen from '@/components/workout/WorkoutLoggerScreen'
+import AIChatProvider from '@/components/member/AIChatProvider'
 
 // Phase 2E — the Gym member equivalent of app/individual/app/training/
 // workout/page.tsx, reusing the exact same shared logger (Part 2/12: a
@@ -34,9 +35,16 @@ export default async function GymMemberWorkoutPage() {
           <Link href="/member-dashboard" className="text-sm text-white/50 hover:text-white transition-colors">← Dashboard</Link>
         </div>
       </header>
-      <main className="px-4 md:px-6 py-6">
-        <WorkoutLoggerScreen context="gym" initialBundle={active.data} previousPerformance={previousPerformance} />
-      </main>
+      {/* Phase 2F — this route previously had no AI Trainer entry point at
+          all (member-dashboard's <AIChat/> only lives on the main dashboard
+          page). AIChatProvider mounts a floating trigger here for the first
+          time, and lets ExerciseCard's per-exercise trigger open the same
+          widget with structured active-exercise context (Part 3/14). */}
+      <AIChatProvider memberId={user.id}>
+        <main className="px-4 md:px-6 py-6">
+          <WorkoutLoggerScreen context="gym" initialBundle={active.data} previousPerformance={previousPerformance} />
+        </main>
+      </AIChatProvider>
     </div>
   )
 }

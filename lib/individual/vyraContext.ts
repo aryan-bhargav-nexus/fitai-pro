@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { safeParseIndividualWorkoutPlan, safeParseIndividualNutritionPlan } from './planSchema'
 import { getActiveBlock } from './splitLogic'
 import { firstNameOnly } from '@/lib/privacy/minimize'
+import { assembleTrainingMemory, serializeTrainingMemory, type TrainingMemory } from '@/lib/services/trainingMemory'
+import type { WorkoutAssistantActiveContext } from './workoutUi'
 
 // VYRA's controlled context assembler (Phase 4, Part 5). Deliberately NOT a
 // dump of everything Vytal knows about a person — only what's relevant to a
@@ -44,9 +46,18 @@ export interface VyraContext {
   recentCheckins: { domain: string; response: string; normalized_score: number | null; created_at: string }[]
   durableMemory: { memory_type: string; memory_key: string; memory_value: string }[]
   temporaryContext: { memory_type: string; memory_key: string; memory_value: string }[]
+  // Phase 2F Part 11/13 — actual logged training history/adherence, kept
+  // strictly separate from `plan` above (which is only the PRESCRIBED plan
+  // JSON, never what was actually performed). Always present but empty when
+  // there's no history yet; undefined only signals "not requested."
+  training: TrainingMemory
 }
 
-export async function assembleVyraContext(supabase: SupabaseClient, userId: string): Promise<VyraContext | null> {
+export async function assembleVyraContext(
+  supabase: SupabaseClient,
+  userId: string,
+  activeContext?: WorkoutAssistantActiveContext,
+): Promise<VyraContext | null> {
   // Phase 6.6: scoped to the Individual-audience row specifically — a
   // dual-context person whose primary identity is Gym must still get VYRA
   // grounded in their real Individual data, never an ambiguous default.
@@ -59,11 +70,15 @@ export async function assembleVyraContext(supabase: SupabaseClient, userId: stri
 
   if (!profile) return null
 
-  const [{ data: bca }, { data: plan }, { data: checkins }, { data: memoryRows }] = await Promise.all([
+  const [{ data: bca }, { data: plan }, { data: checkins }, { data: memoryRows }, training] = await Promise.all([
     supabase.from('inbody_reports').select('*').eq('member_id', profile.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('plans').select('id, workout_plan, nutrition_plan, generated_at').eq('member_id', profile.id).eq('is_current', true).maybeSingle(),
     supabase.from('individual_checkins').select('domain, response, normalized_score, created_at').eq('member_id', profile.id).order('created_at', { ascending: false }).limit(10),
     supabase.from('vyra_memory').select('scope, memory_type, memory_key, memory_value, expires_at').eq('member_id', profile.id).eq('status', 'active'),
+    // Server-verified independently inside assembleTrainingMemory ->
+    // getWorkoutSession — activeContext.sessionId is never trusted just
+    // because the client sent it (Part 3).
+    assembleTrainingMemory(supabase, userId, 'individual', { activeContext }),
   ])
 
   const workout = plan?.workout_plan ? safeParseIndividualWorkoutPlan(plan.workout_plan) : null
@@ -114,6 +129,7 @@ export async function assembleVyraContext(supabase: SupabaseClient, userId: stri
     recentCheckins: checkins || [],
     durableMemory: activeMemory.filter(m => m.scope === 'durable'),
     temporaryContext: activeMemory.filter(m => m.scope === 'temporary'),
+    training,
   }
 }
 
@@ -158,6 +174,13 @@ export function serializeVyraContext(ctx: VyraContext): string {
   if (ctx.recentCheckins.length) {
     lines.push(`Recent check-ins (most recent first): ${ctx.recentCheckins.slice(0, 5).map(c => `${c.domain}=${c.response}`).join(', ')}`)
   }
+
+  // Phase 2F Part 11/13 — actual logged training history, strictly separate
+  // from the prescribed-plan lines above. Bounded (see trainingMemory.ts) —
+  // never the full history.
+  lines.push('')
+  lines.push('--- Logged training history (what actually happened, not the plan) ---')
+  lines.push(serializeTrainingMemory(ctx.training))
 
   return lines.join('\n')
 }

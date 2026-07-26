@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
+import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 
 interface Message {
   id: string
@@ -12,10 +13,20 @@ interface Message {
 
 interface AIChatProps {
   memberId: string
+  /** Phase 2F — controlled-mode props. Omitted, this widget behaves exactly
+   *  as before (self-toggling, no prefill). Supplied (by AIChatProvider),
+   *  open state and the initial message are driven externally so a "Ask AI
+   *  Trainer" trigger elsewhere on the page can open this same widget. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  initialPrefill?: string
+  activeContext?: WorkoutAssistantActiveContext
 }
 
-export default function AIChat({ memberId }: AIChatProps) {
-  const [open, setOpen] = useState(false)
+export default function AIChat({ memberId, open: controlledOpen, onOpenChange, initialPrefill, activeContext }: AIChatProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const open = controlledOpen ?? uncontrolledOpen
+  const setOpen = (next: boolean) => { onOpenChange ? onOpenChange(next) : setUncontrolledOpen(next) }
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome',
@@ -31,6 +42,13 @@ export default function AIChat({ memberId }: AIChatProps) {
   useEffect(() => {
     if (open) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, open])
+
+  // Controlled open with a fresh prefill (e.g. "Ask AI Trainer" tapped from
+  // an active exercise) populates the input once, ready to send.
+  useEffect(() => {
+    if (open && initialPrefill) setInput(initialPrefill)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialPrefill])
 
   const sendMessage = async () => {
     if (!input.trim() || streaming) return
@@ -52,7 +70,7 @@ export default function AIChat({ memberId }: AIChatProps) {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg.content, memberId }),
+        body: JSON.stringify({ message: userMsg.content, memberId, activeContext }),
       })
 
       if (!res.ok) throw new Error('Chat failed')

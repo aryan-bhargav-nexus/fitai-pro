@@ -35,6 +35,11 @@ function context(overrides: Partial<VyraContext> = {}): VyraContext {
     bca: { hasReading: false, latestDate: null, metrics: null },
     plan: { planId: 'p1', hasIndividualPlan: true, activeBlock: 'A', weekNumber: 1, workout: workoutPlan(), nutrition: null },
     recentCheckins: [], durableMemory: [], temporaryContext: [],
+    training: {
+      recentWorkouts: [], exerciseHistory: {},
+      adherence: { completedWorkouts: 0, abandonedWorkouts: 0, completionRate: 0, workoutsThisWeek: 0, lastWorkoutAt: null },
+      currentWorkout: null,
+    },
     ...overrides,
   }
 }

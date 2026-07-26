@@ -2,9 +2,10 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import VyraOverlay from './VyraOverlay'
+import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 
 interface VyraContextValue {
-  openVyra: (prefill?: string) => void
+  openVyra: (prefill?: string, activeContext?: WorkoutAssistantActiveContext) => void
   closeVyra: () => void
 }
 
@@ -23,9 +24,14 @@ export function useVyra(): VyraContextValue {
 export default function VyraProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
   const [prefill, setPrefill] = useState<string | undefined>(undefined)
+  // Phase 2F Part 3/13 — structured "active exercise" context, carried for
+  // the lifetime of this overlay instance so every message sent while it's
+  // open stays grounded in the same workout/exercise it was opened from.
+  const [activeContext, setActiveContext] = useState<WorkoutAssistantActiveContext | undefined>(undefined)
 
-  const openVyra = useCallback((initial?: string) => {
+  const openVyra = useCallback((initial?: string, ctx?: WorkoutAssistantActiveContext) => {
     setPrefill(initial)
+    setActiveContext(ctx)
     setIsOpen(true)
   }, [])
   const closeVyra = useCallback(() => setIsOpen(false), [])
@@ -33,7 +39,7 @@ export default function VyraProvider({ children }: { children: ReactNode }) {
   return (
     <VyraUIContext.Provider value={{ openVyra, closeVyra }}>
       {children}
-      {isOpen && <VyraOverlay initialPrefill={prefill} onClose={closeVyra} />}
+      {isOpen && <VyraOverlay initialPrefill={prefill} activeContext={activeContext} onClose={closeVyra} />}
     </VyraUIContext.Provider>
   )
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   modalityFields, formatPerformance, computeVisibleSetNumbers, shouldCollapseRowOnDelete,
   computeElapsedSeconds, formatElapsed, computeExerciseCounts, resolveInitialExerciseIndex,
-  computeWorkoutSummary, SKIP_REASONS,
+  computeWorkoutSummary, SKIP_REASONS, computeSessionDurationSeconds, primaryAssistantQuestion,
 } from '@/lib/individual/workoutUi'
 
 describe('modalityFields — Parts 5–8, which inputs each modality shows', () => {
@@ -128,5 +128,31 @@ describe('SKIP_REASONS — Part 15', () => {
   it('offers exactly the 5 lightweight reasons, ending with an open-ended "Other"', () => {
     expect(SKIP_REASONS).toHaveLength(5)
     expect(SKIP_REASONS[SKIP_REASONS.length - 1]).toBe('Other')
+  })
+})
+
+describe('computeSessionDurationSeconds — Phase 2F Part 6, historical session duration', () => {
+  it('computes started_at -> completed_at duration', () => {
+    expect(computeSessionDurationSeconds('2026-01-01T10:00:00Z', '2026-01-01T10:42:00Z')).toBe(2520)
+  })
+  it('computes started_at -> abandoned_at duration', () => {
+    expect(computeSessionDurationSeconds('2026-01-01T10:00:00Z', '2026-01-01T10:05:00Z')).toBe(300)
+  })
+  it('never goes negative', () => {
+    expect(computeSessionDurationSeconds('2026-01-01T10:00:10Z', '2026-01-01T10:00:00Z')).toBe(0)
+  })
+})
+
+describe('primaryAssistantQuestion — Phase 2F Part 2/14, the VYRA/AI Trainer suggested-question rule', () => {
+  it('defaults to "How do I do [canonical name]?" for an active exercise', () => {
+    expect(primaryAssistantQuestion('Barbell Bench Press')).toBe('How do I do Barbell Bench Press?')
+    expect(primaryAssistantQuestion('Bulgarian Split Squat')).toBe('How do I do Bulgarian Split Squat?')
+    expect(primaryAssistantQuestion('Plank')).toBe('How do I do Plank?')
+  })
+  it('never produces "How do I do undefined?" — returns null for a missing name instead', () => {
+    expect(primaryAssistantQuestion(null)).toBeNull()
+    expect(primaryAssistantQuestion(undefined)).toBeNull()
+    expect(primaryAssistantQuestion('')).toBeNull()
+    expect(primaryAssistantQuestion('   ')).toBeNull()
   })
 })

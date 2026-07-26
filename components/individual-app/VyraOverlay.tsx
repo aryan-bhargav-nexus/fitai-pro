@@ -8,6 +8,7 @@ import { VYRA_NAME, VYRA_POSITIONING, type VyraVisualState } from '@/lib/individ
 import { MOTION_SHEET_SPRING } from '@/lib/motion'
 import VyraOrb from './VyraOrb'
 import VyraProposalCard from './VyraProposalCard'
+import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 
 interface ChatMessage {
   id: string
@@ -64,7 +65,7 @@ function capitalize(s: string) {
 // classes rather than two separate components. Built for Vytal Individual
 // specifically: this is not the Gym AIChat widget's blue/cyan neon styling
 // reused, it's a fresh surface on INDIVIDUAL_COLORS.
-export default function VyraOverlay({ initialPrefill, onClose }: { initialPrefill?: string; onClose: () => void }) {
+export default function VyraOverlay({ initialPrefill, activeContext, onClose }: { initialPrefill?: string; activeContext?: WorkoutAssistantActiveContext; onClose: () => void }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState(initialPrefill || '')
   const [orbState, setOrbState] = useState<VyraVisualState>('idle')
@@ -85,7 +86,10 @@ export default function VyraOverlay({ initialPrefill, onClose }: { initialPrefil
       const res = await fetch('/api/vyra/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: messageText }),
+        // Carried for the life of this overlay (Part 3/13) — the same
+        // active exercise/session this conversation was opened from stays
+        // attached to every message sent while it's open.
+        body: JSON.stringify({ message: messageText, activeContext }),
       })
       const data = await res.json()
       if (!res.ok) {
