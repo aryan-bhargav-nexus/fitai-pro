@@ -3,6 +3,8 @@ import { getExerciseById, type TrackingModality } from '@/lib/individual/exercis
 import { safeParseIndividualWorkoutPlan } from '@/lib/individual/planSchema'
 import { getActiveBlock } from '@/lib/individual/splitLogic'
 
+export type { TrackingModality }
+
 // Vytal — Workout Logging service layer (Phase 2C). Every operation here
 // takes the CALLER's own authenticated Supabase client (cookie-bound, RLS
 // enforced) — never a service-role client (Part 18). RLS is the final
@@ -680,4 +682,74 @@ export async function getWorkoutSession(supabase: SupabaseClient, userId: string
 
   const bundle = await fetchBundle(supabase, sessionRow as WorkoutSessionRow)
   return { ok: true, data: bundle }
+}
+
+// ============================================================
+// Phase 2D — getPreviousPerformance. Not in the original Phase 2C list: the
+// workout logger UI needs "Last: 75kg × 10" per set, and nothing in Phase 2C
+// exposed it efficiently. This is the smallest clean read that does — two
+// queries regardless of how much history exists, no new table, no schema
+// change. For each requested exercise_id, finds that exercise's most recent
+// COMPLETED prior session and returns its logged sets (keyed by exercise_id
+// so the caller can look up set_number -> previous set directly).
+// ============================================================
+
+export async function getPreviousPerformance(
+  supabase: SupabaseClient,
+  userId: string,
+  exerciseIds: string[],
+): Promise<WorkoutResult<Record<string, WorkoutSetRow[]>>> {
+  const profile = await resolveIndividualProfile(supabase, userId)
+  if (!profile) return err('UNAUTHORIZED', 'No Individual profile found for this account')
+
+  const uniqueExerciseIds = Array.from(new Set(exerciseIds.filter(Boolean)))
+  if (uniqueExerciseIds.length === 0) return { ok: true, data: {} }
+
+  const { data: sessionRows } = await supabase
+    .from('workout_sessions')
+    .select('id, started_at')
+    .eq('member_id', profile.id)
+    .eq('status', 'completed')
+  const sessions = (sessionRows ?? []) as { id: string; started_at: string }[]
+  if (sessions.length === 0) return { ok: true, data: {} }
+  const startedAtBySession = new Map(sessions.map(s => [s.id, s.started_at]))
+
+  const { data: exerciseRows } = await supabase
+    .from('workout_session_exercises')
+    .select('id, session_id, exercise_id')
+    .in('session_id', sessions.map(s => s.id))
+    .in('exercise_id', uniqueExerciseIds)
+  const candidates = (exerciseRows ?? []) as { id: string; session_id: string; exercise_id: string | null }[]
+
+  // Most recent (by parent session's started_at) occurrence per exercise_id.
+  const mostRecentByExercise = new Map<string, { sessionExerciseId: string; startedAt: string }>()
+  for (const row of candidates) {
+    if (!row.exercise_id) continue
+    const startedAt = startedAtBySession.get(row.session_id)
+    if (!startedAt) continue
+    const existing = mostRecentByExercise.get(row.exercise_id)
+    if (!existing || startedAt > existing.startedAt) {
+      mostRecentByExercise.set(row.exercise_id, { sessionExerciseId: row.id, startedAt })
+    }
+  }
+  if (mostRecentByExercise.size === 0) return { ok: true, data: {} }
+
+  const chosenIds = Array.from(mostRecentByExercise.values()).map(v => v.sessionExerciseId)
+  const { data: setRows } = await supabase
+    .from('workout_sets')
+    .select('*')
+    .in('session_exercise_id', chosenIds)
+    .order('set_number', { ascending: true })
+  const setsByChosenId = new Map<string, WorkoutSetRow[]>()
+  for (const s of (setRows ?? []) as WorkoutSetRow[]) {
+    const list = setsByChosenId.get(s.session_exercise_id) ?? []
+    list.push(s)
+    setsByChosenId.set(s.session_exercise_id, list)
+  }
+
+  const result: Record<string, WorkoutSetRow[]> = {}
+  mostRecentByExercise.forEach((info, exerciseId) => {
+    result[exerciseId] = setsByChosenId.get(info.sessionExerciseId) ?? []
+  })
+  return { ok: true, data: result }
 }

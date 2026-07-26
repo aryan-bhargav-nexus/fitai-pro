@@ -3,6 +3,7 @@ import WorkoutTab from '@/components/member/WorkoutTab'
 import WorkoutBlockView from '@/components/individual-app/WorkoutBlockView'
 import EmptyState from '@/components/individual-app/EmptyState'
 import { safeParseIndividualWorkoutPlan } from '@/lib/individual/planSchema'
+import { getActiveWorkout } from '@/lib/services/workout'
 
 // Training — "What should I train, and why?" (Phase 0.3, Section 4). Phase 3
 // upgrades this from a shared-format viewer to Vytal Individual's own
@@ -44,13 +45,33 @@ export default async function IndividualTrainingPage() {
     vyraEditedExerciseIds = new Set((edits || []).map(e => (e.new_value as { exercise_id?: string })?.exercise_id).filter((id): id is string => !!id))
   }
 
+  // Phase 2D Part 2 — Start Workout / Resume Workout. Only meaningful for
+  // the individual_v1 view (WorkoutBlockView); the legacy WorkoutTab
+  // fallback below has no exercise_id/tracking_modality to snapshot from,
+  // so Phase 2C's startWorkout doesn't support it.
+  let hasActiveWorkout = false
+  let activeWorkoutDayLabel: string | null = null
+  if (individualPlan) {
+    const active = await getActiveWorkout(supabase, user!.id)
+    if (active.ok && active.data) {
+      hasActiveWorkout = true
+      activeWorkoutDayLabel = active.data.session.source_day_label
+    }
+  }
+
   return (
     <div className="max-w-3xl" data-tour="training-overview">
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Training</h1>
       <p className="text-white/40 text-sm mb-8">What to train, and why.</p>
 
       {individualPlan && plan?.generated_at ? (
-        <WorkoutBlockView plan={individualPlan} activationDate={plan.generated_at} vyraEditedExerciseIds={vyraEditedExerciseIds} />
+        <WorkoutBlockView
+          plan={individualPlan}
+          activationDate={plan.generated_at}
+          vyraEditedExerciseIds={vyraEditedExerciseIds}
+          hasActiveWorkout={hasActiveWorkout}
+          activeWorkoutDayLabel={activeWorkoutDayLabel}
+        />
       ) : plan?.workout_plan ? (
         <WorkoutTab workoutPlan={plan.workout_plan} isFree={(profile as { plan_tier?: string } | null)?.plan_tier === 'free'} />
       ) : (

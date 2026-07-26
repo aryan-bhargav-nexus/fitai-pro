@@ -3,7 +3,7 @@ import { makeFakeSupabase, type FakeDB } from './testUtils'
 import {
   startWorkout, getActiveWorkout, logSet, editSet, deleteSet,
   skipExercise, completeExercise, completeWorkout, abandonWorkout,
-  getWorkoutHistory, getWorkoutSession, validateSetDataForModality,
+  getWorkoutHistory, getWorkoutSession, validateSetDataForModality, getPreviousPerformance,
 } from '@/lib/services/workout'
 
 // Individual plan fixtures use REAL exerciseLibrary catalog ids so
@@ -536,6 +536,62 @@ describe('getWorkoutHistory / getWorkoutSession', () => {
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('SESSION_NOT_FOUND')
+  })
+})
+
+describe('getPreviousPerformance (Phase 2D)', () => {
+  it('returns the most recent COMPLETED prior instance of each exercise, keyed by exercise_id', async () => {
+    const db = seedDb()
+    const supabase = makeFakeSupabase(db, fakeOpts())
+
+    // Older completed workout — bench 60kg x8. The fake DB client (unlike
+    // real Postgres) has no `default now()` for started_at, so it's stamped
+    // explicitly here to make "most recent" order deterministic.
+    const first = await startWorkout(supabase as any, 'user-1', 'Monday')
+    if (!first.ok) throw new Error('setup failed')
+    db.workout_sessions.find((s: any) => s.id === first.data.bundle.session.id)!.started_at = '2026-01-01T00:00:00Z'
+    const firstBench = first.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
+    await logSet(supabase as any, 'user-1', { sessionExerciseId: firstBench.id, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    await completeWorkout(supabase as any, 'user-1', first.data.bundle.session.id)
+
+    // Newer completed workout — bench 65kg x6 (this is the one that should win).
+    const second = await startWorkout(supabase as any, 'user-1', 'Monday')
+    if (!second.ok) throw new Error('setup failed')
+    db.workout_sessions.find((s: any) => s.id === second.data.bundle.session.id)!.started_at = '2026-01-08T00:00:00Z'
+    const secondBench = second.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
+    await logSet(supabase as any, 'user-1', { sessionExerciseId: secondBench.id, setNumber: 1, actualLoad: 65, actualReps: 6 })
+    await completeWorkout(supabase as any, 'user-1', second.data.bundle.session.id)
+
+    const result = await getPreviousPerformance(supabase as any, 'user-1', ['barbell_bench_press', 'pushup'])
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data.barbell_bench_press).toHaveLength(1)
+    expect(result.data.barbell_bench_press[0].actual_load).toBe(65)
+    expect(result.data.pushup ?? []).toEqual([]) // never logged before — no invented data
+  })
+
+  it('returns an empty map when the member has no completed workout history', async () => {
+    const db = seedDb()
+    const supabase = makeFakeSupabase(db, fakeOpts())
+    const result = await getPreviousPerformance(supabase as any, 'user-1', ['barbell_bench_press'])
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data).toEqual({})
+  })
+
+  it('does not leak another member\'s workout history', async () => {
+    const db = seedDb()
+    const supabase = makeFakeSupabase(db, fakeOpts())
+    const first = await startWorkout(supabase as any, 'user-1', 'Monday')
+    if (!first.ok) throw new Error('setup failed')
+    const bench = first.data.bundle.exercises.find(e => e.exercise_id === 'barbell_bench_press')!
+    await logSet(supabase as any, 'user-1', { sessionExerciseId: bench.id, setNumber: 1, actualLoad: 60, actualReps: 8 })
+    await completeWorkout(supabase as any, 'user-1', first.data.bundle.session.id)
+
+    const result = await getPreviousPerformance(supabase as any, 'user-2', ['barbell_bench_press'])
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.data).toEqual({})
   })
 })
 

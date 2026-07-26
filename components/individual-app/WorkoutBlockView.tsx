@@ -7,12 +7,17 @@ import type { IndividualWorkoutPlan, IndividualTrainingDay, IndividualExercisePr
 import { VYRA_NAME } from '@/lib/individual/vyra'
 import NextBlockButton from './NextBlockButton'
 import VyraTrigger from './VyraTrigger'
+import ResumeWorkoutBanner from './workout/ResumeWorkoutBanner'
+import StartDayWorkoutButton from './workout/StartDayWorkoutButton'
 
 interface WorkoutBlockViewProps {
   plan: IndividualWorkoutPlan
   activationDate: string
   /** exercise_ids that are currently the result of a confirmed VYRA edit — Phase 4 Part 21. */
   vyraEditedExerciseIds?: Set<string>
+  /** Phase 2D Part 2 — an in_progress workout_sessions row already exists for this member. */
+  hasActiveWorkout?: boolean
+  activeWorkoutDayLabel?: string | null
 }
 
 // Phase 3 Part 8 — built from scratch for Vytal Individual, not the Gym
@@ -20,7 +25,7 @@ interface WorkoutBlockViewProps {
 // impossible to misread which split is active right now. Active-block
 // computation is imported, deterministic application logic (splitLogic.ts)
 // — never recalculated ad hoc here, and never asked of the AI.
-export default function WorkoutBlockView({ plan, activationDate, vyraEditedExerciseIds }: WorkoutBlockViewProps) {
+export default function WorkoutBlockView({ plan, activationDate, vyraEditedExerciseIds, hasActiveWorkout, activeWorkoutDayLabel }: WorkoutBlockViewProps) {
   const status = getActiveBlock(activationDate)
   const [showUpcoming, setShowUpcoming] = useState(false)
 
@@ -53,9 +58,11 @@ export default function WorkoutBlockView({ plan, activationDate, vyraEditedExerc
         </div>
       </div>
 
+      {hasActiveWorkout && activeWorkoutDayLabel && <ResumeWorkoutBanner dayLabel={activeWorkoutDayLabel} />}
+
       <div className="space-y-4">
         {plan.days.map(day => (
-          <DayCard key={day.day} day={day} exercises={day[activeSplitKey]} vyraEditedExerciseIds={vyraEditedExerciseIds} />
+          <DayCard key={day.day} day={day} exercises={day[activeSplitKey]} vyraEditedExerciseIds={vyraEditedExerciseIds} showStartButton={!hasActiveWorkout} />
         ))}
       </div>
 
@@ -84,7 +91,7 @@ export default function WorkoutBlockView({ plan, activationDate, vyraEditedExerc
   )
 }
 
-function DayCard({ day, exercises, vyraEditedExerciseIds }: { day: IndividualTrainingDay; exercises: IndividualExercisePrescription[]; vyraEditedExerciseIds?: Set<string> }) {
+function DayCard({ day, exercises, vyraEditedExerciseIds, showStartButton }: { day: IndividualTrainingDay; exercises: IndividualExercisePrescription[]; vyraEditedExerciseIds?: Set<string>; showStartButton?: boolean }) {
   const [expanded, setExpanded] = useState(false)
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
@@ -121,6 +128,7 @@ function DayCard({ day, exercises, vyraEditedExerciseIds }: { day: IndividualTra
             </div>
           ))}
           {day.cooldown && <p className="text-white/35 text-xs"><span className="text-white/50 font-medium">Cool-down:</span> {day.cooldown}</p>}
+          {showStartButton && <StartDayWorkoutButton dayLabel={day.day} />}
         </div>
       )}
     </div>

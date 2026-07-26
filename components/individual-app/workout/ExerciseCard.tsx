@@ -1,0 +1,223 @@
+'use client'
+
+import { useState } from 'react'
+import toast from 'react-hot-toast'
+import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import SetRow from './SetRow'
+import ConfirmSheet from './ConfirmSheet'
+import { modalityFields, computeVisibleSetNumbers, shouldCollapseRowOnDelete, SKIP_REASONS, type SkipReason } from '@/lib/individual/workoutUi'
+import type { WorkoutExerciseWithSets, WorkoutSessionExerciseRow, WorkoutSetRow } from '@/lib/services/workout'
+
+interface ExerciseCardProps {
+  sessionId: string
+  exercise: WorkoutExerciseWithSets
+  previousSets?: WorkoutSetRow[]
+  onSetSaved: (exerciseId: string, set: WorkoutSetRow) => void
+  onSetDeleted: (exerciseId: string, setId: string) => void
+  onExerciseResolved: (exercise: WorkoutExerciseWithSets) => void
+}
+
+export default function ExerciseCard({ sessionId, exercise, previousSets, onSetSaved, onSetDeleted, onExerciseResolved }: ExerciseCardProps) {
+  const { showLoad, showReps, showDuration } = modalityFields(exercise.tracking_modality)
+  const [desiredRowCount, setDesiredRowCount] = useState(exercise.prescription.sets)
+  const [confirmDeleteSetNumber, setConfirmDeleteSetNumber] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [skipOpen, setSkipOpen] = useState(false)
+  const [skipReason, setSkipReason] = useState<SkipReason | null>(null)
+  const [actionBusy, setActionBusy] = useState(false)
+
+  const loggedNumbers = exercise.sets.map(s => s.set_number)
+  const visibleSetNumbers = computeVisibleSetNumbers(desiredRowCount, loggedNumbers, 0)
+  const previousBySetNumber = new Map((previousSets ?? []).map(s => [s.set_number, s]))
+  const resolved = exercise.status !== 'pending'
+
+  const addSet = () => setDesiredRowCount(visibleSetNumbers.length + 1)
+
+  const confirmDelete = async () => {
+    if (confirmDeleteSetNumber == null) return
+    const setNumber = confirmDeleteSetNumber
+    const existing = exercise.sets.find(s => s.set_number === setNumber)
+    if (existing) {
+      setDeleting(true)
+      try {
+        const res = await fetch(`/api/workouts/sets/${existing.id}`, { method: 'DELETE' })
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          toast.error(data.error || 'Could not delete set')
+          setDeleting(false)
+          return
+        }
+        onSetDeleted(exercise.id, existing.id)
+      } catch {
+        toast.error('Could not delete set — check your connection')
+        setDeleting(false)
+        return
+      }
+      setDeleting(false)
+    }
+    if (shouldCollapseRowOnDelete(setNumber, exercise.prescription.sets, visibleSetNumbers.length)) {
+      setDesiredRowCount(setNumber - 1)
+    }
+    setConfirmDeleteSetNumber(null)
+  }
+
+  const handleComplete = async () => {
+    setActionBusy(true)
+    try {
+      const res = await fetch(`/api/workouts/${sessionId}/exercises/${exercise.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'complete' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(data.error || 'Could not complete exercise'); return }
+      // The route returns the plain session_exercise row (no nested sets) —
+      // merge onto the existing sets-bearing exercise rather than replacing it.
+      onExerciseResolved({ ...exercise, ...(data.exercise as WorkoutSessionExerciseRow) })
+    } catch {
+      toast.error('Could not complete exercise — check your connection')
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  const handleSkip = async () => {
+    setActionBusy(true)
+    try {
+      const res = await fetch(`/api/workouts/${sessionId}/exercises/${exercise.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'skip', reason: skipReason }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { toast.error(data.error || 'Could not skip exercise'); return }
+      setSkipOpen(false)
+      setSkipReason(null)
+      onExerciseResolved({ ...exercise, ...(data.exercise as WorkoutSessionExerciseRow) })
+    } catch {
+      toast.error('Could not skip exercise — check your connection')
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  return (
+    <div className="rounded-2xl p-4 sm:p-5" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="flex items-start justify-between gap-3 mb-1">
+        <h2 className="text-white font-syne font-bold text-lg leading-snug">{exercise.exercise_name}</h2>
+        {resolved && (
+          <span
+            className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0"
+            style={{
+              background: exercise.status === 'completed' ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
+              color: exercise.status === 'completed' ? INDIVIDUAL_COLORS.emerald : '#F59E0B',
+            }}
+          >
+            {exercise.status}
+          </span>
+        )}
+      </div>
+      <p className="text-white/40 text-xs mb-1">
+        {exercise.prescription.sets} sets × {exercise.prescription.reps} · Rest {exercise.prescription.rest_seconds}s · {exercise.prescription.effort}
+      </p>
+      {exercise.prescription.intent && <p className="text-white/30 text-xs leading-relaxed mb-4">{exercise.prescription.intent}</p>}
+      {exercise.status === 'skipped' && exercise.skipped_reason && (
+        <p className="text-xs mb-4" style={{ color: '#F59E0B' }}>Skipped — {exercise.skipped_reason}</p>
+      )}
+
+      <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-white/30 font-semibold px-0.5 mb-1">
+        <span className="w-5 shrink-0">Set</span>
+        <span className="flex-1">Previous</span>
+        {showLoad && <span className="w-14 sm:w-16 text-center shrink-0">Kg</span>}
+        {showReps && <span className="w-14 sm:w-16 text-center shrink-0">Reps</span>}
+        {showDuration && <span className="w-14 sm:w-16 text-center shrink-0">Sec</span>}
+        <span className="w-11 shrink-0" />
+        <span className="w-9 shrink-0" />
+      </div>
+
+      <div className="divide-y" style={{ borderColor: INDIVIDUAL_COLORS.cardBorder }}>
+        {visibleSetNumbers.map(n =>
+          confirmDeleteSetNumber === n ? (
+            <div key={n} className="flex items-center justify-between gap-3 py-2">
+              <p className="text-white/60 text-xs">Delete set {n}?</p>
+              <div className="flex gap-2 shrink-0">
+                <button type="button" onClick={confirmDelete} disabled={deleting} className="px-3 py-2 rounded-lg text-xs font-semibold min-h-[36px]" style={{ background: 'rgba(239,68,68,0.15)', color: '#F87171' }}>
+                  {deleting ? 'Deleting…' : 'Delete'}
+                </button>
+                <button type="button" onClick={() => setConfirmDeleteSetNumber(null)} disabled={deleting} className="px-3 py-2 rounded-lg text-xs min-h-[36px]" style={{ color: INDIVIDUAL_COLORS.textFaint }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <SetRow
+              key={n}
+              sessionId={sessionId}
+              sessionExerciseId={exercise.id}
+              modality={exercise.tracking_modality}
+              setNumber={n}
+              existingSet={exercise.sets.find(s => s.set_number === n)}
+              previousSet={previousBySetNumber.get(n)}
+              onSaved={set => onSetSaved(exercise.id, set)}
+              onDeleteRequest={setNumber => setConfirmDeleteSetNumber(setNumber)}
+            />
+          ),
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={addSet}
+        className="mt-3 text-xs font-semibold px-3 py-2.5 rounded-lg min-h-[40px]"
+        style={{ color: INDIVIDUAL_COLORS.blue, background: 'rgba(59,130,246,0.08)' }}
+      >
+        + Add Set
+      </button>
+
+      <div className="flex gap-2 mt-5">
+        <button
+          type="button"
+          onClick={() => setSkipOpen(true)}
+          disabled={actionBusy || resolved}
+          className="flex-1 py-3 rounded-xl text-sm font-semibold min-h-[48px] disabled:opacity-40"
+          style={{ background: 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.6)' }}
+        >
+          Skip
+        </button>
+        <button
+          type="button"
+          onClick={handleComplete}
+          disabled={actionBusy || resolved}
+          className="flex-1 py-3 rounded-xl text-sm font-bold text-black min-h-[48px] disabled:opacity-40"
+          style={{ background: INDIVIDUAL_COLORS.gradient }}
+        >
+          Complete Exercise
+        </button>
+      </div>
+
+      <ConfirmSheet
+        open={skipOpen}
+        title="Skip this exercise?"
+        confirmLabel="Skip Exercise"
+        loading={actionBusy}
+        onConfirm={handleSkip}
+        onClose={() => { setSkipOpen(false); setSkipReason(null) }}
+      >
+        <p className="text-white/40 text-xs mb-3">Why? (optional — helps you remember later)</p>
+        <div className="flex flex-col gap-2">
+          {SKIP_REASONS.map(reason => (
+            <button
+              key={reason}
+              type="button"
+              onClick={() => setSkipReason(r => (r === reason ? null : reason))}
+              className="text-left px-3 py-3 rounded-lg text-sm min-h-[44px]"
+              style={{
+                background: skipReason === reason ? 'rgba(59,130,246,0.15)' : INDIVIDUAL_COLORS.card,
+                border: `1px solid ${skipReason === reason ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`,
+                color: 'white',
+              }}
+            >
+              {reason}
+            </button>
+          ))}
+        </div>
+      </ConfirmSheet>
+    </div>
+  )
+}
