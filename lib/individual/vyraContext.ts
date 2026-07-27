@@ -3,6 +3,8 @@ import type { safeParseIndividualWorkoutPlan, safeParseIndividualNutritionPlan }
 import type { TrainingMemory } from '@/lib/services/trainingMemory'
 import type { WorkoutAssistantActiveContext } from './workoutUi'
 import { assembleVyraEngineContext, serializeVyraEngineContext } from '@/lib/vyra/context'
+import type { BcaScanInput } from '@/lib/vyra/bcaIntelligence'
+import type { VyraContextDomain } from '@/lib/vyra/contextRelevance'
 
 // VYRA's controlled context assembler (Phase 4, Part 5). Deliberately NOT a
 // dump of everything Vytal knows about a person — only what's relevant to a
@@ -40,6 +42,10 @@ export interface VyraContext {
     latestDate: string | null
     metrics: Record<string, number | null> | null
   }
+  /** Phase 3C Part 12 — up to the 2 most recent scans, for a deterministic
+   *  scan-to-scan comparison. Optional so pre-Phase-3C hand-built VyraContext
+   *  test fixtures (vyraWorkoutMutation.test.ts etc.) stay valid unchanged. */
+  bcaScans?: BcaScanInput[]
   plan: {
     planId: string | null
     hasIndividualPlan: boolean
@@ -91,6 +97,7 @@ export async function assembleVyraContext(
     name: engineCtx.name,
     profile: engineCtx.profile,
     bca: engineCtx.bca,
+    bcaScans: engineCtx.bcaScans,
     plan: engineCtx.individualPlan,
     recentCheckins: engineCtx.recentCheckins,
     durableMemory: engineCtx.durableMemory,
@@ -99,18 +106,22 @@ export async function assembleVyraContext(
   }
 }
 
-/** Compact, bounded prompt-text serialization — never the full raw context object. */
-export function serializeVyraContext(ctx: VyraContext): string {
+/** Compact, bounded prompt-text serialization — never the full raw context
+ *  object. `domains`, when supplied (Phase 3C Part 3/4), renders only the
+ *  sections relevant to the current question — omitted (the classify call's
+ *  usage), everything renders exactly as before. */
+export function serializeVyraContext(ctx: VyraContext, domains?: Set<VyraContextDomain>): string {
   return serializeVyraEngineContext({
     product: 'individual',
     memberId: ctx.memberId,
     name: ctx.name,
     profile: ctx.profile,
     bca: ctx.bca,
+    bcaScans: ctx.bcaScans,
     individualPlan: ctx.plan,
     recentCheckins: ctx.recentCheckins,
     durableMemory: ctx.durableMemory,
     temporaryContext: ctx.temporaryContext,
     training: ctx.training,
-  })
+  }, domains)
 }

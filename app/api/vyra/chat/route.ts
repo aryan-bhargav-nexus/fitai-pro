@@ -8,6 +8,7 @@ import { vyraAccessDeniedResponse } from '@/lib/individual/vyraAccess'
 import { resolveVyraProductAccess } from '@/lib/vyra/productAccess'
 import { getVyraCapabilities } from '@/lib/vyra/capabilities'
 import { resolveResponseMode } from '@/lib/vyra/intentRouting'
+import { selectRelevantDomains } from '@/lib/vyra/contextRelevance'
 import { buildVyraSystemPrompt } from '@/lib/vyra/prompt'
 import { ndjsonStreamFromEvents, type VyraStreamEvent } from '@/lib/vyra/stream'
 import { streamModelText } from '@/lib/gemini'
@@ -181,10 +182,18 @@ export async function POST(req: NextRequest) {
         persistAssistantMessage,
       )
     } else {
+      // Phase 3C Part 3/4 — the streamed-answer call (unlike the classify
+      // call above, which needs everything for target extraction — Part 19)
+      // only renders the context domains relevant to this question, using
+      // the intent we already know from classification to refine the
+      // deterministic keyword/activeContext mapping. No extra LLM call.
+      const domains = selectRelevantDomains({
+        message, hasActiveContext: !!activeContext, intent: interpretation.intent,
+      })
       const systemPrompt = buildVyraSystemPrompt({
         product: 'individual',
         capabilities: getVyraCapabilities('individual'),
-        contextText: serializeVyraContext(context),
+        contextText: serializeVyraContext(context, domains),
       })
       stream = ndjsonStreamFromEvents(
         streamedResponseEvents(systemPrompt, history, message, req.signal),

@@ -60,6 +60,15 @@ export interface TrainingMemoryCurrentWorkout {
   prescription: ExercisePrescriptionSnapshot | null
   setsLoggedSoFar: number
   previousPerformance: WorkoutSetRow[]
+  // Phase 3C — additive. `setsLoggedSoFar` was already here as a count;
+  // these expose the ACTUAL logged values for today's active exercise (the
+  // session bundle already has them — lib/vyra/workoutIntelligence.ts needs
+  // real numbers, not just a count, to build a same-session comparison
+  // against `previousPerformance`) and the modality that governs how those
+  // sets may be compared (never mixed across load_reps/reps_only/duration/
+  // load_duration).
+  sets: WorkoutSetRow[]
+  modality: TrackingModality | null
 }
 
 export interface TrainingMemory {
@@ -150,6 +159,8 @@ export async function assembleTrainingMemory(
         prescription: activeExercise?.prescription ?? null,
         setsLoggedSoFar: activeExercise?.sets.length ?? 0,
         previousPerformance: previousPerformanceForActiveExercise,
+        sets: activeExercise?.sets ?? [],
+        modality: activeExercise?.tracking_modality ?? null,
       }
     }
   }

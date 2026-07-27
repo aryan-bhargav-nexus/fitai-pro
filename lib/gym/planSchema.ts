@@ -82,3 +82,48 @@ export function safeParseGymWorkoutPlan(jsonText: string): GymWorkoutPlan | null
     return null
   }
 }
+
+// Phase 3C Part 11 — Gym's nutrition plan has never had a schema at all
+// (unlike the workout plan above): lib/gemini.ts's generateNutritionPlan has
+// always produced this consistent, if previously unvalidated, JSON shape.
+// Every field stays optional/lenient — this schema exists so VYRA can read
+// structured macros/meals instead of a truncated raw-text excerpt, NOT to
+// reject anything that doesn't perfectly match. A parse failure (a legacy
+// plan, or genuinely free text) is meant to be handled by the caller falling
+// back to the existing raw-excerpt behavior, never treated as an error.
+export const GYM_NUTRITION_MEAL_SCHEMA = z.object({
+  meal: z.string().min(1).max(60),
+  time: z.string().max(30).optional(),
+  calories: z.number().optional(),
+  protein_g: z.number().optional(),
+  carbs_g: z.number().optional(),
+  fats_g: z.number().optional(),
+  foods: z.array(z.string()).optional(),
+  description: z.string().max(500).optional(),
+})
+export type GymNutritionMeal = z.infer<typeof GYM_NUTRITION_MEAL_SCHEMA>
+
+export const GYM_NUTRITION_PLAN_SCHEMA = z.object({
+  daily_calories: z.number().optional(),
+  protein_g: z.number().optional(),
+  carbs_g: z.number().optional(),
+  fats_g: z.number().optional(),
+  overview: z.string().max(1000).optional(),
+  meal_plan: z.array(GYM_NUTRITION_MEAL_SCHEMA).optional(),
+  foods_to_eat: z.array(z.string()).optional(),
+  foods_to_avoid: z.array(z.string()).optional(),
+  hydration: z.string().max(300).optional(),
+  supplements: z.array(z.string()).optional(),
+  notes: z.string().max(1000).optional(),
+})
+export type GymNutritionPlan = z.infer<typeof GYM_NUTRITION_PLAN_SCHEMA>
+
+export function safeParseGymNutritionPlan(jsonText: string): GymNutritionPlan | null {
+  try {
+    const raw = JSON.parse(jsonText)
+    const result = GYM_NUTRITION_PLAN_SCHEMA.safeParse(raw)
+    return result.success ? result.data : null
+  } catch {
+    return null
+  }
+}

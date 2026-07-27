@@ -7,6 +7,7 @@ import { detectSafetyEscalation } from '@/lib/vyra/safety'
 import { resolveVyraProductAccess } from '@/lib/vyra/productAccess'
 import { getVyraCapabilities } from '@/lib/vyra/capabilities'
 import { assembleVyraEngineContext, serializeVyraEngineContext } from '@/lib/vyra/context'
+import { selectRelevantDomains } from '@/lib/vyra/contextRelevance'
 import { buildVyraSystemPrompt } from '@/lib/vyra/prompt'
 import { ndjsonStreamFromEvents, type VyraStreamEvent } from '@/lib/vyra/stream'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
@@ -117,7 +118,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Could not load your context' }, { status: 404 })
     }
 
-    const contextText = serializeVyraEngineContext(engineContext)
+    // Phase 3C Part 3/4 — Gym never classifies intent (it has no mutation
+    // path to route toward), so domain selection here relies purely on the
+    // message text + activeContext presence, the same deterministic keyword
+    // mapping Individual's streamed path uses. No extra LLM call.
+    const domains = selectRelevantDomains({ message, hasActiveContext: !!activeContext })
+    const contextText = serializeVyraEngineContext(engineContext, domains)
     // Phase 3A bug fix — previously this route always passed the DB
     // ai_prompts.system_prompt row straight through as chatWithAI's
     // systemPrompt argument, and chatWithAI only appends memberContext when
