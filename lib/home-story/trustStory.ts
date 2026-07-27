@@ -18,9 +18,9 @@
 //                         app/api/chat/route.ts (blocks injury/medication/
 //                         pregnancy/medical-condition keywords before the
 //                         model ever sees them) and lib/gemini.ts's
-//                         chatWithAI (no function-calling/tool architecture
-//                         — the AI Coach cannot edit plans, per
-//                         lib/vyra/capabilities.ts's Gym capability table)
+//                         streamModelText (Phase 3B — no function-calling/
+//                         tool architecture — the AI Coach cannot edit plans,
+//                         per lib/vyra/capabilities.ts's Gym capability table)
 //   - Member Data        -> app/api/member/export/route.ts (instant,
 //                         self-service, session-resolved JSON export) +
 //                         lib/services/dataRequests.ts (formal access/

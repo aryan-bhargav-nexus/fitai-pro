@@ -16,6 +16,7 @@ import type {
   VyraMealProposal as MealProposal,
   VyraRecurringConstraintProposal as RecurringConstraintProposal,
 } from '@/lib/vyra/types'
+import { readVyraStream, createStreamRequestGuard } from '@/lib/vyra/stream'
 
 // Phase 3A Part 11 — shared internal message/proposal shapes with Gym's AI
 // Trainer widget (AIChat.tsx). Individual's usage is the full superset
@@ -38,17 +39,39 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
   const [input, setInput] = useState(initialPrefill || '')
   const [orbState, setOrbState] = useState<VyraVisualState>('idle')
   const scrollRef = useRef<HTMLDivElement>(null)
+  // Phase 3B Part 13/16/20 — one guard per overlay instance, so a stream
+  // from a superseded (aborted or simply outraced) request can never append
+  // into a newer assistant message, and one AbortController per in-flight
+  // request so navigating away/closing/sending again cancels cleanly —
+  // including the upstream Gemini call itself (lib/gemini.ts::streamModelText
+  // forwards this signal to the SDK).
+  const guardRef = useRef(createStreamRequestGuard())
+  const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages])
+
+  // This overlay is fully unmounted when VyraProvider closes it — abort
+  // whatever's still in flight rather than letting it drain into nothing.
+  useEffect(() => {
+    return () => { abortRef.current?.abort() }
+  }, [])
 
   const send = async (text?: string) => {
     const messageText = (text ?? input).trim()
     if (!messageText) return
     setInput('')
     setOrbState('thinking')
+
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    const requestId = guardRef.current.startNew()
+
     setMessages(prev => [...prev, { id: `u-${Date.now()}`, role: 'user', content: messageText }])
+    const assistantId = `a-${Date.now()}`
+    let started = false
 
     try {
       const res = await fetch('/api/vyra/chat', {
@@ -58,25 +81,64 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
         // active exercise/session this conversation was opened from stays
         // attached to every message sent while it's open.
         body: JSON.stringify({ message: messageText, activeContext }),
+        signal: controller.signal,
       })
-      const data = await res.json()
       if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        if (!guardRef.current.isCurrent(requestId)) return
         toast.error(data.error || 'VYRA could not respond.')
         setOrbState('idle')
         return
       }
 
-      const isAdaptation = data.intent === 'workout_modification' || data.intent === 'nutrition_modification' || data.intent === 'schedule_change' || data.recurringConstraintProposal
-      setOrbState(isAdaptation ? 'adaptation' : 'insight')
-      setMessages(prev => [...prev, {
-        id: `a-${Date.now()}`, role: 'assistant', content: data.message,
-        workoutProposal: data.workoutProposal, nutritionProposal: data.nutritionProposal,
-        mealProposal: data.mealProposal, recurringConstraintProposal: data.recurringConstraintProposal,
-        memoryProposal: data.memoryProposal, planId: data.planId,
-      }])
-      setTimeout(() => setOrbState('idle'), 1200)
-    } catch {
+      for await (const event of readVyraStream(res)) {
+        if (!guardRef.current.isCurrent(requestId)) return
+
+        if (event.type === 'text_delta') {
+          if (!started) {
+            started = true
+            // First visible text — leave the "thinking" loading state now,
+            // not after the whole answer finishes (Part 5).
+            setOrbState('insight')
+            setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: event.text }])
+          } else {
+            setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: m.content + event.text } : m))
+          }
+        } else if (event.type === 'proposal') {
+          const isAdaptation = event.intent === 'workout_modification' || event.intent === 'nutrition_modification' || event.intent === 'schedule_change' || !!event.recurringConstraintProposal
+          if (isAdaptation) setOrbState('adaptation')
+          setMessages(prev => prev.map(m => m.id === assistantId ? {
+            ...m,
+            workoutProposal: event.workoutProposal ?? null,
+            nutritionProposal: event.nutritionProposal ?? null,
+            mealProposal: event.mealProposal ?? null,
+            recurringConstraintProposal: event.recurringConstraintProposal ?? null,
+            memoryProposal: event.memoryProposal ?? null,
+            planId: event.planId,
+          } : m))
+        } else if (event.type === 'error') {
+          toast.error(event.message || 'VYRA could not respond.')
+          // Do not present partial/failed text as a finished answer — remove
+          // the in-progress bubble entirely, matching the pre-streaming
+          // failure behavior (Part 17).
+          if (started) setMessages(prev => prev.filter(m => m.id !== assistantId))
+          setOrbState('idle')
+          return
+        }
+        // 'done' carries no data — completion is just "the loop ended
+        // without an error," handled after the loop below.
+      }
+
+      if (guardRef.current.isCurrent(requestId)) {
+        setTimeout(() => { if (guardRef.current.isCurrent(requestId)) setOrbState('idle') }, 1200)
+      }
+    } catch (err) {
+      if (!guardRef.current.isCurrent(requestId)) return
+      // An aborted fetch (superseded by a newer send, or the overlay
+      // closing) is expected, not a failure — nothing to show the user.
+      if (err instanceof DOMException && err.name === 'AbortError') return
       toast.error('Something went wrong reaching VYRA.')
+      if (started) setMessages(prev => prev.filter(m => m.id !== assistantId))
       setOrbState('idle')
     }
   }

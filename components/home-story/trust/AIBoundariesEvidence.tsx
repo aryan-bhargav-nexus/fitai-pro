@@ -8,9 +8,9 @@ import { motion, useReducedMotion } from 'framer-motion'
 // detectSafetyEscalation()-triggered 422 response (Phase 3A: shared
 // lib/vyra/safety.ts's SAFETY_KEYWORDS list, a superset of the original
 // Level-3 keyword list — injury, medication, pregnancy, and similar terms).
-// The "no plan-editing" line is confirmed by lib/gemini.ts's chatWithAI
-// having no function-calling/tool architecture, and by Gym's capability
-// table (lib/vyra/capabilities.ts) explicitly denying every plan-mutation
+// The "no plan-editing" line is confirmed by lib/gemini.ts's streamModelText
+// (Phase 3B) having no function-calling/tool architecture, and by Gym's
+// capability table (lib/vyra/capabilities.ts) explicitly denying every plan-mutation
 // capability.
 export default function AIBoundariesEvidence() {
   const reduceMotion = useReducedMotion()

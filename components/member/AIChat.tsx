@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 import type { VyraChatMessage } from '@/lib/vyra/types'
+import { readVyraStream, createStreamRequestGuard } from '@/lib/vyra/stream'
 
 // Phase 3A Part 11 — shared internal message shape with Individual's VYRA
 // (VyraOverlay.tsx). Gym's usage never populates the proposal fields since
@@ -39,6 +40,13 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
   const [streaming, setStreaming] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  // Phase 3B Part 13/16/20 — same stale-stream guard + AbortController
+  // pattern as VyraOverlay.tsx, sharing the same protocol reader. This
+  // widget stays mounted (only CSS-hidden) across open/close, so the guard
+  // matters even though `disabled={streaming}` already prevents overlapping
+  // sends — real protection is on unmount (e.g. navigating away mid-stream).
+  const guardRef = useRef(createStreamRequestGuard())
+  const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     if (open) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -50,6 +58,10 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
     if (open && initialPrefill) setInput(initialPrefill)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialPrefill])
+
+  useEffect(() => {
+    return () => { abortRef.current?.abort() }
+  }, [])
 
   const sendMessage = async () => {
     if (!input.trim() || streaming) return
@@ -64,6 +76,11 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
     setInput('')
     setStreaming(true)
 
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    const requestId = guardRef.current.startNew()
+
     const assistantId = (Date.now() + 1).toString()
     setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: '' }])
 
@@ -72,29 +89,29 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: userMsg.content, memberId, activeContext }),
+        signal: controller.signal,
       })
 
       if (!res.ok) throw new Error('Chat failed')
-      if (!res.body) throw new Error('No response body')
 
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let fullContent = ''
+      for await (const event of readVyraStream(res)) {
+        if (!guardRef.current.isCurrent(requestId)) return
 
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        const chunk = decoder.decode(value, { stream: true })
-        fullContent += chunk
-        setMessages(prev =>
-          prev.map(m => m.id === assistantId ? { ...m, content: fullContent } : m)
-        )
+        if (event.type === 'text_delta') {
+          setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: m.content + event.text } : m))
+        } else if (event.type === 'error') {
+          toast.error(event.message || 'Failed to get response. Please try again.')
+          setMessages(prev => prev.filter(m => m.id !== assistantId))
+          return
+        }
       }
-    } catch {
+    } catch (err) {
+      if (!guardRef.current.isCurrent(requestId)) return
+      if (err instanceof DOMException && err.name === 'AbortError') return
       toast.error('Failed to get response. Please try again.')
       setMessages(prev => prev.filter(m => m.id !== assistantId))
     } finally {
-      setStreaming(false)
+      if (guardRef.current.isCurrent(requestId)) setStreaming(false)
     }
   }
 

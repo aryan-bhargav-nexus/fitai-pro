@@ -3,6 +3,7 @@ import { getFlashJsonModel } from '@/lib/gemini'
 import { buildVyraSystemPrompt } from '@/lib/vyra/prompt'
 import { getVyraCapabilities } from '@/lib/vyra/capabilities'
 import { detectSafetyEscalation } from '@/lib/vyra/safety'
+import { resolveResponseMode } from '@/lib/vyra/intentRouting'
 import { serializeVyraContext, type VyraContext } from './vyraContext'
 
 // VYRA intent classification (Phase 4, Part 6). Classification itself never
@@ -31,7 +32,15 @@ export { detectSafetyEscalation }
 
 const INTERPRETATION_SCHEMA = z.object({
   intent: z.enum(VYRA_INTENT_TYPES),
-  response_text: z.string().min(1).max(2000),
+  // Phase 3B — optional. For chat-shaped intents (informational,
+  // plan_explanation, temporary_adjustment, schedule_change) this is
+  // deliberately left empty by the model — the route streams a full answer
+  // separately (lib/vyra/intentRouting.ts::resolveResponseMode) instead of
+  // paying for a written-out answer here that would just be discarded.
+  // Still required in practice for every other intent — interpretVyraMessage
+  // falls back to a safe generic string if a structured-shaped intent
+  // somehow omits it, rather than surfacing an empty message.
+  response_text: z.string().max(2000).optional(),
   workout_target: z.object({
     day: z.string(),
     split: z.enum(['split_a', 'split_b']),
@@ -55,15 +64,15 @@ const INTERPRETATION_SCHEMA = z.object({
 export type VyraInterpretation = z.infer<typeof INTERPRETATION_SCHEMA>
 
 const INTENT_GUIDE = `Classify the person's message into exactly one intent:
-- informational: a general question (e.g. "what does RIR mean?"). No target needed.
-- plan_explanation: asking why their plan looks the way it does (e.g. "why am I doing Romanian deadlifts?"). No target needed.
-- temporary_adjustment: a one-off, session-specific situation (e.g. "I only have 30 minutes today"). Never implies a permanent change. No target needed — just give a helpful one-time suggestion in response_text.
-- durable_preference: describes something persistent about their life (e.g. "I don't eat non-veg on Mondays", "my gym doesn't have a hack squat machine" when stated as a standing fact, not a one-time gripe). Fill proposed_durable_memory. If it also implies a specific plan change, also fill workout_target or nutrition_target. If it is specifically a day-of-week dietary rule ("no X on [weekday]"), ALSO fill recurring_constraint_day with that weekday — this is what triggers updating the currently active plan immediately, not just future ones.
-- workout_modification: wants to replace a specific exercise in their ACTUAL plan. Fill workout_target with the day/split/exercise_id copied EXACTLY from the plan shown in their context — never invent an exercise_id not present in their plan.
-- nutrition_modification: wants to replace something in their ACTUAL nutrition plan. Fill nutrition_target with day/meal always. If they named a specific food item to swap (e.g. "replace the chicken"), also set target_food to that food's name, copied from their plan. If they want the WHOLE meal changed instead (e.g. "I don't like this breakfast", "replace my Monday dinner", "something different for lunch"), leave target_food null/absent — an absent target_food means whole-meal replacement, not an error.
-- schedule_change: describes a change to which days/how often they can train (e.g. "I can't train Wednesdays anymore"). No target — this needs a full plan regeneration, not a local edit; response_text should explain that honestly.
+- informational: a general question (e.g. "what does RIR mean?"). No target needed. Leave response_text empty — a full answer is generated separately.
+- plan_explanation: asking why their plan looks the way it does (e.g. "why am I doing Romanian deadlifts?"). No target needed. Leave response_text empty — a full answer is generated separately.
+- temporary_adjustment: a one-off, session-specific situation (e.g. "I only have 30 minutes today"). Never implies a permanent change. No target needed. Leave response_text empty — a full answer is generated separately.
+- durable_preference: describes something persistent about their life (e.g. "I don't eat non-veg on Mondays", "my gym doesn't have a hack squat machine" when stated as a standing fact, not a one-time gripe). Fill proposed_durable_memory. If it also implies a specific plan change, also fill workout_target or nutrition_target. If it is specifically a day-of-week dietary rule ("no X on [weekday]"), ALSO fill recurring_constraint_day with that weekday — this is what triggers updating the currently active plan immediately, not just future ones. Fill response_text (this intent is never streamed separately).
+- workout_modification: wants to replace a specific exercise in their ACTUAL plan. Fill workout_target with the day/split/exercise_id copied EXACTLY from the plan shown in their context — never invent an exercise_id not present in their plan. Fill response_text (this intent is never streamed separately).
+- nutrition_modification: wants to replace something in their ACTUAL nutrition plan. Fill nutrition_target with day/meal always. If they named a specific food item to swap (e.g. "replace the chicken"), also set target_food to that food's name, copied from their plan. If they want the WHOLE meal changed instead (e.g. "I don't like this breakfast", "replace my Monday dinner", "something different for lunch"), leave target_food null/absent — an absent target_food means whole-meal replacement, not an error. Fill response_text (this intent is never streamed separately).
+- schedule_change: describes a change to which days/how often they can train (e.g. "I can't train Wednesdays anymore"). No target — this needs a full plan regeneration, not a local edit. Leave response_text empty — a full answer is generated separately.
 - safety_escalation: should never be produced by you — a deterministic check already handles this before you're called. If you somehow see pain/injury/medical content, still classify it as safety_escalation and do NOT propose any exercise substitution.
-- unsupported: anything you cannot safely or reasonably do.
+- unsupported: anything you cannot safely or reasonably do. Fill response_text explaining briefly why (this intent is never streamed separately).
 
 Never fabricate an exercise_id, food, or fact not present in the provided context. If the target the person describes isn't clearly identifiable in their actual plan, use intent "unsupported" and explain in response_text that you couldn't find that in their current plan.`
 
@@ -103,13 +112,23 @@ ${historyText || '(none yet)'}
 
 Person's new message: "${message}"
 
-Return ONLY JSON matching: {"intent": one of [${VYRA_INTENT_TYPES.join(', ')}], "response_text": "your concise, plain-language reply to show the person now — for modification intents, this should explain WHAT you're proposing and WHY, briefly", "workout_target": {"day":string,"split":"split_a"|"split_b","exercise_id":string} or null, "nutrition_target": {"day":string,"meal":string,"target_food":string or null} or null, "proposed_durable_memory": {"memory_type":string,"memory_key":string,"memory_value":string} or null, "recurring_constraint_day": one of [monday, tuesday, wednesday, thursday, friday, saturday, sunday] or null}`
+Return ONLY JSON matching: {"intent": one of [${VYRA_INTENT_TYPES.join(', ')}], "response_text": "for workout_modification/nutrition_modification/durable_preference/unsupported ONLY — your concise, plain-language reply explaining WHAT you're proposing and WHY, briefly. For informational/plan_explanation/temporary_adjustment/schedule_change, OMIT this field entirely (a full answer is generated separately) — do not write one.", "workout_target": {"day":string,"split":"split_a"|"split_b","exercise_id":string} or null, "nutrition_target": {"day":string,"meal":string,"target_food":string or null} or null, "proposed_durable_memory": {"memory_type":string,"memory_key":string,"memory_value":string} or null, "recurring_constraint_day": one of [monday, tuesday, wednesday, thursday, friday, saturday, sunday] or null}`
 
   const result = await model.generateContent(prompt)
   const raw = JSON.parse(result.response.text())
   const parsed = INTERPRETATION_SCHEMA.safeParse(raw)
   if (!parsed.success) {
     return { intent: 'unsupported', response_text: "I couldn't safely interpret that — could you rephrase it?" }
+  }
+  // Phase 3B — response_text is only ever required for intents that stay on
+  // this structured path (resolveResponseMode === 'structured'); a
+  // chat-shaped intent is expected to omit it. If a structured-shaped intent
+  // somehow comes back without one anyway (a model slip, not the normal
+  // case), fall back to a safe generic string rather than showing an empty
+  // message — this never happens for the streamed intents, which never read
+  // response_text at all.
+  if (resolveResponseMode(parsed.data.intent) === 'structured' && !parsed.data.response_text) {
+    parsed.data.response_text = "Here's what I'm proposing."
   }
   // Safety is categorical, not statistical (Phase 0.5, Design Rule 11): even
   // if the model somehow classifies real safety content as something else,

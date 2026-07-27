@@ -5,10 +5,12 @@
 // to a real, currently-deployed capability:
 //   - AI Coach          -> components/member/AIChat.tsx + app/api/chat/route.ts
 //                          (Phase 3A: lib/vyra/context.ts's shared context
-//                          assembler, lib/gemini.ts's chatWithAI — no
-//                          plan-editing tool-calling exists, and Gym's
-//                          capability table in lib/vyra/capabilities.ts
-//                          explicitly denies every mutation capability)
+//                          assembler; Phase 3B: lib/gemini.ts's
+//                          streamModelText streams the answer via the shared
+//                          lib/vyra/stream.ts protocol — no plan-editing
+//                          tool-calling exists, and Gym's capability table in
+//                          lib/vyra/capabilities.ts explicitly denies every
+//                          mutation capability)
 //   - Onboarding         -> app/onboard/page.tsx (3-step: profile/goals -> BCA scan -> AI generation)
 //   - Check-in History    -> components/gym/MemberCheckinHistory.tsx (staff-facing, last 8 check-ins)
 //   - Member Search       -> app/gym-dashboard/GymDashboardClient.tsx's Members tab search input

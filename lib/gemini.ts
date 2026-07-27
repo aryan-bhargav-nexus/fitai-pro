@@ -382,23 +382,26 @@ Also include a top-level "supplement_suggestions" array (empty if none). Generat
   return jsonMatch[0]
 }
 
-export async function chatWithAI(
-  message: string,
-  memberContext: string,
+// Phase 3B — the ONE shared model-streaming primitive both Individual VYRA
+// (for chat-shaped intents) and Gym's AI Trainer (for every message — it
+// never classifies intent at all) stream conversational answers through.
+// Generalizes what used to be `chatWithAI`'s internals: real Gemini token
+// streaming via `sendMessageStream`, not a complete-then-reveal simulation.
+// `systemPrompt` is always caller-supplied now (built via
+// lib/vyra/prompt.ts::buildVyraSystemPrompt, which always includes the
+// member's context) — there is no baked-in fallback system instruction here
+// to accidentally diverge from what the caller intended.
+export async function* streamModelText(
+  systemPrompt: string,
   history: Array<{ role: string; content: string }>,
-  systemPrompt?: string
-): Promise<ReadableStream<Uint8Array>> {
+  message: string,
+  signal?: AbortSignal,
+): AsyncGenerator<string> {
   const model = genAI.getGenerativeModel({
     model: MODEL,
     safetySettings,
     generationConfig: baseConfig(0.7),
-    systemInstruction: systemPrompt || `You are Vytal, a personal AI fitness assistant. You are not a human and hold no professional certifications — never claim to be a certified, licensed, or experienced trainer or nutritionist, and never state years of experience. For medical or injury concerns, recommend consulting a qualified professional.
-You have full access to this member's profile, body composition data, workout plan, and nutrition plan.
-Be motivating, specific, and personalised. Reference their actual data when relevant.
-Keep responses concise and actionable. Format with markdown when helpful.
-
-Member Context:
-${memberContext}`,
+    systemInstruction: systemPrompt,
   })
 
   const chat = model.startChat({
@@ -408,15 +411,10 @@ ${memberContext}`,
     })),
   })
 
-  const result = await withRetry(() => chat.sendMessageStream(message))
+  const result = await withRetry(() => chat.sendMessageStream(message, signal ? { signal } : undefined))
 
-  return new ReadableStream({
-    async start(controller) {
-      for await (const chunk of result.stream) {
-        const text = chunk.text()
-        controller.enqueue(new TextEncoder().encode(text))
-      }
-      controller.close()
-    },
-  })
+  for await (const chunk of result.stream) {
+    const text = chunk.text()
+    if (text) yield text
+  }
 }

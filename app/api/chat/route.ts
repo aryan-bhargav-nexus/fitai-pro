@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { chatWithAI } from '@/lib/gemini'
+import { streamModelText } from '@/lib/gemini'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { detectSafetyEscalation } from '@/lib/vyra/safety'
@@ -8,6 +8,7 @@ import { resolveVyraProductAccess } from '@/lib/vyra/productAccess'
 import { getVyraCapabilities } from '@/lib/vyra/capabilities'
 import { assembleVyraEngineContext, serializeVyraEngineContext } from '@/lib/vyra/context'
 import { buildVyraSystemPrompt } from '@/lib/vyra/prompt'
+import { ndjsonStreamFromEvents, type VyraStreamEvent } from '@/lib/vyra/stream'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 
 export const maxDuration = 300
@@ -15,9 +16,29 @@ export const maxDuration = 300
 // Gym's "AI Trainer" chat endpoint. Phase 3A: runs on the same shared VYRA
 // engine Individual's /api/vyra/chat uses (product access resolution,
 // context assembly, safety-keyword detection, prompt foundation) instead of
-// its own independently-maintained context builder and keyword list. The
-// response contract (streaming text/event-stream, {message, memberId,
-// activeContext} request body, {level3Blocked} error shape) is unchanged.
+// its own independently-maintained context builder and keyword list.
+//
+// Phase 3B: streams via the same shared NDJSON protocol/primitives
+// Individual's route uses (lib/vyra/stream.ts, lib/gemini.ts::
+// streamModelText) instead of the old raw-bytes, unframed
+// text/event-stream body. Gym never classifies intent at all — it has no
+// mutation capability to route toward (lib/vyra/capabilities.ts denies every
+// propose/apply capability for 'gym'), so it always takes the streamed-
+// conversation path unconditionally; the Individual mutation pipeline
+// (vyraIntent.ts/vyraMutations.ts) is never imported here, let alone
+// reachable. The {message, memberId, activeContext} request body and
+// {level3Blocked} 422 error shape are unchanged.
+async function* gymStreamEvents(
+  systemPrompt: string,
+  history: { role: string; content: string }[],
+  message: string,
+  signal?: AbortSignal,
+): AsyncGenerator<VyraStreamEvent> {
+  for await (const chunk of streamModelText(systemPrompt, history, message, signal)) {
+    yield { type: 'text_delta', text: chunk }
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const userSupabase = createClient()
@@ -122,32 +143,20 @@ export async function POST(req: NextRequest) {
       content: message,
     })
 
-    const stream = await chatWithAI(
-      message,
-      contextText,
-      history,
-      systemPrompt
-    )
-
-    let fullResponse = ''
-    const transformStream = new TransformStream({
-      transform(chunk, controller) {
-        const text = new TextDecoder().decode(chunk)
-        fullResponse += text
-        controller.enqueue(chunk)
-      },
-      async flush() {
+    const stream = ndjsonStreamFromEvents(
+      gymStreamEvents(systemPrompt, history, message, req.signal),
+      async (fullText) => {
         await supabase.from('chat_messages').insert({
           member_id: profileId,
           role: 'assistant',
-          content: fullResponse,
+          content: fullText,
         })
       },
-    })
+    )
 
-    return new Response(stream.pipeThrough(transformStream), {
+    return new Response(stream, {
       headers: {
-        'Content-Type': 'text/event-stream',
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
         'Cache-Control': 'no-cache',
         'X-Accel-Buffering': 'no',
       },
