@@ -4,12 +4,13 @@ import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
+import type { VyraChatMessage } from '@/lib/vyra/types'
 
-interface Message {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-}
+// Phase 3A Part 11 — shared internal message shape with Individual's VYRA
+// (VyraOverlay.tsx). Gym's usage never populates the proposal fields since
+// its capability table denies every mutation capability; this is a
+// type-only consolidation, not a behavior change.
+type Message = VyraChatMessage
 
 interface AIChatProps {
   memberId: string

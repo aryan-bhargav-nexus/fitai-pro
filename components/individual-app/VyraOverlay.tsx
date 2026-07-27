@@ -9,52 +9,20 @@ import { MOTION_SHEET_SPRING } from '@/lib/motion'
 import VyraOrb from './VyraOrb'
 import VyraProposalCard from './VyraProposalCard'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
+import type {
+  VyraChatMessage,
+  VyraWorkoutProposal as WorkoutProposal,
+  VyraNutritionProposal as NutritionProposal,
+  VyraMealProposal as MealProposal,
+  VyraRecurringConstraintProposal as RecurringConstraintProposal,
+} from '@/lib/vyra/types'
 
-interface ChatMessage {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  workoutProposal?: WorkoutProposal | null
-  nutritionProposal?: NutritionProposal | { rejected: true; reason: string } | null
-  mealProposal?: MealProposal | { rejected: true; reason: string } | null
-  recurringConstraintProposal?: RecurringConstraintProposal | { rejected: true; reason: string } | null
-  memoryProposal?: { memoryType: string; memoryKey: string; memoryValue: string } | null
-  planId?: string | null
-}
-
-interface WorkoutProposal {
-  type: 'replace_exercise'
-  day: string; split: 'split_a' | 'split_b'
-  previous: { name: string; exercise_id: string }
-  replacement: { name: string; exercise_id: string }
-  reason: string
-}
-interface NutritionProposal {
-  type: 'replace_meal_item'
-  day: string; meal: string
-  previous: { food: string }
-  replacement: { food: string }
-  reason: string
-}
-interface MealProposal {
-  type: 'replace_meal'
-  day: string
-  previousMeal: { meal: string }
-  newMeal: { meal: string; items: { food: string }[] }
-  reason: string
-}
-interface RecurringConstraintChange {
-  meal: string
-  previous: { food: string }
-  replacement: { food: string }
-}
-interface RecurringConstraintProposal {
-  type: 'add_recurring_dietary_constraint'
-  day: string
-  constraint: string
-  changes: RecurringConstraintChange[]
-  reason: string
-}
+// Phase 3A Part 11 — shared internal message/proposal shapes with Gym's AI
+// Trainer widget (AIChat.tsx). Individual's usage is the full superset
+// (Gym's capability table denies every proposal capability, so its own
+// usage never populates these fields) — this is a type-only consolidation,
+// not a behavior change.
+type ChatMessage = VyraChatMessage
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1)

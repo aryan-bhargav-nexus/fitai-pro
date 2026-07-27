@@ -3,13 +3,21 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { chatWithAI } from '@/lib/gemini'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { buildMemberContext, detectLevel3 } from '@/lib/services/memory'
-import { assembleTrainingMemory, serializeTrainingMemory } from '@/lib/services/trainingMemory'
-import { resolveWorkoutMemberContext } from '@/lib/services/workout'
+import { detectSafetyEscalation } from '@/lib/vyra/safety'
+import { resolveVyraProductAccess } from '@/lib/vyra/productAccess'
+import { getVyraCapabilities } from '@/lib/vyra/capabilities'
+import { assembleVyraEngineContext, serializeVyraEngineContext } from '@/lib/vyra/context'
+import { buildVyraSystemPrompt } from '@/lib/vyra/prompt'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 
 export const maxDuration = 300
 
+// Gym's "AI Trainer" chat endpoint. Phase 3A: runs on the same shared VYRA
+// engine Individual's /api/vyra/chat uses (product access resolution,
+// context assembly, safety-keyword detection, prompt foundation) instead of
+// its own independently-maintained context builder and keyword list. The
+// response contract (streaming text/event-stream, {message, memberId,
+// activeContext} request body, {level3Blocked} error shape) is unchanged.
 export async function POST(req: NextRequest) {
   try {
     const userSupabase = createClient()
@@ -25,7 +33,13 @@ export async function POST(req: NextRequest) {
 
     const { message, memberId, activeContext: rawActiveContext } = await req.json()
 
-    if (!message || !memberId) {
+    if (!message || typeof message !== 'string' || !message.trim()) {
+      return NextResponse.json({ error: 'A message is required.' }, { status: 400 })
+    }
+    if (message.length > 2000) {
+      return NextResponse.json({ error: 'Message is too long.' }, { status: 400 })
+    }
+    if (!memberId) {
       return NextResponse.json({ error: 'message and memberId are required' }, { status: 400 })
     }
 
@@ -42,8 +56,12 @@ export async function POST(req: NextRequest) {
         ? { surface: 'workout', sessionId: rawActiveContext.sessionId, exerciseId: typeof rawActiveContext.exerciseId === 'string' ? rawActiveContext.exerciseId : undefined }
         : undefined
 
-    // Level 3: block messages containing medical/injury keywords
-    if (detectLevel3(message)) {
+    // Level 3: block messages containing medical/injury/safety keywords.
+    // Phase 3A — detection now uses the shared, merged keyword list
+    // (lib/vyra/safety.ts, a superset of this route's original list and
+    // Individual VYRA's). Gym keeps its existing hard-block response
+    // strategy (422, level3Blocked) — only the detection logic is unified.
+    if (detectSafetyEscalation(message)) {
       return NextResponse.json({
         error: 'Your message contains health-related keywords (injury, medication, pregnancy, etc.). Please consult a qualified medical professional for these matters. I can only assist with general fitness and nutrition questions.',
         level3Blocked: true,
@@ -58,23 +76,40 @@ export async function POST(req: NextRequest) {
     // never whichever profile happens to be `is_primary` (a dual-context
     // member's primary identity can legitimately be their Individual
     // profile, which has nothing to do with which product they're using
-    // right now). Reuses the exact same resolver the workout/training-memory
-    // system already uses, so this route and assembleTrainingMemory below
-    // are guaranteed to resolve to the SAME profile — never a different one.
-    const memberProfile = await resolveWorkoutMemberContext(supabase, requestingUser.id, 'gym')
-    if (!memberProfile) {
+    // right now). Phase 3A: goes through the shared productAccess wrapper,
+    // which for 'gym' still calls resolveWorkoutMemberContext underneath —
+    // this route and assembleTrainingMemory (inside the context assembler
+    // below) are still guaranteed to resolve to the SAME profile.
+    const access = await resolveVyraProductAccess(supabase, requestingUser.id, 'gym')
+    if (!access.allowed || !access.profile) {
       return NextResponse.json({ error: 'No Gym member profile found for this account' }, { status: 403 })
     }
-    const profileId = memberProfile.id
+    const profileId = access.profile.id
 
-    const [baseMemberContext, historyRes, promptRes, training] = await Promise.all([
-      buildMemberContext(supabase, profileId),
+    const [engineContext, historyRes, promptRes] = await Promise.all([
+      assembleVyraEngineContext(supabase, requestingUser.id, 'gym', access.profile, activeContext),
       supabase.from('chat_messages').select('role, content').eq('member_id', profileId).order('created_at', { ascending: true }).limit(20),
       supabase.from('ai_prompts').select('system_prompt').eq('name', 'ai_trainer').single(),
-      assembleTrainingMemory(supabase, requestingUser.id, 'gym', { activeContext }),
     ])
 
-    const memberContext = `${baseMemberContext}\n\n--- Logged training history (what actually happened, not the plan) ---\n${serializeTrainingMemory(training)}`
+    if (!engineContext) {
+      return NextResponse.json({ error: 'Could not load your context' }, { status: 404 })
+    }
+
+    const contextText = serializeVyraEngineContext(engineContext)
+    // Phase 3A bug fix — previously this route always passed the DB
+    // ai_prompts.system_prompt row straight through as chatWithAI's
+    // systemPrompt argument, and chatWithAI only appends memberContext when
+    // systemPrompt is falsy. Since that row is seeded non-empty, member
+    // context (profile/BCA/plan/training memory) was silently NEVER included
+    // in the actual prompt sent to the model. buildVyraSystemPrompt always
+    // appends the context section itself, so it can no longer be dropped.
+    const systemPrompt = buildVyraSystemPrompt({
+      product: 'gym',
+      capabilities: getVyraCapabilities('gym'),
+      adminOverride: promptRes.data?.system_prompt,
+      contextText,
+    })
 
     const history = (historyRes.data || []).map((m: { role: string; content: string }) => ({
       role: m.role as string,
@@ -89,9 +124,9 @@ export async function POST(req: NextRequest) {
 
     const stream = await chatWithAI(
       message,
-      memberContext,
+      contextText,
       history,
-      promptRes.data?.system_prompt
+      systemPrompt
     )
 
     let fullResponse = ''

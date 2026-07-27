@@ -5,10 +5,13 @@ import { motion, useReducedMotion } from 'framer-motion'
 // Website Phase 8 — product evidence for "Does the AI act on its own, or
 // handle medical questions?" A real safety response, not paraphrased
 // marketing spin — near-verbatim from app/api/chat/route.ts's actual
-// detectLevel3()-triggered 422 response, cross-checked against
-// lib/services/memory.ts's real BLOCKED_KEYWORDS list (injury, medication,
-// pregnancy, and similar terms). The "no plan-editing" line is confirmed by
-// lib/gemini.ts's chatWithAI having no function-calling/tool architecture.
+// detectSafetyEscalation()-triggered 422 response (Phase 3A: shared
+// lib/vyra/safety.ts's SAFETY_KEYWORDS list, a superset of the original
+// Level-3 keyword list — injury, medication, pregnancy, and similar terms).
+// The "no plan-editing" line is confirmed by lib/gemini.ts's chatWithAI
+// having no function-calling/tool architecture, and by Gym's capability
+// table (lib/vyra/capabilities.ts) explicitly denying every plan-mutation
+// capability.
 export default function AIBoundariesEvidence() {
   const reduceMotion = useReducedMotion()
 

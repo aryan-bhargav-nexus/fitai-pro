@@ -4,7 +4,8 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { logError } from '@/lib/error-logger'
 import { assembleVyraContext } from '@/lib/individual/vyraContext'
 import { interpretVyraMessage } from '@/lib/individual/vyraIntent'
-import { resolveVyraAccess, vyraAccessDeniedResponse } from '@/lib/individual/vyraAccess'
+import { vyraAccessDeniedResponse } from '@/lib/individual/vyraAccess'
+import { resolveVyraProductAccess } from '@/lib/vyra/productAccess'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 import {
   buildWorkoutReplacementProposal, buildNutritionReplacementProposal,
@@ -21,6 +22,11 @@ import {
 // entitlement), never on audience alone — a free-preview, expired-trial, or
 // cancelled/expired Individual profile is denied full VYRA access here,
 // without touching any of their VYRA memory/conversations/plans/BCA history.
+//
+// Phase 3A: access resolution now goes through the shared
+// lib/vyra/productAccess.ts wrapper (product='individual'), which still
+// calls resolveVyraAccess under the hood — audience+entitlement semantics
+// are unchanged.
 export async function POST(req: NextRequest) {
   try {
     const userSupabase = createClient()
@@ -49,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServiceClient()
 
-    const access = await resolveVyraAccess(supabase, user.id)
+    const access = await resolveVyraProductAccess(supabase, user.id, 'individual')
     if (!access.allowed) {
       const { body, status } = vyraAccessDeniedResponse(access)
       return NextResponse.json(body, { status })

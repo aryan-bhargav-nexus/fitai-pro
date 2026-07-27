@@ -4,8 +4,11 @@
 // than scattered across 5 separate component files. Every field below maps
 // to a real, currently-deployed capability:
 //   - AI Coach          -> components/member/AIChat.tsx + app/api/chat/route.ts
-//                          (lib/services/memory.ts's buildMemberContext, lib/gemini.ts's
-//                          chatWithAI — no plan-editing tool-calling exists)
+//                          (Phase 3A: lib/vyra/context.ts's shared context
+//                          assembler, lib/gemini.ts's chatWithAI — no
+//                          plan-editing tool-calling exists, and Gym's
+//                          capability table in lib/vyra/capabilities.ts
+//                          explicitly denies every mutation capability)
 //   - Onboarding         -> app/onboard/page.tsx (3-step: profile/goals -> BCA scan -> AI generation)
 //   - Check-in History    -> components/gym/MemberCheckinHistory.tsx (staff-facing, last 8 check-ins)
 //   - Member Search       -> app/gym-dashboard/GymDashboardClient.tsx's Members tab search input

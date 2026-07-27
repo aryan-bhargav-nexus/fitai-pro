@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { getFlashJsonModel } from '@/lib/gemini'
-import { VYRA_CHARACTER } from './vyra'
+import { buildVyraSystemPrompt } from '@/lib/vyra/prompt'
+import { getVyraCapabilities } from '@/lib/vyra/capabilities'
+import { detectSafetyEscalation } from '@/lib/vyra/safety'
 import { serializeVyraContext, type VyraContext } from './vyraContext'
 
 // VYRA intent classification (Phase 4, Part 6). Classification itself never
@@ -20,18 +22,12 @@ export type VyraIntentType = (typeof VYRA_INTENT_TYPES)[number]
 // allowed to reason past this boundary. This keyword pre-check runs BEFORE
 // the model is even asked to classify, and its result cannot be overridden
 // by the model's own classification — the deterministic check wins.
-const SAFETY_KEYWORDS = [
-  'pain', 'hurt', 'hurts', 'sharp pain', 'injury', 'injured', 'pulled', 'strain', 'sprain', 'tear', 'torn',
-  'numb', 'numbness', 'tingling', 'dizzy', 'dizziness', 'chest pain', 'can\'t breathe', 'cant breathe',
-  'fainted', 'faint', 'pregnant', 'pregnancy', 'diagnosed', 'diagnosis', 'medication', 'prescription',
-  'surgery', 'doctor said', 'eating disorder', 'binge', 'bingeing', 'binging', 'purge', 'purging',
-  'not eating', 'starving myself',
-]
-
-export function detectSafetyEscalation(message: string): boolean {
-  const lower = message.toLowerCase()
-  return SAFETY_KEYWORDS.some(kw => lower.includes(kw))
-}
+//
+// Phase 3A — the keyword list itself now lives in lib/vyra/safety.ts,
+// shared with Gym's AI Trainer (a strict superset of what either product
+// checked independently before). Re-exported here so existing imports of
+// `detectSafetyEscalation` from this module keep working unchanged.
+export { detectSafetyEscalation }
 
 const INTERPRETATION_SCHEMA = z.object({
   intent: z.enum(VYRA_INTENT_TYPES),
@@ -88,7 +84,14 @@ export async function interpretVyraMessage(
   const contextText = serializeVyraContext(context)
   const historyText = conversationHistory.slice(-6).map(h => `${h.role}: ${h.content}`).join('\n')
 
-  const prompt = `${VYRA_CHARACTER}
+  // Phase 3A — identity/capabilities layer now comes from the shared
+  // lib/vyra/prompt.ts foundation (core + Individual's own layer +
+  // capabilities), assembled without a context section so this function can
+  // keep its own existing prompt structure (context, history, message,
+  // JSON-shape instruction) exactly as before.
+  const identity = buildVyraSystemPrompt({ product: 'individual', capabilities: getVyraCapabilities('individual') })
+
+  const prompt = `${identity}
 
 ${INTENT_GUIDE}
 

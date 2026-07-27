@@ -12,12 +12,15 @@
 //                         RECOMMENDED_ACTIONS — every signal carries a
 //                         reason, an evidence sentence and a recommended
 //                         action, never a bare black-box alert
-//   - AI Boundaries      -> lib/services/memory.ts's detectLevel3()/
-//                         BLOCKED_KEYWORDS + app/api/chat/route.ts (blocks
-//                         injury/medication/pregnancy/medical-condition
-//                         keywords before the model ever sees them) and
-//                         lib/gemini.ts's chatWithAI (no function-calling/
-//                         tool architecture — the AI Coach cannot edit plans)
+//   - AI Boundaries      -> lib/vyra/safety.ts's detectSafetyEscalation()/
+//                         SAFETY_KEYWORDS (Phase 3A: shared with Individual
+//                         VYRA, a superset of the original Level-3 list) +
+//                         app/api/chat/route.ts (blocks injury/medication/
+//                         pregnancy/medical-condition keywords before the
+//                         model ever sees them) and lib/gemini.ts's
+//                         chatWithAI (no function-calling/tool architecture
+//                         — the AI Coach cannot edit plans, per
+//                         lib/vyra/capabilities.ts's Gym capability table)
 //   - Member Data        -> app/api/member/export/route.ts (instant,
 //                         self-service, session-resolved JSON export) +
 //                         lib/services/dataRequests.ts (formal access/
