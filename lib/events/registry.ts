@@ -183,6 +183,7 @@ export const EVENT_SOURCES = [
   'trainer-intelligence',
   'memory-evaluation',
   'workout-service',
+  'vyra-mutation',
 ] as const
 export type EventSource = (typeof EVENT_SOURCES)[number]
 

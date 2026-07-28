@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { randomUUID } from 'crypto'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logError } from '@/lib/error-logger'
@@ -99,20 +100,32 @@ export async function POST(req: NextRequest) {
     }
     const profile = access.profile!
 
-    const context = await assembleVyraContext(supabase, user.id, activeContext)
+    // Perf — context assembly and chat-history are independent reads
+    // (neither's result feeds the other), so they run concurrently instead
+    // of one after another. access.profile above already resolved the exact
+    // row assembleVyraContext would otherwise re-query (same table, same
+    // audience filter) — passed through instead of doubling that round trip
+    // on every single message.
+    const [context, { data: historyRows }] = await Promise.all([
+      assembleVyraContext(supabase, user.id, activeContext, profile),
+      supabase
+        .from('chat_messages')
+        .select('role, content')
+        .eq('member_id', profile.id)
+        .order('created_at', { ascending: false })
+        .limit(10),
+    ])
     if (!context) return Response.json({ error: 'Could not load your context' }, { status: 404 })
-
-    const { data: historyRows } = await supabase
-      .from('chat_messages')
-      .select('role, content')
-      .eq('member_id', profile.id)
-      .order('created_at', { ascending: false })
-      .limit(10)
     const history = (historyRows || []).reverse()
 
-    await supabase.from('chat_messages').insert({ member_id: profile.id, role: 'user', content: message })
-
-    const interpretation = await interpretVyraMessage(message, context, history)
+    // Perf — persisting the user's own message doesn't gate classification
+    // (interpretVyraMessage reads the in-memory `message` string, never this
+    // row back from the DB), so this insert runs alongside it instead of
+    // blocking it.
+    const [interpretation] = await Promise.all([
+      interpretVyraMessage(message, context, history),
+      supabase.from('chat_messages').insert({ member_id: profile.id, role: 'user', content: message }),
+    ])
     const mode = resolveResponseMode(interpretation.intent)
 
     const persistAssistantMessage = async (fullText: string) => {
@@ -168,11 +181,26 @@ export async function POST(req: NextRequest) {
         ? { memoryType: memoryProposal.memory_type, memoryKey: memoryProposal.memory_key, memoryValue: memoryProposal.memory_value }
         : null
 
+      // Phase 3D Part 6 — a fresh, server-generated action id whenever a
+      // real plan-mutation proposal was built this turn (never for a
+      // rejected/null proposal or a memory-only proposal, which aren't plan
+      // actions). The model never sees this value; it exists purely so the
+      // client can round-trip it unchanged on confirm as the controlled-
+      // action idempotency key (lib/vyra/actions/executor.ts).
+      const hasMutationProposal = !!(
+        workoutProposal
+        || (nutritionProposal && !('rejected' in nutritionProposal))
+        || (mealProposal && !('rejected' in mealProposal))
+        || (recurringConstraintProposal && !('rejected' in recurringConstraintProposal))
+      )
+      const actionId = hasMutationProposal ? randomUUID() : null
+
       stream = ndjsonStreamFromEvents(
         structuredResponseEvents(interpretation.response_text!, {
           intent: interpretation.intent,
           message: interpretation.response_text!,
           planId: context.plan.planId,
+          actionId,
           workoutProposal,
           nutritionProposal,
           mealProposal,

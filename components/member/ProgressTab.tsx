@@ -1,6 +1,7 @@
 'use client'
 
 import type { InBodyReport } from '@/types'
+import { resolveWorkoutColors, type WorkoutVisualContext } from '@/components/workout/palette'
 
 function fmtDate(s: string) {
   return new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })
@@ -21,7 +22,7 @@ const METRICS: MetricDef[] = [
   { key: 'inbody_score', label: 'BCA Score', unit: '', color: '#22D3EE', goodDirection: 'up' },
 ]
 
-function TrendCard({ history, def }: { history: InBodyReport[]; def: MetricDef }) {
+function TrendCard({ history, def, cardBg, cardBorder }: { history: InBodyReport[]; def: MetricDef; cardBg: string; cardBorder: string }) {
   const pts = history
     .map(r => ({ date: r.created_at, v: r[def.key] as number | null }))
     .filter(p => typeof p.v === 'number') as { date: string; v: number }[]
@@ -49,7 +50,7 @@ function TrendCard({ history, def }: { history: InBodyReport[]; def: MetricDef }
   const line = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')
 
   return (
-    <div className="rounded-2xl p-4" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="rounded-2xl p-4" style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
       <div className="flex items-baseline justify-between mb-1">
         <span className="text-white/60 text-sm font-medium">{def.label}</span>
         <span className="text-xs font-mono" style={{ color: deltaColor }}>
@@ -73,10 +74,23 @@ function TrendCard({ history, def }: { history: InBodyReport[]; def: MetricDef }
   )
 }
 
-export default function ProgressTab({ history }: { history: InBodyReport[] }) {
+interface ProgressTabProps {
+  history: InBodyReport[]
+  /** Which product's palette to render with — defaults to 'gym' so the
+   *  existing Gym member dashboard call site (which passes no context) is
+   *  visually unchanged. Individual passes 'individual' explicitly so this
+   *  shared component renders in Individual's navy/emerald identity instead
+   *  of always falling back to Gym's black palette regardless of who's
+   *  looking at it. */
+  context?: WorkoutVisualContext
+}
+
+export default function ProgressTab({ history, context = 'gym' }: ProgressTabProps) {
+  const COLORS = resolveWorkoutColors(context)
+
   if (!history || history.length === 0) {
     return (
-      <div className="rounded-2xl p-10 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+      <div className="rounded-2xl p-10 text-center" style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}` }}>
         <div className="text-4xl mb-4">📈</div>
         <h2 className="font-syne font-bold text-xl text-white mb-2">No data yet</h2>
         <p className="text-white/40">Upload a Body Composition Analysis (BCA) report to start tracking your progress.</p>
@@ -96,16 +110,32 @@ export default function ProgressTab({ history }: { history: InBodyReport[] }) {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {METRICS.map(def => (
-          <TrendCard key={def.key as string} history={history} def={def} />
+          <TrendCard key={def.key as string} history={history} def={def} cardBg={COLORS.card} cardBorder={COLORS.cardBorder} />
         ))}
       </div>
 
-      <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-        <div className="px-5 py-3 text-sm font-semibold text-white/70" style={{ borderBottom: '1px solid #1a1a1a' }}>
+      <div className="rounded-2xl overflow-hidden" style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}` }}>
+        <div className="px-5 py-3 text-sm font-semibold text-white/70" style={{ borderBottom: `1px solid ${COLORS.cardBorder}` }}>
           Report history
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm" style={{ minWidth: 480 }}>
+
+        {/* Mobile: one stacked card per reading — no horizontal scroll to
+            read a value (Part D/Q). Desktop keeps the denser table. */}
+        <div className="sm:hidden">
+          {ordered.map((r, i) => (
+            <div key={r.id} className="px-5 py-3" style={{ borderTop: i === 0 ? 'none' : `1px solid ${COLORS.cardBorder}` }}>
+              <div className="text-white/80 text-sm mb-1.5">{fmtDate(r.created_at)}</div>
+              <div className="grid grid-cols-3 gap-2 text-xs font-mono text-white/60">
+                <div><span className="text-white/30">Wt </span>{r.weight_kg != null ? `${r.weight_kg}kg` : '—'}</div>
+                <div><span className="text-white/30">BF </span>{r.body_fat_percentage != null ? `${r.body_fat_percentage}%` : '—'}</div>
+                <div><span className="text-white/30">SMM </span>{r.smm_kg != null ? `${r.smm_kg}kg` : '—'}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden sm:block overflow-x-auto">
+          <table className="w-full text-sm">
             <thead>
               <tr className="text-white/40 text-xs uppercase tracking-wider">
                 <th className="text-left font-medium px-5 py-3">Date</th>
@@ -117,7 +147,7 @@ export default function ProgressTab({ history }: { history: InBodyReport[] }) {
             </thead>
             <tbody>
               {ordered.map((r, i) => (
-                <tr key={r.id} style={{ borderTop: i === 0 ? 'none' : '1px solid #1a1a1a' }}>
+                <tr key={r.id} style={{ borderTop: i === 0 ? 'none' : `1px solid ${COLORS.cardBorder}` }}>
                   <td className="text-left px-5 py-3 text-white/80">{fmtDate(r.created_at)}</td>
                   <td className="text-right px-3 py-3 text-white/60 font-mono">{r.weight_kg != null ? `${r.weight_kg} kg` : '—'}</td>
                   <td className="text-right px-3 py-3 text-white/60 font-mono">{r.body_fat_percentage != null ? `${r.body_fat_percentage}%` : '—'}</td>

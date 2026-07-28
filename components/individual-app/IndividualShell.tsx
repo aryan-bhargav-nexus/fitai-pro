@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Home, Dumbbell, Utensils, TrendingUp, Sparkles } from 'lucide-react'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import VyraProvider from './VyraProvider'
 import VyraFloatingButton from './VyraFloatingButton'
@@ -18,12 +19,15 @@ import type { ContextLabel } from '@/lib/identity/multiProduct'
 // persistent global entry point. The only intentional cross-product link is
 // the subtle "For Gyms & Trainers" item — no Book Demo CTA, no gym-admin or
 // trainer-admin link, no gym-member messaging anywhere in this shell.
+// Phase 4A Step 10 — real icons (lucide-react, already an installed,
+// previously-unused dependency) instead of Unicode glyphs, which render
+// inconsistently across OS/browser font stacks and read as a placeholder.
 const PRIMARY_NAV = [
-  { href: '/individual/app', label: 'Home', icon: '⌂' },
-  { href: '/individual/app/training', label: 'Training', icon: '◆' },
-  { href: '/individual/app/nutrition', label: 'Nutrition', icon: '◈' },
-  { href: '/individual/app/progress', label: 'Progress', icon: '▲' },
-  { href: '/individual/app/insights', label: 'Insights', icon: '✦' },
+  { href: '/individual/app', label: 'Home', icon: Home },
+  { href: '/individual/app/training', label: 'Training', icon: Dumbbell },
+  { href: '/individual/app/nutrition', label: 'Nutrition', icon: Utensils },
+  { href: '/individual/app/progress', label: 'Progress', icon: TrendingUp },
+  { href: '/individual/app/insights', label: 'Insights', icon: Sparkles },
 ]
 
 interface IndividualShellProps {
@@ -72,7 +76,7 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
                 background: isActive(item.href) ? 'rgba(59,130,246,0.12)' : 'transparent',
               }}
             >
-              <span aria-hidden="true" style={{ opacity: 0.8 }}>{item.icon}</span>
+              <item.icon aria-hidden="true" size={18} style={{ opacity: 0.8 }} />
               {item.label}
             </Link>
           ))}
@@ -145,7 +149,7 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
               className="flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium"
               style={{ color: isActive(item.href) ? '#fff' : 'rgba(255,255,255,0.4)' }}
             >
-              <span aria-hidden="true" className="text-base leading-none">{item.icon}</span>
+              <item.icon aria-hidden="true" size={20} />
               {item.label}
             </Link>
           ))}

@@ -90,6 +90,11 @@ export interface VyraChatMessage {
   recurringConstraintProposal?: VyraRecurringConstraintProposal | VyraRejectedProposal | null
   memoryProposal?: VyraMemoryProposal | null
   planId?: string | null
+  /** Phase 3D — server-generated once per plan-mutation proposal, round-tripped
+   *  unchanged by the client on confirm. Used as the controlled-action
+   *  idempotency key; the model never sees or produces this value. Null for
+   *  turns that carry no plan-mutation proposal (including a bare memory-only proposal). */
+  actionId?: string | null
 }
 
 /** Unified access-resolution result (Phase 3A Part 3) — one shape for both

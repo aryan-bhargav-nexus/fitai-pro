@@ -27,6 +27,8 @@ export type VyraStreamEvent =
       intent: string
       message: string
       planId: string | null
+      /** Phase 3D — set only when a plan-mutation proposal is populated below; the controlled-action idempotency key. */
+      actionId?: string | null
       workoutProposal?: VyraWorkoutProposal | null
       nutritionProposal?: VyraNutritionProposal | VyraRejectedProposal | null
       mealProposal?: VyraMealProposal | VyraRejectedProposal | null

@@ -117,18 +117,23 @@ function MealCard({ meal, vyraEditedFoods }: { meal: IndividualMeal; vyraEditedF
   )
 }
 
+// Phase 4A Step 14B — a long food name + quantity next to the "Updated with
+// VYRA" badge previously had no shrink/truncate handling and could overflow
+// the row (or push the calorie/cost text off-screen) on a narrow phone.
+// The food name is now the one thing that truncates; the badge and the
+// calorie/cost text always render in full. Layout only — no data change.
 function MealItemRow({ item, edited }: { item: IndividualMealItem; edited?: boolean }) {
   return (
-    <div className="flex items-center justify-between text-xs">
-      <span className="text-white/70 flex items-center gap-2">
-        {item.food}{item.quantity ? ` — ${item.quantity}` : ''}
+    <div className="flex items-center justify-between gap-3 text-xs">
+      <span className="flex items-center gap-2 min-w-0 flex-1">
+        <span className="text-white/70 truncate">{item.food}{item.quantity ? ` — ${item.quantity}` : ''}</span>
         {edited && (
-          <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,0.12)', color: '#F59E0B' }}>
+          <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,0.12)', color: '#F59E0B' }}>
             Updated with {VYRA_NAME}
           </span>
         )}
       </span>
-      <span className="text-white/30">
+      <span className="text-white/30 shrink-0 whitespace-nowrap">
         {[item.calories != null ? `${item.calories} kcal` : null, item.approx_cost].filter(Boolean).join(' · ')}
       </span>
     </div>

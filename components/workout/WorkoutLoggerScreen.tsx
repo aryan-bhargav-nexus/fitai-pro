@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import WorkoutTimer from './WorkoutTimer'
 import ExerciseCard from './ExerciseCard'
 import ConfirmSheet from './ConfirmSheet'
@@ -127,20 +128,20 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
       <div className="flex items-center gap-2 mb-5">
         <button
           type="button" onClick={goPrev} disabled={currentIndex === 0} aria-label="Previous exercise"
-          className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-lg disabled:opacity-30"
+          className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center disabled:opacity-30"
           style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}`, color: 'white' }}
         >
-          ‹
+          <ChevronLeft size={18} aria-hidden="true" />
         </button>
         <div className="flex-1 min-w-0 text-center text-white/50 text-xs font-medium" aria-live="polite">
           Exercise {currentIndex + 1} of {exercises.length}
         </div>
         <button
           type="button" onClick={goNext} disabled={currentIndex === exercises.length - 1} aria-label="Next exercise"
-          className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-lg disabled:opacity-30"
+          className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center disabled:opacity-30"
           style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}`, color: 'white' }}
         >
-          ›
+          <ChevronRight size={18} aria-hidden="true" />
         </button>
       </div>
 

@@ -377,8 +377,21 @@ export async function applyMealReplacementMutation(
   if (!validation.success) return { ok: false, error: 'That change would leave your plan in an invalid state, so it was not applied.' }
 
   const nutritionText = JSON.stringify(validation.data)
-  const { error: updateError } = await supabase.from('plans').update({ nutrition_plan: nutritionText }).eq('id', planId)
+  // Phase 3D hardening: this mutation type previously updated by `.eq('id',
+  // planId)` alone, unlike applyWorkoutMutation/applyNutritionMutation's
+  // is_current re-assertion — see the matching comment there. Brought into
+  // line so every mutation type closes the same read-write race.
+  const { data: updatedRows, error: updateError } = await supabase
+    .from('plans')
+    .update({ nutrition_plan: nutritionText })
+    .eq('id', planId)
+    .eq('member_id', memberId)
+    .eq('is_current', true)
+    .select('id')
   if (updateError) return { ok: false, error: 'Could not save the change. Please try again.' }
+  if (!updatedRows || updatedRows.length === 0) {
+    return { ok: false, error: 'Your plan was just updated elsewhere, so this change could not be applied. Please refresh and try again.' }
+  }
 
   const versionRef = await createPlanVersion(
     supabase, planId, memberId, { nutrition_plan: nutritionText }, 'ai_recommendation', null, proposal.reason,
@@ -536,8 +549,18 @@ export async function applyRecurringConstraintMutation(
   if (!validation.success) return { ok: false, error: 'That change would leave your plan in an invalid state, so nothing was applied.' }
 
   const nutritionText = JSON.stringify(validation.data)
-  const { error: updateError } = await supabase.from('plans').update({ nutrition_plan: nutritionText }).eq('id', planId)
+  // Phase 3D hardening — see the matching comment in applyMealReplacementMutation.
+  const { data: updatedRows, error: updateError } = await supabase
+    .from('plans')
+    .update({ nutrition_plan: nutritionText })
+    .eq('id', planId)
+    .eq('member_id', memberId)
+    .eq('is_current', true)
+    .select('id')
   if (updateError) return { ok: false, error: 'Could not save the change. Please try again.' }
+  if (!updatedRows || updatedRows.length === 0) {
+    return { ok: false, error: 'Your plan was just updated elsewhere, so this change could not be applied. Please refresh and try again.' }
+  }
 
   const versionRef = await createPlanVersion(
     supabase, planId, memberId, { nutrition_plan: nutritionText }, 'ai_recommendation', null, proposal.reason,

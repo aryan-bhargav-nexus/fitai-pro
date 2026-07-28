@@ -35,14 +35,6 @@ export default async function MemberDashboardPage() {
   const serviceClient = createServiceClient()
   const profileId = profile?.id
 
-  const [inbodyRes, plansRes, historyRes, attendanceStats, score] = await Promise.all([
-    supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: false }).limit(1).single(),
-    supabase.from('plans').select('*').eq('member_id', profileId).eq('is_current', true).maybeSingle(),
-    supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: true }),
-    getAttendanceStats(serviceClient, profileId).catch(() => ({ totalCheckins: 0, checkinDates: [] as string[] })),
-    getOrComputeScore(serviceClient, profileId).catch(() => null),
-  ])
-
   // Phase 2E Part 11 — Gym member workout-logging entry point. Every role/
   // audience combination other than audience='gym' + role='member' has
   // already been redirected away above, so `profile.id` here is guaranteed
@@ -52,13 +44,20 @@ export default async function MemberDashboardPage() {
   // reading its result). Part 6 — a plan that isn't gym_v1 (or doesn't
   // parse) is a distinct, expected, non-error "not trackable yet" state,
   // never fuzzy-matched or silently upgraded.
-  let hasActiveWorkout = false
-  let activeWorkoutDayLabel: string | null = null
-  const active = await getActiveWorkout(supabase, user.id, 'gym')
-  if (active.ok && active.data) {
-    hasActiveWorkout = true
-    activeWorkoutDayLabel = active.data.session.source_day_label
-  }
+  //
+  // Perf — folded into the same batch below instead of a trailing awaited
+  // call after it: this read has no dependency on any of the other four.
+  const [inbodyRes, plansRes, historyRes, attendanceStats, score, active] = await Promise.all([
+    supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: false }).limit(1).single(),
+    supabase.from('plans').select('*').eq('member_id', profileId).eq('is_current', true).maybeSingle(),
+    supabase.from('inbody_reports').select('*').eq('member_id', profileId).order('created_at', { ascending: true }),
+    getAttendanceStats(serviceClient, profileId).catch(() => ({ totalCheckins: 0, checkinDates: [] as string[] })),
+    getOrComputeScore(serviceClient, profileId).catch(() => null),
+    getActiveWorkout(supabase, user.id, 'gym'),
+  ])
+
+  const hasActiveWorkout = !!(active.ok && active.data)
+  const activeWorkoutDayLabel = active.ok && active.data ? active.data.session.source_day_label : null
   const workoutTrackingEnabled = !!plansRes.data?.workout_plan && !!safeParseGymWorkoutPlan(plansRes.data.workout_plan as string)
 
   return (

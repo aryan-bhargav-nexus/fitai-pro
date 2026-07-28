@@ -47,6 +47,11 @@ export const PlanEditedPayload = z.object({
   previous_version_id: z.string().uuid().nullable(),
   new_version_id: z.string().uuid().nullable(),
   change_source: z.enum(['ai_generation', 'gym_owner', 'trainer', 'super_admin', 'ai_recommendation']),
+  // Phase 3D — set only for a VYRA-driven controlled action (never a staff
+  // edit). This is the field the action executor's idempotency-key override
+  // is derived from; it is a reference id only, not itself load-bearing for
+  // dedup (the caller always supplies an explicit idempotencyKey).
+  action_id: z.string().uuid().optional(),
 })
 export type PlanEditedPayload = z.infer<typeof PlanEditedPayload>
 

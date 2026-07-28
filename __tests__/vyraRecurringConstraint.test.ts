@@ -137,6 +137,32 @@ describe('Scenario B — one proposed Monday replacement violates an allergy', (
   })
 })
 
+// Phase 3D hardening — same race/fix as vyraMealReplacement.test.ts's
+// Scenario G: this mutation type previously updated by `.eq('id', planId)`
+// alone, with no is_current re-check on the write itself.
+describe('Scenario G2 — plan stops being current between read and write (Phase 3D hardening)', () => {
+  it('does not silently write to a plan that stopped being current between read and write', async () => {
+    const original = nutritionPlan()
+    const db: FakeDB = { plans: [{ id: 'p1', member_id: 'm1', nutrition_plan: JSON.stringify(original), is_current: true }] }
+    let plansFromCalls = 0
+    const racySupabase = {
+      from(table: string) {
+        if (table === 'plans') {
+          plansFromCalls++
+          if (plansFromCalls === 2) db.plans![0].is_current = false
+        }
+        return makeFakeSupabase(db).from(table)
+      },
+    }
+
+    const result = await applyRecurringConstraintMutation(racySupabase as never, 'm1', 'p1', proposal(), [])
+    expect(result.ok).toBe(false)
+    expect(result.error).toMatch(/updated elsewhere/i)
+    expect(db.plans![0].nutrition_plan).toBe(JSON.stringify(original))
+    expect(db.plan_versions ?? []).toHaveLength(0)
+  })
+})
+
 describe('Scenario F — plan mutation succeeds but the memory write fails', () => {
   it('keeps the successful plan update, reports the memory failure honestly, never claims false success', async () => {
     const db: FakeDB = { plans: [{ id: 'p1', member_id: 'm1', nutrition_plan: JSON.stringify(nutritionPlan()), is_current: true }] }

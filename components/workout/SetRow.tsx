@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { Check, RotateCw, X } from 'lucide-react'
 import { modalityFields, formatPerformance } from '@/lib/individual/workoutUi'
 import type { TrackingModality, WorkoutSetRow } from '@/lib/services/workout'
 import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
+import LoadingSpinner from '@/components/ui/LoadingSpinner'
 
 interface SetRowProps {
   sessionId: string
@@ -77,71 +79,82 @@ export default function SetRow({ sessionId, sessionExerciseId, modality, setNumb
     }
   }
 
-  const icon = saving ? '…' : isSaved ? '✓' : existingSet && dirty ? '↻' : '✓'
   const buttonLabel = saving ? `Saving set ${setNumber}` : isSaved ? `Set ${setNumber} saved — tap to update` : `Save set ${setNumber}`
 
   return (
-    <div className="flex flex-wrap items-center gap-2 py-2">
-      <span className="w-5 shrink-0 text-white/40 text-xs font-semibold text-center" aria-hidden="true">{setNumber}</span>
-      <span className="flex-1 min-w-0 basis-16 text-white/35 text-xs truncate">{formatPerformance(modality, previousSet)}</span>
+    // Phase 4A Step 14 — the control row is now flex-nowrap, never wrapping
+    // mid-row on narrow phones: the "previous performance" text is the only
+    // item without shrink-0, so it's the one thing that compresses (down to
+    // its existing `truncate`) while every input/button keeps its exact
+    // size and position. The error message moved out of this row entirely
+    // (it previously relied on `basis-full` inside a flex-wrap container to
+    // land on its own line — with nowrap that trick no longer applies) into
+    // its own block below, so it can never end up sharing a wrapped row
+    // with whichever inputs happened to overflow. Tracking-modality
+    // fields/validation/save behavior are unchanged — layout only.
+    <div className="py-2">
+      <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
+        <span className="w-5 shrink-0 text-white/40 text-xs font-semibold text-center" aria-hidden="true">{setNumber}</span>
+        <span className="flex-1 min-w-0 text-white/35 text-xs truncate">{formatPerformance(modality, previousSet)}</span>
 
-      {showLoad && (
-        <input
-          type="number" inputMode="decimal" step="0.5" min="0" placeholder="kg"
-          aria-label={`Set ${setNumber} weight in kilograms`}
-          value={load} onChange={e => { setLoad(e.target.value); markDirty() }}
-          disabled={saving}
-          className={inputClass}
-          style={{ border: `1px solid ${COLORS.cardBorder}` }}
-        />
-      )}
-      {showReps && (
-        <input
-          type="number" inputMode="numeric" min="0" step="1" placeholder="reps"
-          aria-label={`Set ${setNumber} reps`}
-          value={reps} onChange={e => { setReps(e.target.value); markDirty() }}
-          disabled={saving}
-          className={inputClass}
-          style={{ border: `1px solid ${COLORS.cardBorder}` }}
-        />
-      )}
-      {showDuration && (
-        <input
-          type="number" inputMode="numeric" min="0" step="1" placeholder="sec"
-          aria-label={`Set ${setNumber} duration in seconds`}
-          value={duration} onChange={e => { setDuration(e.target.value); markDirty() }}
-          disabled={saving}
-          className={inputClass}
-          style={{ border: `1px solid ${COLORS.cardBorder}` }}
-        />
-      )}
+        {showLoad && (
+          <input
+            type="number" inputMode="decimal" step="0.5" min="0" placeholder="kg"
+            aria-label={`Set ${setNumber} weight in kilograms`}
+            value={load} onChange={e => { setLoad(e.target.value); markDirty() }}
+            disabled={saving}
+            className={inputClass}
+            style={{ border: `1px solid ${COLORS.cardBorder}` }}
+          />
+        )}
+        {showReps && (
+          <input
+            type="number" inputMode="numeric" min="0" step="1" placeholder="reps"
+            aria-label={`Set ${setNumber} reps`}
+            value={reps} onChange={e => { setReps(e.target.value); markDirty() }}
+            disabled={saving}
+            className={inputClass}
+            style={{ border: `1px solid ${COLORS.cardBorder}` }}
+          />
+        )}
+        {showDuration && (
+          <input
+            type="number" inputMode="numeric" min="0" step="1" placeholder="sec"
+            aria-label={`Set ${setNumber} duration in seconds`}
+            value={duration} onChange={e => { setDuration(e.target.value); markDirty() }}
+            disabled={saving}
+            className={inputClass}
+            style={{ border: `1px solid ${COLORS.cardBorder}` }}
+          />
+        )}
 
-      <button
-        type="button"
-        onClick={save}
-        disabled={saving}
-        aria-label={buttonLabel}
-        className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center text-base font-bold"
-        style={{
-          background: isSaved ? 'rgba(16,185,129,0.15)' : COLORS.gradient,
-          border: isSaved ? `1px solid ${COLORS.emerald}` : 'none',
-          color: isSaved ? COLORS.emerald : '#000',
-        }}
-      >
-        {icon}
-      </button>
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving}
+          aria-label={buttonLabel}
+          className="w-11 h-11 shrink-0 rounded-lg flex items-center justify-center"
+          style={{
+            background: isSaved ? 'rgba(16,185,129,0.15)' : COLORS.gradient,
+            border: isSaved ? `1px solid ${COLORS.emerald}` : 'none',
+            color: isSaved ? COLORS.emerald : '#000',
+          }}
+        >
+          {saving ? <LoadingSpinner size={16} /> : isSaved ? <Check size={18} aria-hidden="true" /> : existingSet && dirty ? <RotateCw size={16} aria-hidden="true" /> : <Check size={18} aria-hidden="true" />}
+        </button>
 
-      <button
-        type="button"
-        onClick={() => onDeleteRequest(setNumber)}
-        aria-label={`Delete set ${setNumber}`}
-        className="w-9 h-11 shrink-0 flex items-center justify-center text-white/25 text-base"
-      >
-        ×
-      </button>
+        <button
+          type="button"
+          onClick={() => onDeleteRequest(setNumber)}
+          aria-label={`Delete set ${setNumber}`}
+          className="w-9 h-11 shrink-0 flex items-center justify-center text-white/25"
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
 
       {error && (
-        <p role="alert" className="basis-full text-[11px] pl-7" style={{ color: '#F87171' }}>{error}</p>
+        <p role="alert" className="text-[11px] pl-7 mt-1.5" style={{ color: '#F87171' }}>{error}</p>
       )}
     </div>
   )

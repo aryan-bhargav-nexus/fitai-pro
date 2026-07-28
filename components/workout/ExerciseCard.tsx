@@ -4,6 +4,7 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import SetRow from './SetRow'
 import ConfirmSheet from './ConfirmSheet'
+import RestTimer from './RestTimer'
 import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
 import { modalityFields, computeVisibleSetNumbers, shouldCollapseRowOnDelete, primaryAssistantQuestion, SKIP_REASONS, type SkipReason } from '@/lib/individual/workoutUi'
 import type { WorkoutExerciseWithSets, WorkoutSessionExerciseRow, WorkoutSetRow } from '@/lib/services/workout'
@@ -40,6 +41,10 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
   const [skipOpen, setSkipOpen] = useState(false)
   const [skipReason, setSkipReason] = useState<SkipReason | null>(null)
   const [actionBusy, setActionBusy] = useState(false)
+  // Part J — a rest countdown after each logged set. `restKey` forces a
+  // fresh RestTimer mount (and thus a fresh countdown anchor) every time a
+  // set is saved; `null` hides it entirely (dismissed, or exercise resolved).
+  const [restKey, setRestKey] = useState<number | null>(null)
 
   const loggedNumbers = exercise.sets.map(s => s.set_number)
   const visibleSetNumbers = computeVisibleSetNumbers(desiredRowCount, loggedNumbers, 0)
@@ -49,6 +54,13 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
   const individualPrescription = isIndividualPrescription(prescription)
 
   const addSet = () => setDesiredRowCount(visibleSetNumbers.length + 1)
+
+  // Starts (or restarts) the rest countdown after each set save, without
+  // altering anything about how the set itself is logged/validated.
+  const handleSetSaved = (set: WorkoutSetRow) => {
+    onSetSaved(exercise.id, set)
+    setRestKey(k => (k ?? 0) + 1)
+  }
 
   const confirmDelete = async () => {
     if (confirmDeleteSetNumber == null) return
@@ -86,6 +98,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.error || 'Could not complete exercise'); return }
+      setRestKey(null)
       // The route returns the plain session_exercise row (no nested sets) —
       // merge onto the existing sets-bearing exercise rather than replacing it.
       onExerciseResolved({ ...exercise, ...(data.exercise as WorkoutSessionExerciseRow) })
@@ -104,6 +117,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.error || 'Could not skip exercise'); return }
+      setRestKey(null)
       setSkipOpen(false)
       setSkipReason(null)
       onExerciseResolved({ ...exercise, ...(data.exercise as WorkoutSessionExerciseRow) })
@@ -165,7 +179,11 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-white/30 font-semibold px-0.5 mb-1">
+      {restKey != null && !resolved && (
+        <RestTimer key={restKey} seconds={prescription.rest_seconds} context={context} onDismiss={() => setRestKey(null)} />
+      )}
+
+      <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] uppercase tracking-wide text-white/30 font-semibold px-0.5 mb-1">
         <span className="w-5 shrink-0">Set</span>
         <span className="flex-1">Previous</span>
         {showLoad && <span className="w-14 sm:w-16 text-center shrink-0">Kg</span>}
@@ -199,7 +217,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
               existingSet={exercise.sets.find(s => s.set_number === n)}
               previousSet={previousBySetNumber.get(n)}
               context={context}
-              onSaved={set => onSetSaved(exercise.id, set)}
+              onSaved={handleSetSaved}
               onDeleteRequest={setNumber => setConfirmDeleteSetNumber(setNumber)}
             />
           ),

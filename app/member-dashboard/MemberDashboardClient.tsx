@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { Home, ClipboardList, Dumbbell, Utensils, TrendingUp } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import AssessmentTab from '@/components/member/AssessmentTab'
 import WorkoutTab from '@/components/member/WorkoutTab'
@@ -145,12 +146,16 @@ export default function MemberDashboardClient({
 
   const firstName = profile?.name?.split(' ')[0] || 'there'
 
-  const tabs: { id: Tab; label: string; icon: string }[] = [
-    { id: 'home', label: 'Home', icon: '🏠' },
-    { id: 'assessment', label: 'Assessment', icon: '📋' },
-    { id: 'workout', label: 'Workout', icon: '🏋️' },
-    { id: 'nutrition', label: 'Nutrition', icon: '🥗' },
-    { id: 'progress', label: 'Progress', icon: '📈' },
+  // Phase 4A Step 11 — same icon language as IndividualShell's nav
+  // (lucide-react, not emoji/Unicode glyphs), without changing this tab
+  // bar's own interaction model (client-side tab state, not routing) —
+  // that architecture change is explicitly deferred to the next phase.
+  const tabs: { id: Tab; label: string; icon: typeof Home }[] = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'assessment', label: 'Assessment', icon: ClipboardList },
+    { id: 'workout', label: 'Workout', icon: Dumbbell },
+    { id: 'nutrition', label: 'Nutrition', icon: Utensils },
+    { id: 'progress', label: 'Progress', icon: TrendingUp },
   ]
 
   return (
@@ -204,14 +209,18 @@ export default function MemberDashboardClient({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className="flex-1 min-w-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 whitespace-nowrap"
+                className="flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-semibold transition-all duration-200"
                 style={{
                   background: activeTab === tab.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
                   color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.5)',
                 }}
               >
-                <span>{tab.icon}</span>
-                <span className="hidden sm:inline">{tab.label}</span>
+                <tab.icon size={16} aria-hidden="true" />
+                {/* Always shown, not just >=sm — an icon-only tab bar on the
+                    exact devices most members use isn't a real navigation
+                    label (Part H/Q). Truncates rather than wrapping if a
+                    narrow phone still can't fit it. */}
+                <span className="truncate max-w-full">{tab.label}</span>
               </button>
             ))}
           </div>

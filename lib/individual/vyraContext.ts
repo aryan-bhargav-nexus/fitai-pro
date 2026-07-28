@@ -68,6 +68,12 @@ export async function assembleVyraContext(
   supabase: SupabaseClient,
   userId: string,
   activeContext?: WorkoutAssistantActiveContext,
+  // Perf — a caller that already resolved this exact row (e.g. the chat
+  // route's resolveVyraProductAccess, one line earlier) can pass it through
+  // instead of this function re-querying it. Optional and defaults to the
+  // original self-fetching behavior, so every other/future caller (or a
+  // caller with a differently-scoped profile read) is completely unaffected.
+  profileRef?: Record<string, any>,
 ): Promise<VyraContext | null> {
   // Phase 6.6: scoped to the Individual-audience row specifically — a
   // dual-context person whose primary identity is Gym must still get VYRA
@@ -81,12 +87,12 @@ export async function assembleVyraContext(
   // change this function's behavior for any future caller that doesn't want
   // that coupling (e.g. an entitlement-agnostic read, mirroring how
   // /api/vyra/memory intentionally reads without an entitlement gate).
-  const { data: profile } = await supabase
+  const profile = profileRef ?? (await supabase
     .from('profiles')
     .select('*')
     .eq('user_id', userId)
     .eq('audience', 'individual')
-    .single()
+    .single()).data
   if (!profile) return null
 
   const engineCtx = await assembleVyraEngineContext(supabase, userId, 'individual', profile, activeContext)

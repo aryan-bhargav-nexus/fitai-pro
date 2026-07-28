@@ -115,6 +115,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
             recurringConstraintProposal: event.recurringConstraintProposal ?? null,
             memoryProposal: event.memoryProposal ?? null,
             planId: event.planId,
+            actionId: event.actionId ?? null,
           } : m))
         } else if (event.type === 'error') {
           toast.error(event.message || 'VYRA could not respond.')
@@ -143,11 +144,12 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
     }
   }
 
-  const applyWorkout = async (planId: string | null | undefined, proposal: WorkoutProposal): Promise<{ ok: boolean }> => {
+  const applyWorkout = async (planId: string | null | undefined, actionId: string | null | undefined, proposal: WorkoutProposal): Promise<{ ok: boolean }> => {
     if (!planId) { toast.error('No active plan to update.'); return { ok: false } }
+    if (!actionId) { toast.error('This proposal has expired — please ask again.'); return { ok: false } }
     const res = await fetch('/api/vyra/apply-mutation', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'workout', planId, proposal }),
+      body: JSON.stringify({ type: 'workout', planId, actionId, proposal }),
     })
     const data = await res.json()
     if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return { ok: false } }
@@ -155,11 +157,12 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
     return { ok: true }
   }
 
-  const applyNutrition = async (planId: string | null | undefined, proposal: NutritionProposal): Promise<{ ok: boolean }> => {
+  const applyNutrition = async (planId: string | null | undefined, actionId: string | null | undefined, proposal: NutritionProposal): Promise<{ ok: boolean }> => {
     if (!planId) { toast.error('No active plan to update.'); return { ok: false } }
+    if (!actionId) { toast.error('This proposal has expired — please ask again.'); return { ok: false } }
     const res = await fetch('/api/vyra/apply-mutation', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'nutrition', planId, proposal }),
+      body: JSON.stringify({ type: 'nutrition', planId, actionId, proposal }),
     })
     const data = await res.json()
     if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return { ok: false } }
@@ -167,11 +170,12 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
     return { ok: true }
   }
 
-  const applyMeal = async (planId: string | null | undefined, proposal: MealProposal): Promise<{ ok: boolean }> => {
+  const applyMeal = async (planId: string | null | undefined, actionId: string | null | undefined, proposal: MealProposal): Promise<{ ok: boolean }> => {
     if (!planId) { toast.error('No active plan to update.'); return { ok: false } }
+    if (!actionId) { toast.error('This proposal has expired — please ask again.'); return { ok: false } }
     const res = await fetch('/api/vyra/apply-mutation', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'meal', planId, proposal }),
+      body: JSON.stringify({ type: 'meal', planId, actionId, proposal }),
     })
     const data = await res.json()
     if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return { ok: false } }
@@ -180,13 +184,14 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
   }
 
   const applyRecurringConstraint = async (
-    planId: string | null | undefined, proposal: RecurringConstraintProposal, memory: { memoryType: string; memoryKey: string; memoryValue: string } | null,
+    planId: string | null | undefined, actionId: string | null | undefined, proposal: RecurringConstraintProposal, memory: { memoryType: string; memoryKey: string; memoryValue: string } | null,
   ): Promise<{ ok: boolean; note?: string }> => {
     if (!planId) { toast.error('No active plan to update.'); return { ok: false } }
+    if (!actionId) { toast.error('This proposal has expired — please ask again.'); return { ok: false } }
     if (!memory) { toast.error("Missing what to remember — please ask again."); return { ok: false } }
     const res = await fetch('/api/vyra/apply-mutation', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'recurring_constraint', planId, proposal, memory }),
+      body: JSON.stringify({ type: 'recurring_constraint', planId, actionId, proposal, memory }),
     })
     const data = await res.json()
     if (!res.ok) { toast.error(data.error || 'Could not apply that change.'); return { ok: false } }
@@ -257,7 +262,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
                     whatChanges={`${m.workoutProposal.previous.name} → ${m.workoutProposal.replacement.name} (${m.workoutProposal.day})`}
                     why={m.workoutProposal.reason}
                     whatStaysTheSame="Everything else in your plan — sets, reps, and every other day are unchanged."
-                    onApply={() => applyWorkout(m.planId, m.workoutProposal!)}
+                    onApply={() => applyWorkout(m.planId, m.actionId, m.workoutProposal!)}
                     onCancel={() => setMessages(prev => prev.map(mm => mm.id === m.id ? { ...mm, workoutProposal: null } : mm))}
                   />
                 </div>
@@ -270,7 +275,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
                     whatChanges={`${m.nutritionProposal.previous.food} → ${m.nutritionProposal.replacement.food} (${m.nutritionProposal.meal}, ${m.nutritionProposal.day})`}
                     why={m.nutritionProposal.reason}
                     whatStaysTheSame="The rest of your nutrition plan is unchanged."
-                    onApply={() => applyNutrition(m.planId, m.nutritionProposal as NutritionProposal)}
+                    onApply={() => applyNutrition(m.planId, m.actionId, m.nutritionProposal as NutritionProposal)}
                     onCancel={() => setMessages(prev => prev.map(mm => mm.id === m.id ? { ...mm, nutritionProposal: null } : mm))}
                   />
                 </div>
@@ -288,7 +293,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
                     whatChanges={`${m.mealProposal.previousMeal.meal} (${m.mealProposal.day}) → ${m.mealProposal.newMeal.items.map(i => i.food).join(', ')}`}
                     why={m.mealProposal.reason}
                     whatStaysTheSame="Every other meal and day in your plan is unchanged."
-                    onApply={() => applyMeal(m.planId, m.mealProposal as MealProposal)}
+                    onApply={() => applyMeal(m.planId, m.actionId, m.mealProposal as MealProposal)}
                     onCancel={() => setMessages(prev => prev.map(mm => mm.id === m.id ? { ...mm, mealProposal: null } : mm))}
                   />
                 </div>
@@ -310,7 +315,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
                         .join('\n\n')}
                       why={rc.reason}
                       whatStaysTheSame="Your overall nutrition objective and the rest of your weekly plan remain unchanged."
-                      onApply={() => applyRecurringConstraint(m.planId, rc, m.memoryProposal ?? null)}
+                      onApply={() => applyRecurringConstraint(m.planId, m.actionId, rc, m.memoryProposal ?? null)}
                       onCancel={() => setMessages(prev => prev.map(mm => mm.id === m.id ? { ...mm, recurringConstraintProposal: null } : mm))}
                     />
                   </div>

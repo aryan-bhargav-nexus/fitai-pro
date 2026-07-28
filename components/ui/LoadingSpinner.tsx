@@ -35,13 +35,13 @@ export default function LoadingSpinner({ size = 40, className = '' }: LoadingSpi
         cy="20"
         r="16"
         fill="none"
-        stroke="url(#goldGrad)"
+        stroke="url(#spinnerGrad)"
         strokeWidth="3"
         strokeLinecap="round"
         style={{ animation: 'dash 1.5s ease-in-out infinite', transformOrigin: 'center' }}
       />
       <defs>
-        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id="spinnerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#3B82F6" />
           <stop offset="100%" stopColor="#22D3EE" />
         </linearGradient>

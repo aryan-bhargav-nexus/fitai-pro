@@ -11,6 +11,9 @@ import VyraTrigger from '@/components/individual-app/VyraTrigger'
 import CheckinPrompt from '@/components/individual-app/CheckinPrompt'
 import AdaptationProposalBanner from '@/components/individual-app/AdaptationProposalBanner'
 import RegeneratePlanSheet from '@/components/individual-app/RegeneratePlanSheet'
+import ResumeWorkoutBanner from '@/components/workout/ResumeWorkoutBanner'
+import SectionHeader from '@/components/ui/SectionHeader'
+import { getActiveWorkout } from '@/lib/services/workout'
 
 interface WorkoutPlanShape { plan_name?: string; overview?: string; days?: unknown[] }
 // Accepts either the legacy Gym-shared shape (`daily_calories`) or Phase 3's
@@ -81,34 +84,39 @@ export default async function IndividualHomePage() {
   // selected above (role/plan_tier/subscription_status/trial_*) — no new
   // round trip beyond this one COUNT query, and only fetched when there's a
   // plan to regenerate at all.
-  const [entitlement, adaptationPattern, regenEntitlement] = await Promise.all([
+  const [entitlement, adaptationPattern, regenEntitlement, activeWorkout] = await Promise.all([
     reminderKind && profile ? getScanEntitlement(supabase, profile) : Promise.resolve(null),
     profile ? detectRecoveryAdaptationTrigger(supabase, profile.id) : Promise.resolve(null),
     // day_5/6_reminder_sent_at aren't selected above (Home has no reason to
     // read them) — getRegenerationEntitlement doesn't use them either, so
     // they're passed as null rather than widening the Phase 1B query.
     plan && profile ? getRegenerationEntitlement(supabase, { ...profile, day_5_reminder_sent_at: null, day_6_reminder_sent_at: null }) : Promise.resolve(null),
+    // "Resume workout" must be the most prominent thing on Home when a
+    // session is in progress — folded into this same batch (not a separate
+    // round trip after it) so surfacing it costs nothing extra.
+    getActiveWorkout(supabase, user!.id, 'individual'),
   ])
 
   const firstName = (profile?.name || '').split(' ')[0] || 'there'
   const workout = safeParse<WorkoutPlanShape>(plan?.workout_plan)
   const nutrition = safeParse<NutritionPlanShape>(plan?.nutrition_plan)
+  const inProgressSession = activeWorkout.ok ? activeWorkout.data?.session ?? null : null
 
   return (
     <div className="max-w-3xl" data-tour="home-overview">
-      <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Welcome back, {firstName}.</h1>
-      <p className="text-white/40 text-sm mb-6">Here&rsquo;s what&rsquo;s here for you today.</p>
+      <SectionHeader title={`Welcome back, ${firstName}.`} description="Here’s what’s here for you today." />
+
+      {/* An active session is the single most important thing to act on
+          right now (Part G) — it outranks even the VYRA trigger. */}
+      {inProgressSession && <ResumeWorkoutBanner dayLabel={inProgressSession.source_day_label} context="individual" />}
 
       <div className="mb-6">
         <VyraTrigger variant="prominent" label={`Ask ${VYRA_NAME}`} />
       </div>
 
-      {adaptationPattern?.detected && <AdaptationProposalBanner />}
-
-      <CheckinPrompt />
-
-      {reminderKind && <BcaReminderBanner kind={reminderKind} remaining={entitlement?.remaining ?? null} />}
-
+      {/* Today's plan is the primary content — it now renders before the
+          secondary notification stack below, so it's never pushed below the
+          fold by however many of those happen to apply this visit. */}
       {plan && (
         <div className="flex justify-end mb-2">
           <RegeneratePlanSheet remaining={regenEntitlement?.remaining ?? null} cap={regenEntitlement?.cap ?? null} />
@@ -169,6 +177,16 @@ export default async function IndividualHomePage() {
           <span className="text-white/30 text-xs">View progress →</span>
         </Link>
       )}
+
+      {/* Secondary — reminders/proposals/check-ins. Deliberately below the
+          plan content above, not stacked in front of it (Part G/F: today's
+          plan should never have to compete with up to three banners for the
+          first thing a returning member sees). */}
+      <div className="mt-6">
+        {adaptationPattern?.detected && <AdaptationProposalBanner />}
+        <CheckinPrompt />
+        {reminderKind && <BcaReminderBanner kind={reminderKind} remaining={entitlement?.remaining ?? null} />}
+      </div>
 
       {(profile?.target_goal || profile?.primary_goal) && (
         <p className="mt-8 text-xs text-white/30">

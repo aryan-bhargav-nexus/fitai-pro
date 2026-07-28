@@ -91,3 +91,30 @@ describe('Scenario E — stale meal target', () => {
     expect(result.error).toMatch(/no longer part of your plan/i)
   })
 })
+
+// Phase 3D hardening — this mutation type previously updated by `.eq('id',
+// planId)` alone (no is_current re-check on the write itself), unlike
+// applyWorkoutMutation/applyNutritionMutation. Same race, same fix, same
+// regression coverage now.
+describe('Scenario G — plan stops being current between read and write (Phase 3D hardening)', () => {
+  it('does not silently write to a plan that stopped being current between read and write', async () => {
+    const original = nutritionPlan()
+    const db: FakeDB = { plans: [{ id: 'p1', member_id: 'm1', nutrition_plan: JSON.stringify(original), is_current: true }] }
+    let plansFromCalls = 0
+    const racySupabase = {
+      from(table: string) {
+        if (table === 'plans') {
+          plansFromCalls++
+          if (plansFromCalls === 2) db.plans![0].is_current = false
+        }
+        return makeFakeSupabase(db).from(table)
+      },
+    }
+
+    const result = await applyMealReplacementMutation(racySupabase as never, 'm1', 'p1', mealProposal(), [])
+    expect(result.ok).toBe(false)
+    expect(result.error).toMatch(/updated elsewhere/i)
+    expect(db.plans![0].nutrition_plan).toBe(JSON.stringify(original))
+    expect(db.plan_versions ?? []).toHaveLength(0)
+  })
+})

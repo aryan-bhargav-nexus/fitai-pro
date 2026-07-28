@@ -466,30 +466,44 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: "Couldn't regenerate your plan. Your existing plan is unchanged." }, { status: 502 })
         }
       } else {
-        // Unchanged — onboarding / BCA / profile-update: existing per-field
-        // graceful-degradation behavior, byte-identical to before Phase 2.
-        try {
-          assessment = await generateIndividualPlanRationale(individualProfileForAI)
-        } catch (e) { await logError('generate-plans:individual-rationale', e, { severity: 'warning', memberId: profileId }) }
-
-        try {
-          const plan = await generateIndividualWorkoutPlan(individualProfileForAI)
-          workout = JSON.stringify(plan)
-        } catch (e) { await logError('generate-plans:individual-workout', e, { severity: 'warning', memberId: profileId }) }
-
-        try {
-          const plan = await generateIndividualNutritionPlan(individualProfileForAI)
-          nutrition = JSON.stringify(plan)
-          // Deterministic allergen backstop (Phase 3 Part 9/15) — logged, never
-          // blocking: the plan the person is waiting on still ships, but a
-          // detected violation is a real, actionable signal worth recording.
-          if (allergensCombined.length) {
-            const violations = findAllergenViolations(plan, allergensCombined)
-            if (violations.length) {
-              await logError('generate-plans:individual-allergen-check', `Possible allergen violation(s): ${JSON.stringify(violations)}`, { severity: 'error', memberId: profileId })
-            }
-          }
-        } catch (e) { await logError('generate-plans:individual-nutrition', e, { severity: 'warning', memberId: profileId }) }
+        // Onboarding / BCA / profile-update: same per-field graceful-
+        // degradation behavior as before (each call independently falls back
+        // to its own FALLBACK_* constant and logs a warning on failure —
+        // none of the three depends on either of the others' output or
+        // outcome), now run concurrently instead of one after another. This
+        // is the single biggest generation-latency win available (3
+        // sequential large-prompt Gemini calls -> the slowest of the 3, not
+        // the sum) with zero change to validation, fallback content, or
+        // error handling for any individual field.
+        await Promise.all([
+          (async () => {
+            try {
+              assessment = await generateIndividualPlanRationale(individualProfileForAI)
+            } catch (e) { await logError('generate-plans:individual-rationale', e, { severity: 'warning', memberId: profileId }) }
+          })(),
+          (async () => {
+            try {
+              const plan = await generateIndividualWorkoutPlan(individualProfileForAI)
+              workout = JSON.stringify(plan)
+            } catch (e) { await logError('generate-plans:individual-workout', e, { severity: 'warning', memberId: profileId }) }
+          })(),
+          (async () => {
+            try {
+              const plan = await generateIndividualNutritionPlan(individualProfileForAI)
+              nutrition = JSON.stringify(plan)
+              // Deterministic allergen backstop (Phase 3 Part 9/15) — logged,
+              // never blocking: the plan the person is waiting on still
+              // ships, but a detected violation is a real, actionable signal
+              // worth recording.
+              if (allergensCombined.length) {
+                const violations = findAllergenViolations(plan, allergensCombined)
+                if (violations.length) {
+                  await logError('generate-plans:individual-allergen-check', `Possible allergen violation(s): ${JSON.stringify(violations)}`, { severity: 'error', memberId: profileId })
+                }
+              }
+            } catch (e) { await logError('generate-plans:individual-nutrition', e, { severity: 'warning', memberId: profileId }) }
+          })(),
+        ])
       }
     } else {
       try {
