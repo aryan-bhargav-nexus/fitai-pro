@@ -38,7 +38,7 @@ export default function TryFreePage() {
       const res = await fetch('/api/signup-individual', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, next: '/individual/onboarding' }),
+        body: JSON.stringify({ name, email, password, next: '/individual/onboarding', accessSource: 'free_preview' }),
       })
       const data = await res.json()
       if (!res.ok) {

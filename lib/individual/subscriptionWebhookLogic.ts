@@ -150,3 +150,132 @@ export function computeIndividualSubscriptionPatch(input: ComputePatchInput): Su
 
   return null
 }
+
+// ============================================================
+// Phase 2 — pay-first Individual billing. A COMPLETELY SEPARATE pure
+// function from computeIndividualSubscriptionPatch above, deliberately never
+// merged into it: the two model different products (the old unpaid-
+// authorization trial vs. the new pay-upfront-immediately flow), and every
+// new checkout (app/api/razorpay/create-subscription/route.ts) stamps
+// `notes.billing_model: 'pay_first_40day'` on the Razorpay subscription
+// specifically so the webhook route (app/api/razorpay/webhook/route.ts) can
+// dispatch to the correct one WITHOUT guessing from profile state — an
+// in-flight legacy trial subscription's webhooks (no such note) keep
+// resolving through the untouched function above, forever.
+//
+// CONFIDENCE NOTE (Phase 2 report, Part 3/20): Razorpay's documented
+// mechanism is that an `addons` entry attached at subscription creation is
+// "collected as part of the authorisation transaction" — i.e. charged
+// immediately, even when `start_at` defers the recurring cycle. Razorpay's
+// public docs describe this narratively but do not publish an exact,
+// contractual payload shape for "addon captured during authentication with a
+// future start_at" the way they do for the generic Payment entity status
+// enum. This function's contract (a captured payment.entity of the expected
+// amount, alongside subscription.authenticated) is the most defensible
+// reading of the documented behavior, cross-checked against Razorpay's
+// general webhook rule ("the payload...contain[s] a payment entity if a
+// payment attempt was made before the event was triggered") and the
+// standard Payment entity status lifecycle (created -> authorized ->
+// captured -> [refunded] / failed). It has NOT been exercised against a
+// real or TEST-mode Razorpay account (no credentials are configured in this
+// environment) — verify in Razorpay TEST mode before this is relied on for
+// a real activation.
+export interface PayFirstPaymentInfo {
+  /** payload.payment.entity.status, if a payment entity was present on this event. */
+  status: string | null
+  /** payload.payment.entity.amount (paise), if present. */
+  amountPaise: number | null
+}
+
+export interface PayFirstProfileState {
+  subscription_status: SubscriptionStatus | string | null
+  /** Null until the FIRST verified payment ever sets it — immutable afterward (Phase 2 Part 1/4). */
+  individual_usage_period_start: string | null
+  past_due_since?: string | null
+}
+
+export interface ComputePayFirstPatchInput {
+  eventType: string
+  now: Date
+  /** The upfront amount (== the tier's monthly price) this specific checkout was created to collect. */
+  expectedUpfrontAmountPaise: number
+  payment: PayFirstPaymentInfo | null
+  subCurrentStart: number | null
+  subCurrentEnd: number | null
+  plan: WebhookPlanInfo | null
+  profile: PayFirstProfileState
+}
+
+export interface PayFirstPatch {
+  subscription_status: SubscriptionStatus
+  plan_tier?: string
+  member_cap?: number
+  individual_usage_period_start?: string
+  current_period_start?: string
+  current_period_end?: string
+  cancelled_at?: string
+  past_due_since?: string | null
+}
+
+export function computeIndividualPayFirstPatch(input: ComputePayFirstPatchInput): PayFirstPatch | null {
+  const { eventType, now, expectedUpfrontAmountPaise, payment, subCurrentStart, subCurrentEnd, plan, profile } = input
+
+  if (eventType === 'subscription.authenticated') {
+    if (!plan) return null
+    // Part 3's hard requirement: authorization/mandate confirmation ALONE
+    // (Checkout opened, callback fired, mandate authorized) is never
+    // sufficient — only a payment entity that actually CAPTURED the exact
+    // expected upfront amount activates the account. Anything else (no
+    // payment entity, wrong status, wrong amount) is a no-op: the profile
+    // stays 'pending_authorization' and a later, correct event (or manual
+    // review) is what moves it forward — never a silent partial activation.
+    if (!payment || payment.status !== 'captured' || payment.amountPaise !== expectedUpfrontAmountPaise) {
+      return null
+    }
+    return {
+      subscription_status: 'active',
+      plan_tier: plan.key,
+      member_cap: plan.memberCap,
+      // Immutability (Part 4): the caller (webhook route) must only persist
+      // this field when profile.individual_usage_period_start is currently
+      // null — included here unconditionally because THIS function only
+      // ever runs for a fresh pay-first activation, never a renewal.
+      individual_usage_period_start: now.toISOString(),
+      ...(subCurrentStart ? { current_period_start: new Date(subCurrentStart * 1000).toISOString() } : {}),
+      ...(subCurrentEnd ? { current_period_end: new Date(subCurrentEnd * 1000).toISOString() } : {}),
+    }
+  }
+
+  if (eventType === 'subscription.activated' || eventType === 'subscription.charged' || eventType === 'subscription.resumed') {
+    // Part 4 — the Day-40 first recurring charge, and every renewal after
+    // it: billing-state only. NEVER touches individual_usage_period_start
+    // (that anchor is immutable once set at first-payment activation above)
+    // and never re-derives plan_tier from anything other than the note the
+    // ORIGINAL checkout stamped, so a mid-cycle plan-map edit can't quietly
+    // reclassify an existing subscriber.
+    return {
+      subscription_status: 'active',
+      ...(plan ? { plan_tier: plan.key, member_cap: plan.memberCap } : {}),
+      ...(subCurrentStart ? { current_period_start: new Date(subCurrentStart * 1000).toISOString() } : {}),
+      ...(subCurrentEnd ? { current_period_end: new Date(subCurrentEnd * 1000).toISOString() } : {}),
+      past_due_since: null,
+    }
+  }
+
+  const mapped = STANDARD_STATUS_MAP[eventType]
+  if (mapped === 'past_due') {
+    const startedAt = profile.subscription_status === 'past_due' && profile.past_due_since
+      ? profile.past_due_since
+      : now.toISOString()
+    return { subscription_status: 'past_due', past_due_since: startedAt }
+  }
+
+  if (eventType === 'subscription.cancelled' || eventType === 'subscription.completed') {
+    // No trial in this flow, so there is no 'trial_cancelled' branch —
+    // cancelling a pay-first subscription (before OR after activation)
+    // always maps to the same terminal 'cancelled' state.
+    return { subscription_status: 'cancelled', cancelled_at: now.toISOString() }
+  }
+
+  return null
+}

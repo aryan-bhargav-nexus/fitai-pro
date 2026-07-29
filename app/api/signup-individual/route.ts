@@ -29,7 +29,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Too many sign-up attempts. Please try again later.' }, { status: 429 })
     }
 
-    const { name, email, password, next, agreedToPolicies } = await req.json()
+    const { name, email, password, next, agreedToPolicies, accessSource } = await req.json()
+
+    // Phase 2 Part 8/9 — this route is shared by TWO genuinely different
+    // product surfaces: the paid Individual funnel (/individual/signup,
+    // subject to the new pay-first direct-route guard in middleware.ts) and
+    // the pre-existing, deliberately-free /try 3-day-preview signup (which
+    // must keep working exactly as it always has — Phase 2 does not touch
+    // it). Both create a structurally identical profiles row (audience
+    // 'individual', plan_tier 'free', subscription_status 'inactive'), so
+    // access_source is the ONLY thing that lets middleware.ts tell them
+    // apart without guessing. Never trust an arbitrary client string here —
+    // whitelist to the two known callers, defaulting to the stricter one.
+    const resolvedAccessSource = accessSource === 'free_preview' ? 'free_preview' : 'individual_signup'
 
     if (!name || !email || !password) {
       return NextResponse.json({ error: 'Name, email and password are required.' }, { status: 400 })
@@ -113,6 +125,7 @@ export async function POST(req: NextRequest) {
         audience: 'individual',
         plan_tier: 'free',
         onboarding_complete: false,
+        access_source: resolvedAccessSource,
       }, { onConflict: 'user_id,audience' })
       .select('id, gym_id')
       .single()

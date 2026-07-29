@@ -34,7 +34,7 @@ export default function Act10FinalCta() {
         >
           Get Started →
         </Link>
-        <p className="text-white/25 text-xs mt-5">No card required to create an account.</p>
+        <p className="text-white/25 text-xs mt-5">Create your account, then choose a plan — full access begins the moment payment clears.</p>
       </motion.div>
     </section>
   )

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { INDIVIDUAL_COLORS, glassCard } from '../palette'
 import { INDIVIDUAL_TIER_STORAGE_KEY } from '@/lib/individual/tierSelection'
+import { INDIVIDUAL_BONUS_ACCESS_DAYS, INDIVIDUAL_FIRST_RENEWAL_DAYS } from '@/lib/billing/plans'
 
 interface Tier {
   key: string
@@ -29,6 +30,14 @@ const TIERS: Tier[] = [
 // chosen tier (sessionStorage, UI convenience only) so /upgrade can
 // pre-select it later — the server independently re-resolves tier/price
 // from lib/billing/plans.ts on every checkout call regardless.
+//
+// Phase 2 Part 14/15 — pay-first launch copy. The old "free preview to
+// explore before choosing a plan" framing implied product access before
+// payment, which is no longer true (account creation stays free — Part
+// "AUTH CASE" — but the app itself now requires verified payment). Replaced
+// with an honest explanation of the actual mechanism: pay today, 10 bonus
+// days on top of the normal 30-day cycle, first renewal at Day 40 — never
+// described as a "free trial."
 export default function Act09Pricing() {
   const reduceMotion = useReducedMotion()
 
@@ -53,8 +62,9 @@ export default function Act09Pricing() {
             Simple, transparent monthly pricing.
           </h2>
           <p className="text-white/45 text-sm max-w-md mx-auto leading-relaxed">
-            Every account gets a free preview to explore Vytal Individual before choosing a plan —
-            no card needed to create an account.
+            Pay today and your access starts immediately. Your first month includes{' '}
+            {INDIVIDUAL_BONUS_ACCESS_DAYS} bonus days — your next payment isn&rsquo;t until day{' '}
+            {INDIVIDUAL_FIRST_RENEWAL_DAYS}, then billed monthly.
           </p>
         </motion.div>
 
@@ -82,11 +92,14 @@ export default function Act09Pricing() {
                 ₹{t.price}<span className="text-white/35 text-sm font-normal">/mo</span>
               </div>
               <p className="text-white/40 text-xs mb-5">{t.blurb}</p>
-              <ul className="space-y-2 text-xs text-white/60 mb-6">
+              <ul className="space-y-2 text-xs text-white/60 mb-4">
                 <li>{t.regens === 0 ? 'Initial plan, no monthly regenerations' : `${t.regens} plan regeneration${t.regens === 1 ? '' : 's'} / month`}</li>
                 <li>{t.bca} body composition scan{t.bca === 1 ? '' : 's'} / month</li>
                 <li>Full VYRA access, all confirmed plan edits</li>
               </ul>
+              <p className="text-white/30 text-[11px] mb-5 leading-relaxed">
+                Pay ₹{t.price} today · {INDIVIDUAL_BONUS_ACCESS_DAYS} bonus days on your first month · next payment in {INDIVIDUAL_FIRST_RENEWAL_DAYS} days, then monthly
+              </p>
               <Link
                 href={`/individual/signup?tier=${t.key}`}
                 onClick={() => chooseTier(t.key)}
@@ -108,7 +121,7 @@ export default function Act09Pricing() {
             href="/individual/signup"
             className="text-white/40 hover:text-white/70 text-sm transition-colors"
           >
-            Not sure yet? Create your account and decide inside the app →
+            Not sure yet? Create your account now, choose your plan when you&rsquo;re ready →
           </Link>
         </div>
       </div>

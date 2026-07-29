@@ -11,14 +11,19 @@ import BackToVytal from '@/components/auth/BackToVytal'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import { INDIVIDUAL_TIER_STORAGE_KEY } from '@/lib/individual/tierSelection'
 
-// Vytal Individual's dedicated signup. Standalone-complete on day one, per
-// Phase 0.1 Section 4 — starts every account on the free tier so a person
-// gets real value with zero payment friction; upgrading to Pro/Elite happens
-// later, inside the product (Subscription — Phase 0.3), never at the door.
+// Vytal Individual's dedicated signup.
+//
+// Phase 2 — SUPERSEDES the old "starts every account on the free tier,
+// upgrade later inside the product" philosophy (Phase 0.1 Section 4): the
+// account created here is intentionally NOT yet entitled to anything
+// (Part "AUTH CASE" — account existing != paid entitlement existing). The
+// very next stop is /upgrade, before onboarding, before the app — never a
+// free access window granted at the door.
 //
 // Calls the existing `/api/signup-individual` route (already the backend for
-// the pre-existing `/try` flow) rather than duplicating account-creation
-// logic — this page changes the product surface, not the auth backend.
+// the pre-existing, deliberately-still-free `/try` flow — see that route's
+// `accessSource` handling) rather than duplicating account-creation logic —
+// this page changes the product surface, not the auth backend.
 function IndividualSignupInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -60,10 +65,14 @@ function IndividualSignupInner() {
     }
     setLoading(true)
     try {
+      // Phase 2 Part 7 — pay-first funnel: AUTH -> PAYMENT -> onboarding.
+      // Account creation itself stays free (Part "AUTH CASE" — an account
+      // existing is not the same as a paid entitlement existing), but the
+      // next stop is now /upgrade, never straight into onboarding/the app.
       const res = await fetch('/api/signup-individual', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, next: '/individual/onboarding', agreedToPolicies: true }),
+        body: JSON.stringify({ name, email, password, next: '/upgrade', agreedToPolicies: true, accessSource: 'individual_signup' }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -81,8 +90,8 @@ function IndividualSignupInner() {
         const supabase = createClient()
         const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
         if (!signInErr) {
-          toast.success('Welcome to Vytal Individual.')
-          router.push('/individual/onboarding')
+          toast.success('Account created — choose your plan to activate Vytal Individual.')
+          router.push('/upgrade')
           return
         }
       }
@@ -101,7 +110,7 @@ function IndividualSignupInner() {
       const { error } = await supabase.auth.resend({
         type: 'signup',
         email,
-        options: { emailRedirectTo: `${window.location.origin}/individual/onboarding` },
+        options: { emailRedirectTo: `${window.location.origin}/upgrade` },
       })
       if (error) { toast.error(error.message); return }
       toast.success('Verification email sent again — check your inbox.')
@@ -126,7 +135,7 @@ function IndividualSignupInner() {
             Vytal Individual
           </div>
           <p className="text-white/40 text-lg max-w-xs mx-auto leading-relaxed">
-            Start free. No card needed. Guidance that gets sharper the more it knows about you.
+            Guidance that gets sharper the more it knows about you. Choose your plan right after you sign up.
           </p>
         </div>
       </div>
@@ -137,7 +146,7 @@ function IndividualSignupInner() {
             className="mb-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
             style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: INDIVIDUAL_COLORS.emerald }}
           >
-            Free to start · No card needed
+            10 bonus days on your first month
           </div>
 
           {accountExists ? (

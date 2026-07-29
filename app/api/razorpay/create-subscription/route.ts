@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getPlan, paymentsEnabledFor, isPlanPurchasable, canPurchaseAudiencePlan, TRIAL_LENGTH_DAYS } from '@/lib/billing/plans'
+import { getPlan, paymentsEnabledFor, isPlanPurchasable, canPurchaseAudiencePlan, INDIVIDUAL_FIRST_RENEWAL_DAYS, INDIVIDUAL_BONUS_ACCESS_DAYS } from '@/lib/billing/plans'
 import { createSubscription, isConfigured } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { hasEverTrialed, canStartIndividualCheckout } from '@/lib/individual/trialState'
+import { canStartIndividualCheckout } from '@/lib/individual/trialState'
 
 export const maxDuration = 30
 
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     // which one is primary for them.
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id, gym_id, role, audience, trial_started_at, subscription_status, razorpay_subscription_id')
+      .select('id, gym_id, role, audience, subscription_status, razorpay_subscription_id')
       .eq('user_id', user.id)
       .eq('audience', plan.audience)
       .maybeSingle()
@@ -89,8 +89,9 @@ export async function POST(req: NextRequest) {
     // bug). A person already holding a non-terminal subscription is blocked
     // here with a clear, policy-accurate message; plan changes take effect
     // next cycle (cancel first to switch now), and during a trial they can
-    // change only after it ends. Server-authoritative — the UI mirrors this,
-    // but this is the enforcement point.
+    // change only after it ends. This is a cheap fast-path check (no wasted
+    // DB write) — it is NOT the race-safe enforcement point; see the atomic
+    // claim below for that.
     if (isIndividual) {
       const guard = canStartIndividualCheckout({
         subscription_status: profile.subscription_status,
@@ -101,58 +102,101 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Phase 6 Part 4/7, reconciled to 7 days by Phase 6.7: a person who has
-    // never trialed gets the 7-day trial — authorization now, first real
-    // charge deferred via `startAt`. The trial ALWAYS grants Starter-level
-    // entitlement regardless of which plan they select here (Phase 6.7 Part
-    // 4 — enforced in lib/individual/trialState.getEffectiveEntitlementTier,
-    // not here); `planKey` is only ever the plan they're authorizing for
-    // POST-TRIAL billing. Someone who has already trialed once (ever, per
-    // hasEverTrialed) is charged immediately instead of getting a second
-    // trial (Part 7's "prevent repeatedly creating trials to farm
-    // entitlements"); this still lets a genuinely lapsed subscriber
-    // resubscribe normally (Phase 0.6 Section 5's Reactivation), just
-    // without a second free window.
-    // Trainer/Academy/Gym subscriptions are entirely unaffected — this
-    // branch only ever runs for `audience: 'individual'` (Phase 6 Part 18).
-    // Phase 6.7 Part 3 — KNOWN, DOCUMENTED TIMING GAP: `startAt` is computed
-    // from `TRIAL_LENGTH_DAYS` measured from NOW (checkout start), but the
-    // trial's own `trial_started_at`/`trial_ends_at` (lib/individual/
-    // subscriptionWebhookLogic.ts) are stamped later, from the
-    // `subscription.authenticated` webhook's own clock. The gap between "user
-    // clicks subscribe" and "Razorpay confirms the mandate" is normally
-    // seconds, occasionally minutes — never re-derived or trusted from the
-    // client either way. The two clocks are never reconciled after the fact;
-    // Razorpay's first charge fires at `startAt` regardless of the exact
-    // `trial_ends_at` value stored here, so a real-world trial is "7 days
-    // plus this small authorization delay," not exactly 7×86400 seconds.
-    // This has been true since Phase 6 (previously a 15-day version of the
-    // same gap) and is unchanged by this phase beyond the new 7-day number.
-    const grantsTrial = isIndividual && !hasEverTrialed(profile)
-    const startAt = grantsTrial ? Math.floor(Date.now() / 1000) + TRIAL_LENGTH_DAYS * 86_400 : undefined
+    // Phase 4 Part 4 — double-checkout race fix. The fast-path guard above
+    // reads `profile` once and is therefore itself racy: two nearly-
+    // simultaneous requests (double-click, or a retried request racing the
+    // original) can BOTH read the same pre-checkout row, BOTH pass the guard,
+    // and BOTH reach Razorpay — creating two live Razorpay subscriptions
+    // while the DB only remembers whichever `razorpay_subscription_id` wrote
+    // last. This conditional (compare-and-swap) UPDATE is the actual
+    // enforcement point: it only succeeds if the row still matches EXACTLY
+    // what was just read (same subscription_status, same
+    // razorpay_subscription_id) — Postgres serializes concurrent UPDATEs to
+    // the same row, so of two requests racing here, only one can ever see
+    // its own WHERE clause still match. The loser gets zero updated rows
+    // back and is rejected here, before ever calling Razorpay — so at most
+    // one Razorpay subscription is created per eligible attempt, server-
+    // authoritatively, not by disabling a button client-side (the UI still
+    // does that too, for UX, but it is not what makes this safe).
+    // Org (gym/trainer/academy) checkout is deliberately untouched — Phase 4
+    // is Individual-only; see the report's Gym Isolation section.
+    if (isIndividual) {
+      let claimQuery = supabase
+        .from('profiles')
+        .update({ subscription_status: 'pending_authorization', pending_plan_key: planKey })
+        .eq('id', profile.id)
+        .eq('subscription_status', profile.subscription_status)
+      claimQuery = profile.razorpay_subscription_id
+        ? claimQuery.eq('razorpay_subscription_id', profile.razorpay_subscription_id)
+        : claimQuery.is('razorpay_subscription_id', null)
+      const { data: claimedRows, error: claimErr } = await claimQuery.select('id')
 
-    const subscription = await createSubscription(mapRow.razorpay_plan_id, {
-      startAt,
-      notes: {
-        user_id: user.id,
-        profile_id: profile.id,
-        gym_id: profile.gym_id || '',
-        plan_key: planKey,
-      },
-    })
+      if (claimErr || !claimedRows || claimedRows.length === 0) {
+        return NextResponse.json({
+          error: 'A checkout is already in progress for this account. Please wait a moment and try again.',
+          reason: 'checkout_in_progress',
+        }, { status: 409 })
+      }
+    }
+
+    // Phase 2 — pay-first launch. REPLACES the old 7-day unpaid-authorization
+    // trial (Phase 6/6.7's `startAt = now + TRIAL_LENGTH_DAYS`, no upfront
+    // charge) for every NEW Individual checkout, full stop — there is no
+    // more "has this person ever trialed" branch here: nobody gets a free,
+    // unpaid access window from this route anymore. Instead:
+    //   - `addons` collects the FULL tier price upfront, as part of the
+    //     authorization transaction (see lib/razorpay.ts's CONFIDENCE NOTE);
+    //   - `startAt` defers the first RECURRING charge to
+    //     INDIVIDUAL_FIRST_RENEWAL_DAYS (30-day cycle + 10 bonus days) from
+    //     now — access itself never activates from this call; only the
+    //     webhook-confirmed captured payment
+    //     (computeIndividualPayFirstPatch) does that (Part 3).
+    //   - `notes.billing_model: 'pay_first_40day'` is the explicit marker
+    //     the webhook route dispatches on, so an in-flight LEGACY trial
+    //     subscription (no such note) keeps resolving through the untouched
+    //     legacy function forever (Part 6/17 — no silent migration).
+    // Trainer/Academy/Gym subscriptions are entirely unaffected — this
+    // branch only ever runs for `audience: 'individual'`.
+    const startAt = isIndividual ? Math.floor(Date.now() / 1000) + INDIVIDUAL_FIRST_RENEWAL_DAYS * 86_400 : undefined
+
+    let subscription: Awaited<ReturnType<typeof createSubscription>>
+    try {
+      subscription = await createSubscription(mapRow.razorpay_plan_id, {
+        startAt,
+        addons: isIndividual ? [{ itemName: `${plan.label} — first month (upfront)`, amountPaise: plan.amountPaise }] : undefined,
+        notes: {
+          user_id: user.id,
+          profile_id: profile.id,
+          gym_id: profile.gym_id || '',
+          plan_key: planKey,
+          ...(isIndividual ? { billing_model: 'pay_first_40day' } : {}),
+        },
+      })
+    } catch (err) {
+      // Release the claim taken above so a transient Razorpay-side failure
+      // (network error, Razorpay outage) never permanently locks this person
+      // out of retrying — without this, the claimed 'pending_authorization'
+      // row would fail every future claim attempt forever, since nothing
+      // else would ever move it back off that status.
+      if (isIndividual) {
+        await supabase.from('profiles').update({
+          subscription_status: profile.subscription_status,
+          pending_plan_key: null,
+        }).eq('id', profile.id).eq('subscription_status', 'pending_authorization')
+      }
+      throw err
+    }
 
     // Server state stays authoritative throughout (Phase 6 Part 5): nothing
     // here marks the person trialing, active, or entitled to anything yet —
     // that only ever happens once the webhook confirms Razorpay's own state
-    // (subscription.authenticated / .activated / .charged). This call only
-    // records that a checkout was *started*, so the Subscription UI can show
-    // "awaiting authorization" and so the webhook has a subscription id to
-    // match against.
+    // (subscription.authenticated / .activated / .charged). subscription_status
+    // and pending_plan_key were already set by the atomic claim above (for
+    // Individual); this only ever adds the resulting subscription id, so the
+    // webhook has something to match against.
     if (isIndividual) {
       await supabase.from('profiles').update({
-        pending_plan_key: planKey,
         razorpay_subscription_id: subscription.id,
-        subscription_status: 'pending_authorization',
       }).eq('id', profile.id)
     } else {
       await supabase.from('gyms').update({
@@ -166,11 +210,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       subscriptionId: subscription.id,
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+      // The amount collected today: for Individual this IS the recurring
+      // monthly amount, just charged upfront as the addon (Part 2) instead
+      // of deferred — never a separately-computed number.
       amount: plan.amountPaise,
       planLabel: plan.label,
       priceInr: plan.priceInr,
-      trial: grantsTrial,
-      trialDays: grantsTrial ? TRIAL_LENGTH_DAYS : undefined,
+      ...(isIndividual ? {
+        payFirst: true,
+        bonusDays: INDIVIDUAL_BONUS_ACCESS_DAYS,
+        firstRenewalAt: new Date((startAt as number) * 1000).toISOString(),
+      } : {}),
     })
   } catch (err) {
     await logError('razorpay:create-subscription', err, { severity: 'error' })

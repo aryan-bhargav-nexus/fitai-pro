@@ -3,7 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { verifyWebhookSignature, minimizeWebhookPayload, hashWebhookBody } from '@/lib/razorpay'
 import { logError } from '@/lib/error-logger'
 import { getPlan, type SubscriptionStatus } from '@/lib/billing/plans'
-import { computeIndividualSubscriptionPatch } from '@/lib/individual/subscriptionWebhookLogic'
+import { computeIndividualSubscriptionPatch, computeIndividualPayFirstPatch } from '@/lib/individual/subscriptionWebhookLogic'
 
 export const maxDuration = 30
 
@@ -52,11 +52,11 @@ export async function POST(req: NextRequest) {
 
     let matchedMemberId: string | null = null
     let matchedGymId: string | null = null
-    let matchedProfile: { id: string; subscription_status: string | null; trial_started_at: string | null; last_webhook_event_at: string | null; past_due_since: string | null } | null = null
+    let matchedProfile: { id: string; subscription_status: string | null; trial_started_at: string | null; last_webhook_event_at: string | null; past_due_since: string | null; individual_usage_period_start: string | null } | null = null
     if (subscriptionId) {
       const { data: p } = await supabase
         .from('profiles')
-        .select('id, subscription_status, trial_started_at, last_webhook_event_at, past_due_since')
+        .select('id, subscription_status, trial_started_at, last_webhook_event_at, past_due_since, individual_usage_period_start')
         .eq('razorpay_subscription_id', subscriptionId)
         .maybeSingle()
       if (p) {
@@ -92,23 +92,66 @@ export async function POST(req: NextRequest) {
 
     if (subscriptionId && !outOfOrder) {
       if (matchedProfile) {
-        // Individual — trial-aware state transition.
         const planKeyFromNotes: string | undefined = sub?.notes?.plan_key
         const plan = planKeyFromNotes ? getPlan(planKeyFromNotes) : undefined
-        const patch = computeIndividualSubscriptionPatch({
-          eventType,
-          now: new Date(),
-          paidCount: typeof sub?.paid_count === 'number' ? sub.paid_count : null,
-          subCurrentStart: typeof sub?.current_start === 'number' ? sub.current_start : null,
-          subCurrentEnd: typeof sub?.current_end === 'number' ? sub.current_end : null,
-          plan: plan ? { key: plan.key, memberCap: plan.memberCap } : null,
-          profile: { subscription_status: matchedProfile.subscription_status, trial_started_at: matchedProfile.trial_started_at, past_due_since: matchedProfile.past_due_since },
-        })
-        if (patch) {
-          await supabase.from('profiles').update({
-            ...patch,
-            ...(eventCreatedAt ? { last_webhook_event_at: new Date(eventCreatedAt * 1000).toISOString() } : {}),
-          }).eq('id', matchedProfile.id)
+        const planInfo = plan ? { key: plan.key, memberCap: plan.memberCap } : null
+        // Phase 2 Part 3 — dispatch on the explicit marker the checkout
+        // itself stamped (never guessed from profile state): a NEW pay-first
+        // checkout always carries notes.billing_model === 'pay_first_40day';
+        // an in-flight LEGACY trial subscription never does, and keeps
+        // resolving through the original, untouched function forever.
+        const isPayFirst = sub?.notes?.billing_model === 'pay_first_40day'
+
+        if (isPayFirst) {
+          const paymentEntity = event?.payload?.payment?.entity
+          const patch = computeIndividualPayFirstPatch({
+            eventType,
+            now: new Date(),
+            expectedUpfrontAmountPaise: plan?.amountPaise ?? -1,
+            payment: paymentEntity ? {
+              status: typeof paymentEntity.status === 'string' ? paymentEntity.status : null,
+              amountPaise: typeof paymentEntity.amount === 'number' ? paymentEntity.amount : null,
+            } : null,
+            subCurrentStart: typeof sub?.current_start === 'number' ? sub.current_start : null,
+            subCurrentEnd: typeof sub?.current_end === 'number' ? sub.current_end : null,
+            plan: planInfo,
+            profile: {
+              subscription_status: matchedProfile.subscription_status,
+              individual_usage_period_start: matchedProfile.individual_usage_period_start,
+              past_due_since: matchedProfile.past_due_since,
+            },
+          })
+          if (patch) {
+            // Immutability (Part 1/4): individual_usage_period_start is only
+            // ever WRITTEN here if the profile doesn't already have one — a
+            // renewal or a duplicate/replayed `authenticated` event must
+            // never move an already-set anchor.
+            const { individual_usage_period_start, ...rest } = patch
+            await supabase.from('profiles').update({
+              ...rest,
+              ...(individual_usage_period_start && !matchedProfile.individual_usage_period_start
+                ? { individual_usage_period_start }
+                : {}),
+              ...(eventCreatedAt ? { last_webhook_event_at: new Date(eventCreatedAt * 1000).toISOString() } : {}),
+            }).eq('id', matchedProfile.id)
+          }
+        } else {
+          // Legacy — trial-aware state transition (unchanged).
+          const patch = computeIndividualSubscriptionPatch({
+            eventType,
+            now: new Date(),
+            paidCount: typeof sub?.paid_count === 'number' ? sub.paid_count : null,
+            subCurrentStart: typeof sub?.current_start === 'number' ? sub.current_start : null,
+            subCurrentEnd: typeof sub?.current_end === 'number' ? sub.current_end : null,
+            plan: planInfo,
+            profile: { subscription_status: matchedProfile.subscription_status, trial_started_at: matchedProfile.trial_started_at, past_due_since: matchedProfile.past_due_since },
+          })
+          if (patch) {
+            await supabase.from('profiles').update({
+              ...patch,
+              ...(eventCreatedAt ? { last_webhook_event_at: new Date(eventCreatedAt * 1000).toISOString() } : {}),
+            }).eq('id', matchedProfile.id)
+          }
         }
       } else if (matchedGymId) {
         // Org path — unchanged from pre-Phase-6 behavior.

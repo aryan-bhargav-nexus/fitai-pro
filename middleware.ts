@@ -12,6 +12,10 @@ import { hasAllCurrentPolicyAcceptances, type PolicyAcceptanceRecord } from '@/l
 // instead of duplicating it per call site (Phase 1 separation).
 // Edge-safe (no next/headers) — same reasoning as product-context.ts above.
 import { resolveLoginRouting } from '@/lib/identity/multiProduct'
+// Pure, dependency-free (only imports lib/billing/plans's constants) —
+// edge-safe for the same reason policies.ts/product-context.ts already are.
+import { hasFullIndividualEntitlement } from '@/lib/individual/trialState'
+import { PAY_FIRST_LAUNCH_AT } from '@/lib/billing/plans'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -86,6 +90,51 @@ export async function middleware(request: NextRequest) {
         const url = request.nextUrl.clone()
         url.pathname = '/accept-policies'
         url.searchParams.set('next', request.nextUrl.pathname)
+        return NextResponse.redirect(url)
+      }
+    }
+  }
+
+  // Phase 2 Part 7/8/9/10 — pay-first direct-route protection. Applies ONLY
+  // to Individual profiles created AT OR AFTER PAY_FIRST_LAUNCH_AT: an
+  // account that predates this launch keeps behaving exactly as it did
+  // before (legacy trial, legacy free-preview, or complimentary — Part 17/18
+  // "do not silently migrate/break existing users"), whatever state it's
+  // already in. A brand-new post-launch account without full entitlement
+  // (not active, not complimentary, not in a legacy grace window) is sent to
+  // /upgrade instead of ever reaching onboarding or the app shell — this is
+  // the ONE central guard (Part 8's "do not create duplicated authorization
+  // logic in every page"); individual pages never need their own copy of it.
+  // Complimentary access (Part 9) bypasses this identically to a paid
+  // subscriber — hasFullIndividualEntitlement already grants both the same
+  // way, so no separate branch is needed here.
+  const individualGatedPrefixes = ['/individual/onboarding', '/individual/app']
+  // Escape hatch — reachable pre-payment so a person can still complete
+  // checkout, manage/inspect their own account, or reach account-level
+  // support/legal pages even before they're entitled.
+  const individualGateAllowlist = ['/individual/app/subscription', '/individual/app/profile', '/individual/app/settings', '/individual/app/support', '/individual/app/privacy']
+  const isIndividualGatedPath = individualGatedPrefixes.some(p => request.nextUrl.pathname.startsWith(p))
+    && !individualGateAllowlist.some(p => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(p + '/'))
+
+  if (user && isIndividualGatedPath) {
+    const { data: indProfile } = await supabase
+      .from('profiles')
+      .select('subscription_status, plan_tier, trial_ends_at, past_due_since, complimentary_expires_at, created_at, access_source')
+      .eq('user_id', user.id)
+      .eq('audience', 'individual')
+      .maybeSingle()
+
+    // access_source === 'free_preview' is the pre-existing, deliberately-free
+    // /try 3-day-preview surface (Phase 2 does not touch it — see
+    // app/api/signup-individual/route.ts) — structurally identical to a
+    // pay-first signup that just hasn't paid, so it must be excluded
+    // explicitly rather than by entitlement alone.
+    if (indProfile && indProfile.access_source !== 'free_preview'
+      && new Date(indProfile.created_at).getTime() >= new Date(PAY_FIRST_LAUNCH_AT).getTime()) {
+      if (!hasFullIndividualEntitlement(indProfile)) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/upgrade'
+        url.search = ''
         return NextResponse.redirect(url)
       }
     }

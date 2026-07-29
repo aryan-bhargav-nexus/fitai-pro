@@ -75,11 +75,25 @@ export async function createPlan(name: string, amountPaise: number, description:
 // this session (no Razorpay credentials are configured in this
 // environment). Verify both in Razorpay TEST mode before this trial flow
 // is relied on in production.
+// Phase 2 Part 2 — `addons` implements the pay-first upfront charge:
+// Razorpay's documented behavior is that an addon attached at subscription
+// CREATION time is "collected as part of the authorisation transaction" —
+// i.e. charged immediately, even when `startAt` defers the recurring cycle
+// (see the CONFIDENCE NOTE on computeIndividualPayFirstPatch in
+// lib/individual/subscriptionWebhookLogic.ts for exactly how confident this
+// is, and what to verify in TEST mode before relying on it). Each addon's
+// `amount` is in paise, matching every other amount in this codebase.
+export interface SubscriptionAddon {
+  itemName: string
+  amountPaise: number
+}
+
 export async function createSubscription(planId: string, opts: {
   totalCount?: number
   notes?: Record<string, string>
   customerNotify?: boolean
-  startAt?: number // Unix seconds — delays the first charge to this moment (trial support)
+  startAt?: number // Unix seconds — delays the first RECURRING charge to this moment (trial support, or Phase 2's 40-day bonus window)
+  addons?: SubscriptionAddon[] // Phase 2 — upfront amount(s) collected during authorization, independent of startAt
 } = {}): Promise<{ id: string; short_url?: string; status: string }> {
   return rzp('/subscriptions', 'POST', {
     plan_id: planId,
@@ -87,6 +101,9 @@ export async function createSubscription(planId: string, opts: {
     customer_notify: opts.customerNotify === false ? 0 : 1,
     notes: opts.notes || {},
     ...(opts.startAt ? { start_at: opts.startAt } : {}),
+    ...(opts.addons && opts.addons.length > 0
+      ? { addons: opts.addons.map(a => ({ item: { name: a.itemName, amount: a.amountPaise, currency: 'INR' } })) }
+      : {}),
   })
 }
 

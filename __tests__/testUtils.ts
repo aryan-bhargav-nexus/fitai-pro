@@ -191,6 +191,13 @@ export function makeFakeSupabase(db: FakeDB, opts: FakeSupabaseOptions = {}) {
         upsert(values: Record<string, unknown> | Record<string, unknown>[]) { mode = 'upsert'; payload = values; return builder },
         delete() { mode = 'delete'; return builder },
         eq(col: string, val: unknown) { filters.push([col, val]); return builder },
+        // `.is(col, null)` — the real PostgREST-correct way to match NULL
+        // (unlike `.eq()`, which real supabase-js does NOT special-case for
+        // null). Modeled as a plain equality filter here since this fake's
+        // `matches()` already does a JS `===` comparison, which correctly
+        // treats `null === null` as true — same outcome PostgREST's
+        // `is.null` produces, for this fake's purposes.
+        is(col: string, val: unknown) { filters.push([col, val]); return builder },
         // Only the `.not(col, 'is', null)` shape used by this codebase is modeled.
         not(col: string, _operator: string, val: unknown) { notFilters.push([col, val]); return builder },
         lt(col: string, val: unknown) { ltFilters.push([col, val]); return builder },

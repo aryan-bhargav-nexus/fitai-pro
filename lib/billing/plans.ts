@@ -177,6 +177,49 @@ export const TRIAL_ENTITLEMENT_PLAN_KEY = 'individual_solo'
 // used by both entitlement enforcement and any UI copy.
 export const PAST_DUE_GRACE_DAYS = 3
 
+// ============================================================
+// Launch Phase 2 — pay-first individual billing (supersedes the 7-day
+// unpaid-authorization trial above for NEW checkouts; TRIAL_LENGTH_DAYS and
+// everything above it are kept, unmodified, purely for historical/legacy
+// accounts already in a trial state — see lib/individual/trialState.ts and
+// the "LEGACY TRIAL USERS" section of the Phase 2 report).
+// ============================================================
+
+// The founder's final Phase 2 pricing/access decision: a new Individual
+// subscriber pays the full tier price immediately (Day 0) and access
+// activates only once that payment is server-verified. In exchange, the
+// first recurring Razorpay charge is deferred by this many extra "bonus
+// access" days on top of one normal 30-day cycle — never a second free
+// month, never a stretched usage allowance (see INDIVIDUAL_USAGE_WINDOW_DAYS
+// below, which is completely independent of this number).
+export const INDIVIDUAL_BONUS_ACCESS_DAYS = 10
+
+// Day-0 payment + Day-30 normal cycle + Day-10 bonus = the first recurring
+// Razorpay charge at Day 40. This is the ONLY place this number is computed
+// — every caller (checkout, webhook, UI copy) derives it from here, never a
+// second hardcoded "40".
+export const INDIVIDUAL_FIRST_RENEWAL_DAYS = 30 + INDIVIDUAL_BONUS_ACCESS_DAYS
+
+// Independent of Razorpay's billing cadence entirely (Phase 2 Part 1's core
+// requirement: "BILLING WINDOW and USAGE ALLOWANCE WINDOW are DIFFERENT
+// concepts"). BCA/regeneration allowances reset every 30 days from a
+// person's OWN individual_usage_period_start anchor — see
+// lib/individual/entitlements.ts's computeUsageWindowStart — regardless of
+// when (or whether) Razorpay actually charges them. Never touch this
+// thinking it needs to match INDIVIDUAL_FIRST_RENEWAL_DAYS; they are
+// deliberately different numbers measuring deliberately different things.
+export const INDIVIDUAL_USAGE_WINDOW_DAYS = 30
+
+// The moment this phase's pay-first checkout flow ships. Used ONLY to decide
+// whether a given Individual profile is subject to the new "no access before
+// verified payment" direct-route guard (middleware.ts) — an account created
+// before this instant keeps behaving exactly as it did before this phase,
+// whatever state it's already in (legacy trial, legacy free-preview,
+// complimentary). Never used for billing math. Update this constant only if
+// the actual deploy date differs from when this was written — it must never
+// retroactively reclassify an existing account.
+export const PAY_FIRST_LAUNCH_AT = '2026-07-29T00:00:00.000Z'
+
 // Non-terminal Individual subscription states — a person in any of these
 // already has (or is establishing) a Razorpay subscription, so a fresh
 // checkout must never create a SECOND one (production go-live Part 11).
