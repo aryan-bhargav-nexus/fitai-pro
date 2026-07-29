@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import BackToVytal from '@/components/auth/BackToVytal'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { INDIVIDUAL_TIER_STORAGE_KEY } from '@/lib/individual/tierSelection'
 
 // Vytal Individual's dedicated signup. Standalone-complete on day one, per
 // Phase 0.1 Section 4 — starts every account on the free tier so a person
@@ -18,8 +19,9 @@ import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 // Calls the existing `/api/signup-individual` route (already the backend for
 // the pre-existing `/try` flow) rather than duplicating account-creation
 // logic — this page changes the product surface, not the auth backend.
-export default function IndividualSignupPage() {
+function IndividualSignupInner() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -30,6 +32,18 @@ export default function IndividualSignupPage() {
   // (e.g. an existing Gym member). Distinguished from every other error:
   // the fix is "sign in," never "use a different email."
   const [accountExists, setAccountExists] = useState(false)
+
+  // Launch phase — PLAN SELECTION PERSISTENCE. `?tier=` only ever
+  // pre-selects a tier later at /upgrade (UI convenience) — account
+  // creation itself never grants a tier or entitlement (that stays a
+  // separate, later step). Stored client-side only; the server always
+  // re-resolves tier/price from lib/billing/plans.ts regardless.
+  useEffect(() => {
+    const tier = searchParams.get('tier')
+    if (tier) {
+      try { window.sessionStorage.setItem(INDIVIDUAL_TIER_STORAGE_KEY, tier) } catch {}
+    }
+  }, [searchParams])
 
   const focus = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = `${INDIVIDUAL_COLORS.blue}80`)
   const blur = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = INDIVIDUAL_COLORS.cardBorder)
@@ -123,7 +137,7 @@ export default function IndividualSignupPage() {
             className="mb-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
             style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: INDIVIDUAL_COLORS.emerald }}
           >
-            Free to start · Private Beta
+            Free to start · No card needed
           </div>
 
           {accountExists ? (
@@ -210,9 +224,8 @@ export default function IndividualSignupPage() {
                     className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: INDIVIDUAL_COLORS.blue }}
                   />
                   <span className="text-white/45 text-[11px] leading-relaxed">
-                    I confirm I am <span className="text-white/70 font-semibold">18 years of age or older</span>. I understand Vytal Individual is a{' '}
-                    <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated guidance is{' '}
-                    <span className="text-white/70">not medical advice</span>. I agree to the{' '}
+                    I confirm I am <span className="text-white/70 font-semibold">18 years of age or older</span>. I understand Vytal Individual&rsquo;s{' '}
+                    <span className="text-white/70 font-semibold">AI-generated guidance is not medical advice</span>. I agree to the{' '}
                     <Link href="/terms" className="underline hover:text-white">Terms</Link> and{' '}
                     <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
                   </span>
@@ -236,5 +249,13 @@ export default function IndividualSignupPage() {
         </motion.div>
       </div>
     </div>
+  )
+}
+
+export default function IndividualSignupPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen" style={{ background: INDIVIDUAL_COLORS.bg }} />}>
+      <IndividualSignupInner />
+    </Suspense>
   )
 }

@@ -9,22 +9,23 @@ const CLIENT_GETS = [
   { label: 'Personalized nutrition guidance', has: true },
   { label: 'Progress view (body composition over time)', has: true },
   { label: 'Body composition (BCA) upload & view', has: true },
-  { label: 'VYRA, Vytal Individual’s AI companion', has: false },
+  { label: 'VYRA with full plan-editing (Vytal Individual only — clients get read-only VYRA guidance)', has: false },
 ]
 
 const TRAINER_ONLY = ['Adding and managing clients', 'The Trainer Intelligence feed across your whole roster', 'Reviewing and adjusting what Vytal generates before it reaches a client']
 
 // Phase 6.5 Section 7 — Client Experience. Commercially important, so this
-// stays strictly accurate to what app/member-dashboard/MemberDashboardClient.tsx
-// actually renders for a trainer-audience client profile (confirmed via
-// direct code audit, Phase 6.5 report Section 1): training, nutrition,
-// progress and BCA — the same experience a Gym member gets, because the
-// underlying gym_id-based architecture is shared. VYRA is explicitly and
-// structurally unavailable to any trainer-audience account (owner or
-// client) — lib/individual/vyra.ts scopes it to Vytal Individual only, and
-// resolveHomeForProfile() redirects any non-Individual-audience profile away
-// from /individual/app. This corrects a Phase 5 marketing inaccuracy that
-// claimed clients get VYRA — they do not, and this page must not repeat it.
+// stays strictly accurate to what the Gym member portal (app/member-
+// dashboard/**) actually renders for a trainer-audience client profile:
+// training, nutrition, progress and BCA — the same experience a Gym member
+// gets, because the underlying gym_id-based architecture is shared. Phase
+// 4B unified the visible AI branding across both products (Gym's chat
+// surface now also presents itself as VYRA — components/member/AIChat.tsx),
+// but the CAPABILITY split from Phase 3A is untouched and remains the real
+// differentiator: a trainer/gym client's VYRA is read/advise-only
+// (lib/vyra/capabilities.ts's GYM_CAPABILITIES), never full plan-editing
+// mutation the way Vytal Individual's VYRA is. This row must keep
+// reflecting that capability gap, not a naming gap that no longer exists.
 export default function TrainerClientExperience() {
   const reduceMotion = useReducedMotion()
 

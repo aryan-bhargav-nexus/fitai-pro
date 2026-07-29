@@ -3,14 +3,22 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
+import { Send, X } from 'lucide-react'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 import type { VyraChatMessage } from '@/lib/vyra/types'
 import { readVyraStream, createStreamRequestGuard } from '@/lib/vyra/stream'
+import { VYRA_NAME, VYRA_POSITIONING } from '@/lib/individual/vyra'
+import VyraOrb from '@/components/individual-app/VyraOrb'
 
 // Phase 3A Part 11 — shared internal message shape with Individual's VYRA
 // (VyraOverlay.tsx). Gym's usage never populates the proposal fields since
 // its capability table denies every mutation capability; this is a
-// type-only consolidation, not a behavior change.
+// type-only consolidation, not a behavior change. Phase 4B Part 17/18 —
+// this widget's visible branding is now VYRA too (VYRA_NAME, imported from
+// the one source of truth, never a second hardcoded string) — only the
+// name and presentation changed here; the read/advise-only capability gate
+// (lib/vyra/capabilities.ts) is untouched and this component still posts to
+// /api/chat, never /api/vyra/chat.
 type Message = VyraChatMessage
 
 interface AIChatProps {
@@ -28,12 +36,12 @@ interface AIChatProps {
 export default function AIChat({ memberId, open: controlledOpen, onOpenChange, initialPrefill, activeContext }: AIChatProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const open = controlledOpen ?? uncontrolledOpen
-  const setOpen = (next: boolean) => { onOpenChange ? onOpenChange(next) : setUncontrolledOpen(next) }
+  const setOpen = (next: boolean) => { if (onOpenChange) onOpenChange(next); else setUncontrolledOpen(next) }
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      content: 'Hi! I\'m your personal AI trainer. I have full access to your workout plan, nutrition plan, and body composition data. Ask me anything! 💪',
+      content: `Hi, I'm ${VYRA_NAME}. I can see your workout plan, nutrition plan, and body composition data — ask me anything about them.`,
     },
   ])
   const [input, setInput] = useState('')
@@ -126,23 +134,16 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
     <>
       <button
         onClick={() => setOpen(!open)}
+        aria-label={open ? `Close ${VYRA_NAME}` : `Open ${VYRA_NAME}`}
         className="fixed right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl"
         style={{
           bottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
-          background: open ? '#111' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+          background: open ? '#111' : 'transparent',
           border: open ? '1px solid rgba(59,130,246,0.3)' : 'none',
-          boxShadow: '0 0 30px rgba(59,130,246,0.4)',
+          boxShadow: open ? 'none' : '0 0 30px rgba(59,130,246,0.4)',
         }}
-        onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 0 50px rgba(59,130,246,0.7)')}
-        onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 0 30px rgba(59,130,246,0.4)')}
       >
-        {open ? (
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <path d="M15 5L5 15M5 5l10 10" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        ) : (
-          <span className="text-xl text-black">💬</span>
-        )}
+        {open ? <X size={20} color="#3B82F6" aria-hidden="true" /> : <VyraOrb state={streaming ? 'thinking' : 'idle'} size={56} context="gym" />}
       </button>
 
       <AnimatePresence>
@@ -164,19 +165,19 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
               className="flex items-center gap-3 px-4 py-3.5"
               style={{ borderBottom: '1px solid #1a1a1a', background: '#111' }}
             >
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center text-sm"
-                style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
-              >
-                🤖
-              </div>
+              <VyraOrb state={streaming ? 'thinking' : 'idle'} size={32} context="gym" />
               <div>
-                <div className="text-white font-semibold text-sm">AI Trainer</div>
-                <div className="text-white/30 text-xs flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />
-                  Online 24/7
-                </div>
+                <div className="text-white font-semibold text-sm">{VYRA_NAME}</div>
+                <div className="text-white/30 text-xs">{VYRA_POSITIONING}</div>
               </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label={`Close ${VYRA_NAME}`}
+                className="ml-auto w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4" style={{ scrollbarWidth: 'thin' }}>
@@ -235,7 +236,7 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Ask your AI trainer..."
+                  placeholder={`Ask ${VYRA_NAME}...`}
                   rows={1}
                   disabled={streaming}
                   className="flex-1 bg-transparent text-white text-sm resize-none outline-none placeholder:text-white/25 max-h-24"
@@ -244,22 +245,18 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
                 <button
                   onClick={sendMessage}
                   disabled={!input.trim() || streaming}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-200"
+                  aria-label="Send"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-200 motion-safe:active:scale-[0.94]"
                   style={{
                     background: input.trim() && !streaming
                       ? 'linear-gradient(135deg, #3B82F6, #22D3EE)'
                       : '#1a1a1a',
                   }}
                 >
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path
-                      d="M1 13L13 7L1 1V6L9 7L1 8V13Z"
-                      fill={input.trim() && !streaming ? '#000' : '#333'}
-                    />
-                  </svg>
+                  <Send size={14} color={input.trim() && !streaming ? '#000' : '#333'} aria-hidden="true" />
                 </button>
               </div>
-              <p className="text-white/20 text-[10px] text-center mt-2">⌘ Enter to send</p>
+              <p className="text-white/20 text-[10px] text-center mt-2">Enter to send</p>
             </div>
           </motion.div>
         )}

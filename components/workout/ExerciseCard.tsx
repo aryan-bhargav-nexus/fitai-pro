@@ -301,7 +301,7 @@ function AskAITrainerButton({ sessionId, exerciseId, exerciseName, colorBlue }: 
       className="text-xs px-3 py-1.5 rounded-full font-medium"
       style={{ background: 'rgba(59,130,246,0.1)', border: `1px solid ${colorBlue}40`, color: colorBlue }}
     >
-      Ask AI Trainer
+      Ask {VYRA_NAME}
     </button>
   )
 }

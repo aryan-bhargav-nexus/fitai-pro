@@ -6,6 +6,21 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { plansForAudience, TRIAL_LENGTH_DAYS } from '@/lib/billing/plans'
+import { resolveInitialTier, INDIVIDUAL_TIER_STORAGE_KEY } from '@/lib/individual/tierSelection'
+
+// Launch phase — PLAN SELECTION PERSISTENCE. If the person picked a tier
+// earlier (the public pricing section, before signing up), pre-select it
+// here instead of always defaulting to the highlighted plan — pure UX
+// convenience, read once at mount. `subscribe()` below still only ever
+// sends the resulting `tier` KEY to the server, which independently
+// re-resolves price/plan_id from lib/billing/plans.ts — this never becomes
+// a trusted amount.
+function initialTierFromStorage(validKeys: string[], fallback: string): string {
+  if (typeof window === 'undefined') return fallback
+  let stored: string | null = null
+  try { stored = window.sessionStorage.getItem(INDIVIDUAL_TIER_STORAGE_KEY) } catch {}
+  return resolveInitialTier(null, stored, validKeys, fallback)
+}
 
 function loadRazorpay(): Promise<boolean> {
   return new Promise(resolve => {
@@ -33,7 +48,8 @@ const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
 export default function UpgradePage() {
   const router = useRouter()
   const plans = plansForAudience('individual')
-  const [tier, setTier] = useState<string>(plans.find(p => p.highlight)?.key || plans[0]?.key || 'individual_pro')
+  const defaultTier = plans.find(p => p.highlight)?.key || plans[0]?.key || 'individual_pro'
+  const [tier, setTier] = useState<string>(() => initialTierFromStorage(plans.map(p => p.key), defaultTier))
   const [loading, setLoading] = useState(false)
 
   const selected = plans.find(p => p.key === tier)

@@ -9,6 +9,7 @@ import VyraFloatingButton from './VyraFloatingButton'
 import PwaWalkthroughTrigger from './pwa/PwaWalkthroughTrigger'
 import ProductTourProvider from './tour/ProductTourProvider'
 import ProductSwitcher from '@/components/identity/ProductSwitcher'
+import MemberNavigation from '@/components/member/MemberNavigation'
 import type { ContextLabel } from '@/lib/identity/multiProduct'
 
 // Vytal Individual's own application shell — Phase 1 Part 5. Built from
@@ -65,22 +66,9 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
           </span>
         </Link>
 
-        <nav className="flex flex-col gap-1 flex-1" aria-label="Primary">
-          {PRIMARY_NAV.map(item => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
-              style={{
-                color: isActive(item.href) ? '#fff' : 'rgba(255,255,255,0.5)',
-                background: isActive(item.href) ? 'rgba(59,130,246,0.12)' : 'transparent',
-              }}
-            >
-              <item.icon aria-hidden="true" size={18} style={{ opacity: 0.8 }} />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex-1">
+          <MemberNavigation items={PRIMARY_NAV} context="individual" variant="sidebar" />
+        </div>
 
         <div className="flex flex-col gap-1 pt-4" style={{ borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
           {switcherOptions.length > 1 && (
@@ -137,23 +125,7 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
 
         {/* Mobile bottom nav — extra bottom padding clears the home
             indicator on notched phones instead of sitting flush behind it. */}
-        <nav
-          className="md:hidden fixed bottom-0 left-0 right-0 z-20 flex items-stretch"
-          style={{ background: 'rgba(7,16,24,0.95)', backdropFilter: 'blur(12px)', borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, paddingBottom: 'env(safe-area-inset-bottom)' }}
-          aria-label="Primary"
-        >
-          {PRIMARY_NAV.map(item => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium"
-              style={{ color: isActive(item.href) ? '#fff' : 'rgba(255,255,255,0.4)' }}
-            >
-              <item.icon aria-hidden="true" size={20} />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <MemberNavigation items={PRIMARY_NAV} context="individual" variant="bottom" />
       </div>
 
       <VyraFloatingButton />

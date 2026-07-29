@@ -1,12 +1,18 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveTokens, type ThemeContext } from '@/lib/design/memberTokens'
 import type { VyraVisualState } from '@/lib/individual/vyra'
 
 interface VyraOrbProps {
   state: VyraVisualState
   size?: number
+  /** Phase 4B Part 17/18 — "shared visual language, different
+   *  capabilities": Gym's VYRA entry points reuse this exact orb (blue→cyan
+   *  gradient via the Gym token set) instead of a second, look-alike widget.
+   *  Defaults to Individual's palette so every existing call site is
+   *  visually unchanged. */
+  context?: ThemeContext
 }
 
 // VYRA's V1 visual presence (Phase 4, Part 2) — deliberately abstract, not a
@@ -23,8 +29,9 @@ const STATE_CONFIG: Record<VyraVisualState, { scale: number[]; opacity: number[]
   adaptation: { scale: [1, 1.06, 1], opacity: [0.85, 1, 0.85], duration: 2.2, boxShadow: '0 0 36px rgba(245,158,11,0.4)' },
 }
 
-export default function VyraOrb({ state, size = 40 }: VyraOrbProps) {
+export default function VyraOrb({ state, size = 40, context = 'individual' }: VyraOrbProps) {
   const cfg = STATE_CONFIG[state]
+  const tokens = resolveTokens(context)
   const reduceMotion = useReducedMotion()
   // Reduced motion: the state change itself is essential feedback (idle vs.
   // listening vs. thinking) so it isn't removed — only the continuous
@@ -38,7 +45,7 @@ export default function VyraOrb({ state, size = 40 }: VyraOrbProps) {
         width: size,
         height: size,
         borderRadius: '50%',
-        background: INDIVIDUAL_COLORS.gradient,
+        background: tokens.accentGradient,
         boxShadow: cfg.boxShadow,
       }}
     />

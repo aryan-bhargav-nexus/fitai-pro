@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import NutritionTab from '@/components/member/NutritionTab'
 import NutritionPlanView from '@/components/individual-app/NutritionPlanView'
 import EmptyState from '@/components/individual-app/EmptyState'
+import SectionHeader from '@/components/ui/SectionHeader'
 import { safeParseIndividualNutritionPlan } from '@/lib/individual/planSchema'
 
 // Nutrition — "What should I eat, and why?" (Phase 0.3, Section 4). Phase 3
@@ -38,8 +39,7 @@ export default async function IndividualNutritionPage() {
 
   return (
     <div className="max-w-3xl" data-tour="nutrition-overview">
-      <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Nutrition</h1>
-      <p className="text-white/40 text-sm mb-8">What to eat, and why.</p>
+      <SectionHeader title="Nutrition" description="What to eat, and why." className="mb-8" />
 
       {individualPlan ? (
         <NutritionPlanView plan={individualPlan} vyraEditedFoods={vyraEditedFoods} />

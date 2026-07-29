@@ -13,6 +13,8 @@ import AdaptationProposalBanner from '@/components/individual-app/AdaptationProp
 import RegeneratePlanSheet from '@/components/individual-app/RegeneratePlanSheet'
 import ResumeWorkoutBanner from '@/components/workout/ResumeWorkoutBanner'
 import SectionHeader from '@/components/ui/SectionHeader'
+import Card from '@/components/ui/Card'
+import NutritionSnapshotCard from '@/components/member/NutritionSnapshotCard'
 import { getActiveWorkout } from '@/lib/services/workout'
 
 interface WorkoutPlanShape { plan_name?: string; overview?: string; days?: unknown[] }
@@ -125,31 +127,21 @@ export default async function IndividualHomePage() {
 
       {plan ? (
         <div className="grid sm:grid-cols-2 gap-4">
-          <Link
-            href="/individual/app/training"
-            className="rounded-2xl p-6 block transition-colors"
-            style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
-          >
-            <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.blue }}>Training</div>
-            <p className="text-white/70 text-sm leading-relaxed">
-              {workout?.plan_name || (workout?.days?.length ? `${workout.days.length}-day plan ready` : 'Your current plan is ready')}
-            </p>
-            {workout?.overview && <p className="text-white/35 text-xs mt-2 line-clamp-2">{workout.overview}</p>}
+          <Link href="/individual/app/training" className="block">
+            <Card context="individual" variant="interactive">
+              <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.blue }}>Training</div>
+              <p className="text-white/70 text-sm leading-relaxed">
+                {workout?.plan_name || (workout?.days?.length ? `${workout.days.length}-day plan ready` : 'Your current plan is ready')}
+              </p>
+              {workout?.overview && <p className="text-white/35 text-xs mt-2 line-clamp-2">{workout.overview}</p>}
+            </Card>
           </Link>
-          <Link
+          <NutritionSnapshotCard
+            context="individual"
             href="/individual/app/nutrition"
-            className="rounded-2xl p-6 block transition-colors"
-            style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
-          >
-            <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.emerald }}>Nutrition</div>
-            <p className="text-white/70 text-sm leading-relaxed">
-              {(() => {
-                const cal = nutrition?.daily_calories_target ?? nutrition?.daily_calories
-                return cal ? `${cal.toLocaleString('en-IN')} kcal target` : 'See what to eat today, and why.'
-              })()}
-            </p>
-            {nutrition?.overview && <p className="text-white/35 text-xs mt-2 line-clamp-2">{nutrition.overview}</p>}
-          </Link>
+            calories={nutrition?.daily_calories_target ?? nutrition?.daily_calories ?? null}
+            hasPlan
+          />
         </div>
       ) : (
         <EmptyState
@@ -160,21 +152,21 @@ export default async function IndividualHomePage() {
       )}
 
       {latestBca && (
-        <Link
-          href="/individual/app/progress"
-          className="mt-4 rounded-2xl p-5 flex items-center justify-between block transition-colors"
-          style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
-        >
-          <div>
-            <div className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Latest body composition</div>
-            <p className="text-white/70 text-sm">
-              {[
-                latestBca.body_fat_percentage != null ? `${latestBca.body_fat_percentage}% body fat` : null,
-                latestBca.smm_kg != null ? `${latestBca.smm_kg}kg muscle mass` : null,
-              ].filter(Boolean).join(' · ') || 'Scan on file'}
-            </p>
-          </div>
-          <span className="text-white/30 text-xs">View progress →</span>
+        <Link href="/individual/app/progress" className="block mt-4">
+          <Card context="individual" variant="interactive">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Latest body composition</div>
+                <p className="text-white/70 text-sm">
+                  {[
+                    latestBca.body_fat_percentage != null ? `${latestBca.body_fat_percentage}% body fat` : null,
+                    latestBca.smm_kg != null ? `${latestBca.smm_kg}kg muscle mass` : null,
+                  ].filter(Boolean).join(' · ') || 'Scan on file'}
+                </p>
+              </div>
+              <span className="text-white/30 text-xs">View progress →</span>
+            </div>
+          </Card>
         </Link>
       )}
 

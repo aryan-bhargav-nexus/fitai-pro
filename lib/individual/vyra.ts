@@ -9,8 +9,13 @@
 // Brand architecture:
 //   Vytal Intelligence = the underlying intelligence system (unbranded,
 //     infrastructural — the thing described in Phase 0.5).
-//   VYRA = the user-facing name for that intelligence, specific to Vytal
-//     Individual. Never used for the Gym product's AI Trainer.
+//   VYRA = the user-facing name for that intelligence. Phase 4B unifies the
+//     visible branding across both products — Gym's chat surface
+//     (components/member/AIChat.tsx) now also presents itself as VYRA —
+//     while capabilities stay entirely separate and server-authoritative
+//     (lib/vyra/capabilities.ts: Gym is read/advise-only, Individual gets
+//     full propose/apply mutation capability). Shared visual language,
+//     different capabilities — never the reverse.
 
 export const VYRA_NAME = 'VYRA'
 export const VYTAL_INTELLIGENCE_NAME = 'Vytal Intelligence'

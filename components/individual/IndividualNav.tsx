@@ -12,10 +12,12 @@ import { INDIVIDUAL_COLORS } from './palette'
 // Demo, no gym-specific copy.
 //
 // Phase 5 Part 4: the waitlist-era "Join Waitlist" CTA is gone — Individual
-// is a live, standalone product now, so the primary CTA is account creation.
-// Nav items are in-page anchors (this is a single scrolling marketing page,
-// per the Act 1-10 narrative in app/individual/page.tsx) plus the one
-// intentional link back to the B2B product.
+// is a live, standalone product now. Launch phase: the primary CTA routes
+// to pricing (#pricing), not straight to account creation — a visitor sees
+// the three tiers before ever being asked to sign up. Nav items are in-page
+// anchors (this is a single scrolling marketing page, per the Act 1-10
+// narrative in app/individual/page.tsx) plus the one intentional link back
+// to the B2B product.
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#10B981] rounded'
 
 const NAV_LINKS = [
@@ -67,7 +69,7 @@ export default function IndividualNav() {
             Login
           </Link>
           <Link
-            href="/individual/signup"
+            href="/individual#pricing"
             className="px-4 py-2 rounded-full text-sm font-semibold text-black transition-opacity hover:opacity-90"
             style={{ background: INDIVIDUAL_COLORS.gradient }}
           >

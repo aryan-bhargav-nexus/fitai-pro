@@ -3,8 +3,10 @@
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { INDIVIDUAL_COLORS, glassCard } from '../palette'
+import { INDIVIDUAL_TIER_STORAGE_KEY } from '@/lib/individual/tierSelection'
 
 interface Tier {
+  key: string
   name: string
   price: number
   regens: number
@@ -14,17 +16,25 @@ interface Tier {
 }
 
 const TIERS: Tier[] = [
-  { name: 'Starter', price: 399, regens: 0, bca: 2, blurb: 'Your first plan, done properly.' },
-  { name: 'Pro', price: 699, regens: 3, bca: 2, highlight: true, blurb: 'Room to adapt as you progress.' },
-  { name: 'Elite', price: 999, regens: 6, bca: 4, blurb: 'Full flexibility, most frequent scans.' },
+  { key: 'individual_solo', name: 'Starter', price: 399, regens: 0, bca: 2, blurb: 'Your first plan, done properly.' },
+  { key: 'individual_pro', name: 'Pro', price: 699, regens: 3, bca: 2, highlight: true, blurb: 'Room to adapt as you progress.' },
+  { key: 'individual_elite', name: 'Elite', price: 999, regens: 6, bca: 4, blurb: 'Full flexibility, most frequent scans.' },
 ]
 
-// Act 9 — Plans/Pricing. Every account starts free (Phase 0.1) — pricing
-// here is informational, and every CTA routes to signup, not a checkout
-// widget on this public page (upgrading happens inside the app, per the
-// existing /upgrade flow already wired to Razorpay).
+// Act 9 — Plans/Pricing. Pricing here is informational, and every CTA
+// routes to signup, not a checkout widget on this public page (paying
+// happens inside the app, at /upgrade, already wired to Razorpay). Each
+// tier now carries its own CTA (launch-phase "PRICING CARD CTA" —
+// distinct per-tier buttons, never a single generic one) and remembers the
+// chosen tier (sessionStorage, UI convenience only) so /upgrade can
+// pre-select it later — the server independently re-resolves tier/price
+// from lib/billing/plans.ts on every checkout call regardless.
 export default function Act09Pricing() {
   const reduceMotion = useReducedMotion()
+
+  const chooseTier = (key: string) => {
+    try { window.sessionStorage.setItem(INDIVIDUAL_TIER_STORAGE_KEY, key) } catch {}
+  }
 
   return (
     <section className="w-full py-24 px-4 sm:px-6" id="pricing">
@@ -40,11 +50,11 @@ export default function Act09Pricing() {
             Plans
           </div>
           <h2 className="font-syne font-black text-3xl sm:text-4xl text-white mb-4">
-            Start free. Upgrade when you need more.
+            Simple, transparent monthly pricing.
           </h2>
           <p className="text-white/45 text-sm max-w-md mx-auto leading-relaxed">
-            Every account starts on a free preview. Upgrade any time from inside the app — no card
-            needed to get started.
+            Every account gets a free preview to explore Vytal Individual before choosing a plan —
+            no card needed to create an account.
           </p>
         </motion.div>
 
@@ -72,11 +82,19 @@ export default function Act09Pricing() {
                 ₹{t.price}<span className="text-white/35 text-sm font-normal">/mo</span>
               </div>
               <p className="text-white/40 text-xs mb-5">{t.blurb}</p>
-              <ul className="space-y-2 text-xs text-white/60">
+              <ul className="space-y-2 text-xs text-white/60 mb-6">
                 <li>{t.regens === 0 ? 'Initial plan, no monthly regenerations' : `${t.regens} plan regeneration${t.regens === 1 ? '' : 's'} / month`}</li>
                 <li>{t.bca} body composition scan{t.bca === 1 ? '' : 's'} / month</li>
                 <li>Full VYRA access, all confirmed plan edits</li>
               </ul>
+              <Link
+                href={`/individual/signup?tier=${t.key}`}
+                onClick={() => chooseTier(t.key)}
+                className="block w-full text-center px-5 py-3 rounded-xl font-semibold text-sm transition-opacity hover:opacity-90"
+                style={t.highlight ? { background: INDIVIDUAL_COLORS.gradient, color: '#000' } : { background: 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: '#fff' }}
+              >
+                Choose {t.name}
+              </Link>
             </motion.div>
           ))}
         </div>
@@ -85,13 +103,12 @@ export default function Act09Pricing() {
           Pricing shown reflects our current published plan structure and is confirmed at checkout inside the app.
         </p>
 
-        <div className="text-center mt-8">
+        <div className="text-center mt-6">
           <Link
             href="/individual/signup"
-            className="inline-block px-8 py-3.5 rounded-full font-semibold text-black text-sm transition-opacity hover:opacity-90"
-            style={{ background: INDIVIDUAL_COLORS.gradient }}
+            className="text-white/40 hover:text-white/70 text-sm transition-colors"
           >
-            Get Started free
+            Not sure yet? Create your account and decide inside the app →
           </Link>
         </div>
       </div>

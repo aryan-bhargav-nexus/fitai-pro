@@ -4,18 +4,19 @@ import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
 
 const BACK_ROUTE: Record<WorkoutVisualContext, string> = {
   individual: '/individual/app/training',
-  gym: '/member-dashboard',
+  gym: '/member-dashboard/training',
 }
 const BACK_LABEL: Record<WorkoutVisualContext, string> = {
   individual: 'Back to Training',
-  gym: 'Back to Dashboard',
+  gym: 'Back to Training',
 }
 
 // Part 17 — deliberately simple: no per-exercise breakdown, no PRs, no
 // trend comparisons. Just what actually happened in this one workout.
-// Phase 2E — `context` only changes the palette and the "back to" target
-// (Gym has no /individual/app/training route to return to); the summary
-// math/shape is identical either way.
+// Phase 2E — `context` only changes the palette and the "back to" target.
+// Phase 4B — Gym now has its own routed Training page
+// (app/member-dashboard/training), so both products land back on Training,
+// not Gym's old flat dashboard root.
 export default function WorkoutSummaryView({ summary, dayLabel, context = 'individual' }: { summary: WorkoutSummaryData; dayLabel: string; context?: WorkoutVisualContext }) {
   const COLORS = resolveWorkoutColors(context)
   return (

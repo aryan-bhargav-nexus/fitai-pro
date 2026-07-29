@@ -68,15 +68,9 @@ export default function HomeNav() {
           </Link>
           <Link
             href="/individual"
-            className={`text-sm text-white/35 hover:text-white/60 transition-colors flex items-center gap-1.5 ${focusRing}`}
+            className={`text-sm text-white/35 hover:text-white/60 transition-colors ${focusRing}`}
           >
             Individuals
-            <span
-              className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
-              style={{ background: 'rgba(16,185,129,0.1)', color: '#10B981', border: '1px solid rgba(16,185,129,0.25)' }}
-            >
-              Beta
-            </span>
           </Link>
           <Link href="/login" className={`text-sm text-white/60 hover:text-white transition-colors ${focusRing}`}>
             Login
@@ -133,14 +127,8 @@ export default function HomeNav() {
               ))}
               <Link href="/login" onClick={() => setMenuOpen(false)} className="text-white/70 text-sm">Login</Link>
               <Link href="/trainers" onClick={() => setMenuOpen(false)} className="text-white/40 text-sm">Personal Trainers</Link>
-              <Link href="/individual" onClick={() => setMenuOpen(false)} className="text-white/40 text-sm flex items-center gap-1.5">
+              <Link href="/individual" onClick={() => setMenuOpen(false)} className="text-white/40 text-sm">
                 Individuals
-                <span
-                  className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
-                  style={{ background: 'rgba(16,185,129,0.1)', color: '#10B981', border: '1px solid rgba(16,185,129,0.25)' }}
-                >
-                  Beta
-                </span>
               </Link>
             </div>
           </motion.div>

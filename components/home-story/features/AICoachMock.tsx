@@ -18,7 +18,7 @@ import DemoMemberBadge from '../shared/DemoMemberBadge'
 //   - No plan-editing action is shown or implied — the real /api/chat route
 //     has no function-calling/tool architecture that modifies plans.
 const MESSAGES = [
-  { role: 'assistant' as const, text: 'Hi! I\'m your personal AI trainer. I have full access to your workout plan, nutrition plan, and body composition data. Ask me anything!' },
+  { role: 'assistant' as const, text: 'Hi, I\'m VYRA. I can see your workout plan, nutrition plan, and body composition data — ask me anything about them.' },
   { role: 'user' as const, text: 'What should I eat before training today?' },
   { role: 'assistant' as const, text: null }, // computed from memberStory below
 ]
@@ -39,7 +39,7 @@ export default function AICoachMock() {
         <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>🤖</div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-white font-semibold text-sm">AI Trainer</span>
+            <span className="text-white font-semibold text-sm">VYRA</span>
             <DemoMemberBadge />
           </div>
           <div className="text-white/30 text-xs flex items-center gap-1.5">

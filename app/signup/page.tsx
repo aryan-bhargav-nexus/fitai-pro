@@ -53,7 +53,7 @@ function SignupInner() {
       return
     }
     if (!agreed) {
-      toast.error('Please accept the beta & liability notice to continue.')
+      toast.error('Please accept the terms & liability notice to continue.')
       return
     }
     setLoading(true)
@@ -249,7 +249,7 @@ function SignupInner() {
               <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} required
                 className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: '#3B82F6' }} />
               <span className="text-white/45 text-[11px] leading-relaxed">
-                I confirm I am <span className="text-white/70 font-semibold">18 years of age or older</span>. I understand Vytal is a <span className="text-white/70 font-semibold">beta test version</span> and its AI-generated plans are <span className="text-white/70">not medical advice</span>. I use it entirely at my own risk and take <span className="text-white/70">full responsibility for any damage or consequence to my health or wellbeing</span>. I agree to the{' '}
+                I confirm I am <span className="text-white/70 font-semibold">18 years of age or older</span>. I understand Vytal&rsquo;s <span className="text-white/70 font-semibold">AI-generated plans are not medical advice</span>. I use it entirely at my own risk and take <span className="text-white/70">full responsibility for any damage or consequence to my health or wellbeing</span>. I agree to the{' '}
                 <Link href="/terms" className="underline hover:text-white">Terms</Link> and{' '}
                 <Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
               </span>

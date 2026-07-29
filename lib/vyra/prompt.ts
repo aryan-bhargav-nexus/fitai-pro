@@ -28,9 +28,12 @@ function buildProductLayer(product: ProductContext, adminOverride?: string | nul
   // Gym: preserve the existing admin-editable persona (ai_prompts table,
   // name='ai_trainer') as a customizable layer on top of the fixed core
   // above, rather than letting it replace the core's honesty/safety framing
-  // the way lib/gemini.ts::chatWithAI's raw fallback-or-override did.
+  // the way lib/gemini.ts::chatWithAI's raw fallback-or-override did. Phase
+  // 4B Part 17 — only the default fallback's visible name changed (to match
+  // the UI rename in components/member/AIChat.tsx); a gym's own admin
+  // override, if set, is untouched and still wins.
   const trimmed = adminOverride?.trim()
-  return trimmed || `You are known to this person as their gym's AI Trainer.`
+  return trimmed || `You are known to this person as ${VYRA_NAME}, their gym's Vytal assistant.`
 }
 
 function buildCapabilitiesSection(capabilities: VyraCapabilities): string {

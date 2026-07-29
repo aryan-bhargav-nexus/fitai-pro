@@ -151,8 +151,8 @@ export async function sendDemoConfirmationEmail(data: { name: string; email: str
   return sent
 }
 
-// Notifies the founder inbox of a new Vytal Individual private-beta
-// waitlist signup. Mirrors sendDemoRequestEmail's field-table layout.
+// Notifies the founder inbox of a new Vytal Individual waitlist signup.
+// Mirrors sendDemoRequestEmail's field-table layout.
 export async function sendIndividualWaitlistNotification(data: {
   firstName: string
   lastName: string
@@ -178,7 +178,7 @@ export async function sendIndividualWaitlistNotification(data: {
     subject: `New Vytal Individual Waitlist Signup`,
     html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
       <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#10B981);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal Individual</div>
-      <h2 style="margin:16px 0 4px">New private-beta waitlist signup</h2>
+      <h2 style="margin:16px 0 4px">New Individual waitlist signup</h2>
       <table style="font-size:14px;margin-top:12px;border-collapse:collapse">${rows}</table>
     </body></html>`,
   })
@@ -187,8 +187,9 @@ export async function sendIndividualWaitlistNotification(data: {
 }
 
 // Best-effort welcome/confirmation sent to the person who just joined the
-// Vytal Individual waitlist. No release date or feature promises — this is
-// a private beta, and the copy must not imply otherwise.
+// Vytal Individual waitlist. Launch phase — Vytal Individual is a live,
+// self-serve product now (app/individual/signup), so this points the
+// person straight there instead of an indefinite "no release date yet".
 export async function sendIndividualWaitlistConfirmation(data: { firstName: string; email: string }) {
   const resend = getResend()
   const firstName = data.firstName.trim() || 'there'
@@ -201,8 +202,7 @@ export async function sendIndividualWaitlistConfirmation(data: { firstName: stri
         <div style="font-size:22px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#10B981);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:28px">Vytal</div>
         <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:28px">
           <h1 style="font-size:22px;font-weight:700;margin:0 0 12px;color:#fff">Hi ${escapeHtml(firstName)}, you're on the list.</h1>
-          <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">Thanks for your interest in Vytal Individual. You've joined our private beta waitlist — the same intelligence platform trusted by gyms, now being built for individual members.</p>
-          <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">We're currently focused on partnering with gyms, and Vytal Individual is being developed alongside that platform. We don't have a release date to share yet, but we'll keep you updated as things evolve.</p>
+          <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">Thanks for your interest in Vytal Individual — the same intelligence platform trusted by gyms, now available for individual members. Vytal Individual is live at <a href="https://getvytal.in/individual" style="color:#3B82F6">getvytal.in/individual</a> — you're welcome to sign up any time.</p>
           <p style="color:#9CA3AF;line-height:1.7;margin:0">In the meantime, feel free to reply to this email with any questions.</p>
         </div>
         <p style="color:#374151;font-size:12px;margin-top:28px">© ${new Date().getFullYear()} Vytal. This email was sent to ${escapeHtml(data.email)} because you joined the Vytal Individual waitlist.</p>

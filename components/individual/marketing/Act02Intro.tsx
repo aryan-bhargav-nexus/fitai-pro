@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { INDIVIDUAL_COLORS } from '../palette'
 
@@ -64,13 +63,13 @@ export default function Act02Intro() {
           transition={{ duration: 0.6, delay: 0.15 }}
           className="flex flex-col sm:flex-row items-center justify-center gap-4"
         >
-          <Link
-            href="/individual/signup"
+          <a
+            href="#pricing"
             className="inline-block px-8 py-3.5 rounded-full font-semibold text-black text-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             style={{ background: INDIVIDUAL_COLORS.gradient }}
           >
-            Get Started — it&rsquo;s free to start
-          </Link>
+            See plans &amp; pricing
+          </a>
           <a href="#vyra" className="text-white/40 hover:text-white/70 text-sm transition-colors">
             See how it works ↓
           </a>

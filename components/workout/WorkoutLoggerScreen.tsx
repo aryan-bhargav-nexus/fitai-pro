@@ -20,7 +20,7 @@ interface WorkoutLoggerScreenProps {
 
 const TRAINING_ROUTE: Record<WorkoutVisualContext, string> = {
   individual: '/individual/app/training',
-  gym: '/member-dashboard',
+  gym: '/member-dashboard/training',
 }
 
 // Part 3 — the focused active-workout screen. Orchestrates state only;

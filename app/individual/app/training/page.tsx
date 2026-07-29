@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import WorkoutTab from '@/components/member/WorkoutTab'
 import WorkoutBlockView from '@/components/individual-app/WorkoutBlockView'
 import EmptyState from '@/components/individual-app/EmptyState'
+import SectionHeader from '@/components/ui/SectionHeader'
 import { safeParseIndividualWorkoutPlan } from '@/lib/individual/planSchema'
 import { getActiveWorkout } from '@/lib/services/workout'
 
@@ -62,13 +63,16 @@ export default async function IndividualTrainingPage() {
 
   return (
     <div className="max-w-3xl" data-tour="training-overview">
-      <div className="flex items-start justify-between gap-3 mb-1">
-        <h1 className="font-syne font-black text-2xl md:text-3xl text-white">Training</h1>
-        <Link href="/individual/app/training/history" className="text-xs font-medium px-3 py-1.5 rounded-full shrink-0 mt-1" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.4)', color: '#3B82F6' }}>
-          History
-        </Link>
-      </div>
-      <p className="text-white/40 text-sm mb-8">What to train, and why.</p>
+      <SectionHeader
+        title="Training"
+        description="What to train, and why."
+        className="mb-8"
+        action={(
+          <Link href="/individual/app/training/history" className="text-xs font-medium px-3 py-1.5 rounded-full shrink-0" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.4)', color: '#3B82F6' }}>
+            History
+          </Link>
+        )}
+      />
 
       {individualPlan && plan?.generated_at ? (
         <WorkoutBlockView

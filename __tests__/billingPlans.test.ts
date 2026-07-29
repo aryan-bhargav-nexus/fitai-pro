@@ -1,6 +1,37 @@
 import { describe, it, expect } from 'vitest'
 import { BILLING_PLANS, getPlan, plansForAudience, isPlanPurchasable, canPurchaseAudiencePlan } from '@/lib/billing/plans'
 
+// Launch phase — regression guard for the exact, non-negotiable Individual
+// tier structure this phase was built against: Starter ₹399 (2 BCA / 0
+// regenerations), Pro ₹699 (2 BCA / 3 regenerations), Elite ₹999 (4 BCA / 6
+// regenerations). If this test breaks, the pricing page, /upgrade, and the
+// checkout amount are all reading a config that no longer matches the
+// approved launch pricing — investigate before touching billing/plans.ts.
+describe('Launch phase — Individual tier pricing/entitlements match the approved launch spec', () => {
+  it('Starter is ₹399/mo, 2 BCA scans, 0 regenerations', () => {
+    expect(getPlan('individual_solo')).toMatchObject({ priceInr: 399, amountPaise: 39900, bcaPerMonth: 2, regenerationsPerMonth: 0 })
+  })
+
+  it('Pro is ₹699/mo, 2 BCA scans, 3 regenerations, and is the highlighted tier', () => {
+    expect(getPlan('individual_pro')).toMatchObject({ priceInr: 699, amountPaise: 69900, bcaPerMonth: 2, regenerationsPerMonth: 3, highlight: true })
+  })
+
+  it('Elite is ₹999/mo, 4 BCA scans, 6 regenerations', () => {
+    expect(getPlan('individual_elite')).toMatchObject({ priceInr: 999, amountPaise: 99900, bcaPerMonth: 4, regenerationsPerMonth: 6 })
+  })
+
+  it('exactly three Individual tiers exist — no more, no fewer', () => {
+    expect(plansForAudience('individual').map(p => p.key).sort()).toEqual(['individual_elite', 'individual_pro', 'individual_solo'])
+  })
+
+  it('no Individual tier is provisionally priced — all three are real, purchasable launch prices', () => {
+    for (const p of plansForAudience('individual')) {
+      expect(p.provisionalPricing).toBeFalsy()
+      expect(isPlanPurchasable(p)).toBe(true)
+    }
+  })
+})
+
 describe('Phase 6.5 — Personal Trainer tiers, all three launched', () => {
   it('offers exactly three trainer tiers, at 10/15/20 client caps', () => {
     const trainerPlans = plansForAudience('trainer')

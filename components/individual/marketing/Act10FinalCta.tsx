@@ -24,7 +24,7 @@ export default function Act10FinalCta() {
           Your plan should already know this about you.
         </h2>
         <p className="text-white/50 text-sm sm:text-base leading-relaxed max-w-md mx-auto mb-9">
-          Create your free account and get a training and nutrition plan built around your goals,
+          Create your account and get a training and nutrition plan built around your goals,
           your equipment, and your life — with VYRA alongside you the whole way.
         </p>
         <Link
@@ -32,9 +32,9 @@ export default function Act10FinalCta() {
           className="inline-block px-9 py-4 rounded-full font-bold text-black text-base transition-opacity hover:opacity-90"
           style={{ background: INDIVIDUAL_COLORS.gradient, boxShadow: '0 0 30px rgba(16,185,129,0.25)' }}
         >
-          Get Started free →
+          Get Started →
         </Link>
-        <p className="text-white/25 text-xs mt-5">No card required to start.</p>
+        <p className="text-white/25 text-xs mt-5">No card required to create an account.</p>
       </motion.div>
     </section>
   )
