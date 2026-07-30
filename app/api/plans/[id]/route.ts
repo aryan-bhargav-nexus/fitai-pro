@@ -4,6 +4,7 @@ import { createPlanVersion } from '@/lib/services/plans'
 import type { PlanChangeSource } from '@/lib/services/plans'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
+import { canAccessMemberRow } from '@/lib/services/permissions'
 
 export async function PATCH(
   req: NextRequest,
@@ -49,7 +50,7 @@ export async function PATCH(
 
     const { data: memberProfile } = await supabase
       .from('profiles')
-      .select('gym_id')
+      .select('gym_id, role, assigned_trainer_id')
       .eq('id', currentPlan.member_id)
       .single()
 
@@ -57,8 +58,8 @@ export async function PATCH(
       return NextResponse.json({ error: 'Member not found' }, { status: 404 })
     }
 
-    if (requesterProfile.role !== 'super_admin' && memberProfile.gym_id !== requesterProfile.gym_id) {
-      return NextResponse.json({ error: 'Cannot edit plans for members in another gym' }, { status: 403 })
+    if (!canAccessMemberRow(requesterProfile as any, memberProfile as any)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
     const updatedAssessment = trainer_assessment !== undefined ? trainer_assessment : currentPlan.trainer_assessment

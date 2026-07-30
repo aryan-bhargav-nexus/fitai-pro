@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logError } from '@/lib/error-logger'
 import { emitMemberEvent, type ActorType } from './events'
+import { getVisibleMemberIds, assertCanAccessMember, type CallerProfile } from './permissions'
 import type { SignalSeverity, SignalType } from '@/lib/signals/types'
 import type {
   SignalSummary, IntelligenceFeedItem, IntelligenceFeedResult, FeedFilters, WorkflowStatus,
@@ -59,10 +60,16 @@ function toSignalSummary(row: RawSignalRow): MemberScopedSignal {
  * handled item back to 'unreviewed'), aggregates by member, scores and
  * ranks. Two queries for signals/profiles/workflow regardless of gym size
  * — no N+1, no per-member fetch loop.
+ *
+ * Trainer Assignment: `staff` scopes the feed to members that trainer can
+ * actually see (assigned + general) — a gym_owner/super_admin caller sees
+ * every active signal in the gym, unchanged from before. See
+ * lib/services/permissions.ts.
  */
 export async function getTrainerIntelligenceFeed(
   supabase: SupabaseClient,
   gymId: string,
+  staff: CallerProfile,
   filters: FeedFilters = {},
 ): Promise<IntelligenceFeedResult> {
   const empty: IntelligenceFeedResult = { attention: [], positive: [], summary: { needsAttention: 0, highPriority: 0, unreviewed: 0, positiveProgress: 0 }, total: 0 }
@@ -83,7 +90,14 @@ export async function getTrainerIntelligenceFeed(
     await logError('trainer-intelligence:feed', signalsError.message, { severity: 'error', context: { gymId } })
     return empty
   }
-  const rows = (signalRows as RawSignalRow[] | null) ?? []
+  let rows = (signalRows as RawSignalRow[] | null) ?? []
+
+  const visibleMemberIds = await getVisibleMemberIds(supabase, staff)
+  if (visibleMemberIds !== 'all') {
+    const visibleSet = new Set(visibleMemberIds)
+    rows = rows.filter(r => visibleSet.has(r.member_id))
+  }
+
   if (rows.length === 0) return empty
 
   const memberIds = Array.from(new Set(rows.map(r => r.member_id)))
@@ -291,6 +305,16 @@ export async function recordWorkflowAction(
   // The core tenant-isolation check: a trainer can only act on a signal
   // that belongs to their own gym, regardless of what signalId is passed.
   if (signal.gym_id !== input.gymId) return { ok: false, error: 'Forbidden', status: 403 }
+
+  // Trainer Assignment: a trainer may only act on a signal for a member
+  // they can actually see (assigned or general) — never another trainer's
+  // assigned member, even within the same gym. gym_owner is unaffected.
+  const canAccess = await assertCanAccessMember(
+    supabase,
+    { id: input.actorId, role: input.actorRole, gym_id: input.gymId },
+    signal.member_id,
+  )
+  if (!canAccess) return { ok: false, error: 'Forbidden', status: 403 }
 
   const now = new Date().toISOString()
   const { data: existing } = await supabase

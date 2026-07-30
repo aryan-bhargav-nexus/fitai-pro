@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { canAccessMemberRow } from '@/lib/services/permissions'
 
 export async function GET(
   _req: NextRequest,
@@ -38,14 +39,15 @@ export async function GET(
 
     const { data: memberProfile } = await supabase
       .from('profiles')
-      .select('id, gym_id')
+      .select('id, gym_id, role, assigned_trainer_id')
       .eq('id', plan.member_id)
       .single()
 
     const isOwn = requesterProfile.id === plan.member_id
     const isStaff =
       ['gym_owner', 'trainer'].includes(requesterProfile.role) &&
-      memberProfile?.gym_id === requesterProfile.gym_id
+      !!memberProfile &&
+      canAccessMemberRow(requesterProfile as any, memberProfile as any)
     const isAdmin = requesterProfile.role === 'super_admin'
 
     if (!isOwn && !isStaff && !isAdmin) {

@@ -3,6 +3,11 @@ import { makeFakeSupabase, type FakeDB } from './testUtils'
 
 vi.mock('@/lib/error-logger', () => ({ logError: vi.fn(async () => {}) }))
 import { getTrainerIntelligenceFeed, recordWorkflowAction } from '@/lib/services/trainerIntelligence'
+import type { CallerProfile } from '@/lib/services/permissions'
+
+// A gym_owner caller sees the whole gym, matching every pre-Trainer-
+// Assignment test's implicit assumption (no per-member scoping).
+const OWNER_CALLER: CallerProfile = { id: 'owner-1', role: 'gym_owner', gym_id: 'gym-1' }
 
 function fakeOpts() {
   return {
@@ -58,7 +63,7 @@ describe('getTrainerIntelligenceFeed', () => {
 
   it('an empty gym returns an empty feed with zeroed summary', async () => {
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention).toHaveLength(0)
     expect(result.positive).toHaveLength(0)
     expect(result.summary.needsAttention).toBe(0)
@@ -70,7 +75,7 @@ describe('getTrainerIntelligenceFeed', () => {
       activeSignal({ signal_type: 'soreness.high', severity: 'medium' }),
     )
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention).toHaveLength(1)
     expect(result.attention[0].memberId).toBe('member-1')
     expect(result.attention[0].activeSignalCount).toBe(2)
@@ -80,14 +85,14 @@ describe('getTrainerIntelligenceFeed', () => {
   it('a member with no workflow row defaults to unreviewed', async () => {
     db.member_signals.push(activeSignal({}))
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention[0].workflowStatus).toBe('unreviewed')
   })
 
   it('a member with only an active positive-consistency signal appears in the positive bucket, not the attention queue', async () => {
     db.member_signals.push(activeSignal({ signal_type: 'consistency.positive', severity: 'info', metadata: { checkinsConsidered: 4 } }))
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention).toHaveLength(0)
     expect(result.positive).toHaveLength(1)
     expect(result.summary.positiveProgress).toBe(1)
@@ -99,7 +104,7 @@ describe('getTrainerIntelligenceFeed', () => {
       activeSignal({ signal_type: 'consistency.positive', severity: 'info' }),
     )
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention).toHaveLength(1)
     expect(result.positive).toHaveLength(0)
   })
@@ -107,7 +112,7 @@ describe('getTrainerIntelligenceFeed', () => {
   it('a resolved signal (status != active) never appears in the feed', async () => {
     db.member_signals.push(activeSignal({ status: 'resolved' }))
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention).toHaveLength(0)
   })
 
@@ -119,7 +124,7 @@ describe('getTrainerIntelligenceFeed', () => {
       status: 'acknowledged', severity_at_action: 'medium', acted_by: 'trainer-1', acted_at: '2020-01-01T00:00:00Z', note: null,
     })
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention[0].workflowStatus).toBe('unreviewed')
     expect(result.attention[0].escalated).toBe(true)
     expect(db.trainer_signal_actions[0].status).toBe('unreviewed')
@@ -134,7 +139,7 @@ describe('getTrainerIntelligenceFeed', () => {
       status: 'acknowledged', severity_at_action: 'medium', acted_by: 'trainer-1', acted_at: '2020-01-01T00:00:00Z', note: null,
     })
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention[0].workflowStatus).toBe('acknowledged')
     expect(result.attention[0].escalated).toBe(false)
   })
@@ -147,7 +152,7 @@ describe('getTrainerIntelligenceFeed', () => {
       status: 'dismissed', severity_at_action: 'medium', acted_by: 'trainer-1', acted_at: '2020-01-01T00:00:00Z', note: null,
     })
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention).toHaveLength(0)
     expect(result.summary.needsAttention).toBe(0)
   })
@@ -160,7 +165,7 @@ describe('getTrainerIntelligenceFeed', () => {
       status: 'dismissed', severity_at_action: 'medium', acted_by: 'trainer-1', acted_at: '2020-01-01T00:00:00Z', note: null,
     })
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', { workflowStatus: 'dismissed' })
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER, { workflowStatus: 'dismissed' })
     expect(result.attention).toHaveLength(1)
     expect(result.attention[0].workflowStatus).toBe('dismissed')
   })
@@ -168,7 +173,7 @@ describe('getTrainerIntelligenceFeed', () => {
   it('tenant isolation: Gym A cannot see Gym B signals', async () => {
     db.member_signals.push(activeSignal({ gym_id: 'gym-2', member_id: 'member-3' }))
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1')
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER)
     expect(result.attention).toHaveLength(0)
   })
 
@@ -178,14 +183,14 @@ describe('getTrainerIntelligenceFeed', () => {
       activeSignal({ member_id: 'member-2', signal_type: 'bca.reassessment_overdue', severity: 'low', metadata: { daysSince: 30 } }),
     )
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', { priority: 'low' })
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER, { priority: 'low' })
     expect(result.attention.every(i => i.priorityLevel === 'low')).toBe(true)
   })
 
   it('search filters by member name', async () => {
     db.member_signals.push(activeSignal({ member_id: 'member-1' }), activeSignal({ member_id: 'member-2' }))
     const supabase = makeFakeSupabase(db, fakeOpts())
-    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', { search: 'Bhav' })
+    const result = await getTrainerIntelligenceFeed(supabase as any, 'gym-1', OWNER_CALLER, { search: 'Bhav' })
     expect(result.attention).toHaveLength(1)
     expect(result.attention[0].memberName).toBe('Bhavna')
   })
@@ -195,6 +200,9 @@ describe('recordWorkflowAction', () => {
   let db: FakeDB
   beforeEach(() => {
     db = {
+      profiles: [
+        { id: 'member-1', name: 'Aryan', role: 'member', gym_id: 'gym-1', assigned_trainer_id: null },
+      ],
       member_signals: [activeSignal({ id: SIGNAL_1_ID })],
       trainer_signal_actions: [],
       member_events: [],

@@ -42,8 +42,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'requestId and decision (approve|reject) are required' }, { status: 400 })
   }
 
-  const result = await reviewCheckIn(supabase, requestId, profile.id, profile.gym_id, decision)
-  if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 })
+  const result = await reviewCheckIn(supabase, requestId, profile as { id: string; role: 'gym_owner' | 'trainer'; gym_id: string }, profile.gym_id, decision)
+  if (!result.success) return NextResponse.json({ error: result.error }, { status: result.error === 'Forbidden' ? 403 : 400 })
 
   // Approved check-ins drive streaks, badges and the Vytal Score (fire-and-forget,
   // pre-existing behaviour — unchanged by Phase 1). The member event + state

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { canAccessMemberRow, getVisibleMemberIds } from '@/lib/services/permissions'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
   const query = supabase
     .from('ai_adaptation_requests')
     .select(`
-      id, adaptation_level, proposal_text, proposed_changes, status,
+      id, member_id, adaptation_level, proposal_text, proposed_changes, status,
       created_at, reviewed_at,
       profiles!ai_adaptation_requests_member_id_fkey(id, name),
       plans(id)
@@ -53,6 +54,14 @@ export async function GET(req: NextRequest) {
     .order('created_at', { ascending: false })
 
   if (gymId) query.eq('gym_id', gymId)
+
+  // Trainer Assignment: a trainer only sees requests for members they can
+  // actually see (assigned + general).
+  const visibleMemberIds = await getVisibleMemberIds(supabase, profile as any)
+  if (visibleMemberIds !== 'all') {
+    if (visibleMemberIds.length === 0) return NextResponse.json({ requests: [] })
+    query.in('member_id', visibleMemberIds)
+  }
 
   const { data, error } = await query
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -96,8 +105,27 @@ export async function PATCH(req: NextRequest) {
 
   if (!adaptRequest) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
 
-  if (profile.role !== 'super_admin' && adaptRequest.gym_id !== profile.gym_id) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  if (profile.role !== 'super_admin') {
+    if (adaptRequest.gym_id !== profile.gym_id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+    // Trainer Assignment: a trainer may only review a request for a member
+    // they can actually see (assigned or general) — never another
+    // trainer's assigned member. Deliberately assignment-only here (not a
+    // full canAccessMemberRow gym re-check): gym drift itself is
+    // independently re-verified below, during the approve-apply step,
+    // with its own dedicated 409 diagnostic — duplicating that check here
+    // would just shadow it with a less specific error.
+    if (profile.role === 'trainer') {
+      const { data: memberRow } = await supabase
+        .from('profiles')
+        .select('assigned_trainer_id')
+        .eq('id', adaptRequest.member_id)
+        .maybeSingle()
+      if (memberRow?.assigned_trainer_id != null && memberRow.assigned_trainer_id !== profile.id) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
+    }
   }
 
   if (adaptRequest.status !== 'pending') {
@@ -208,18 +236,20 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Target member must exist and belong to the requester's own gym —
-  // never trust memberId's gym in isolation from the requester's identity.
+  // Target member must exist and be visible to the requester — never trust
+  // memberId's gym in isolation from the requester's identity. Trainer
+  // Assignment: a trainer may only raise an adaptation request for a member
+  // they can actually see (assigned or general).
   const { data: memberProfile } = await supabase
     .from('profiles')
-    .select('id, gym_id')
+    .select('id, gym_id, role, assigned_trainer_id')
     .eq('id', memberId)
     .single()
 
   if (!memberProfile) {
     return NextResponse.json({ error: 'Member not found' }, { status: 404 })
   }
-  if (memberProfile.gym_id !== profile.gym_id) {
+  if (!canAccessMemberRow(profile as any, memberProfile as any)) {
     return NextResponse.json({ error: 'Member does not belong to your gym' }, { status: 403 })
   }
 

@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, gym_id')
+    .select('id, role, gym_id')
     .eq('user_id', user.id)
     .eq('is_primary', true)
     .single()
@@ -28,6 +28,6 @@ export async function GET(req: NextRequest) {
   }
   if (!profile.gym_id) return NextResponse.json({ pending: [] })
 
-  const pending = await listPendingCheckIns(supabase, profile.gym_id)
+  const pending = await listPendingCheckIns(supabase, profile.gym_id, profile as { id: string; role: 'gym_owner' | 'trainer'; gym_id: string })
   return NextResponse.json({ pending })
 }

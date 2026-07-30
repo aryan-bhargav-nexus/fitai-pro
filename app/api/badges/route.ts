@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getMemberBadges } from '@/lib/services/gamification'
+import { canAccessMemberRow } from '@/lib/services/permissions'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -35,10 +36,10 @@ export async function GET(req: NextRequest) {
     if (profile.role !== 'super_admin') {
       const { data: targetProfile } = await supabase
         .from('profiles')
-        .select('gym_id')
+        .select('gym_id, role, assigned_trainer_id')
         .eq('id', requestedMemberId)
         .single()
-      if (!targetProfile || targetProfile.gym_id !== profile.gym_id) {
+      if (!targetProfile || !canAccessMemberRow(profile as any, targetProfile as any)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
     }

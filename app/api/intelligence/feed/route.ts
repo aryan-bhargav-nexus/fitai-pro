@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('role, gym_id')
+      .select('id, role, gym_id')
       .eq('user_id', user.id)
       .eq('is_primary', true)
       .single()
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
       if (Number.isFinite(n) && n >= 0) filters.offset = n
     }
 
-    const feed = await getTrainerIntelligenceFeed(supabase, profile.gym_id, filters)
+    const feed = await getTrainerIntelligenceFeed(supabase, profile.gym_id, profile as { id: string; role: 'gym_owner' | 'trainer'; gym_id: string }, filters)
     return NextResponse.json(feed)
   } catch (err) {
     return safeErrorResponse('intelligence:feed', err, "Couldn't load the intelligence feed. Please try again.")

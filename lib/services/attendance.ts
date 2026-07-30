@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logError } from '@/lib/error-logger'
+import { getVisibleMemberIds, canAccessMemberRow, type CallerProfile } from './permissions'
 
 const todayUtc = () => new Date().toISOString().slice(0, 10) // YYYY-MM-DD (UTC)
 
@@ -57,9 +58,13 @@ export async function getTodayStatus(supabase: SupabaseClient, memberId: string)
 }
 
 // Staff view: a gym's pending requests, oldest first, with member names.
+// Trainer Assignment: `staff` scopes this to members that trainer can
+// actually see (assigned + general) — a gym_owner/super_admin caller sees
+// every pending request in the gym, unchanged from before.
 export async function listPendingCheckIns(
   supabase: SupabaseClient,
   gymId: string,
+  staff: CallerProfile,
 ): Promise<Array<{ id: string; member_id: string; name: string; requested_at: string }>> {
   const { data } = await supabase
     .from('attendance_logs')
@@ -68,7 +73,13 @@ export async function listPendingCheckIns(
     .eq('status', 'pending')
     .order('check_in_at', { ascending: true })
 
-  return (data || []).map((r: any) => ({
+  const visibleMemberIds = await getVisibleMemberIds(supabase, staff)
+  const rows = (data || []) as any[]
+  const visible = visibleMemberIds === 'all'
+    ? rows
+    : rows.filter(r => (visibleMemberIds as string[]).includes(r.member_id))
+
+  return visible.map((r: any) => ({
     id: r.id,
     member_id: r.member_id,
     name: r.profiles?.name || 'Member',
@@ -78,10 +89,13 @@ export async function listPendingCheckIns(
 
 // Staff approves/rejects a pending request. On approve, returns member+gym so
 // the caller can run streak/badge/score side effects.
+// Trainer Assignment: `staff` must be able to see the request's member
+// (assigned or general) — a trainer cannot review another trainer's
+// assigned member's check-in, even within the same gym.
 export async function reviewCheckIn(
   supabase: SupabaseClient,
   requestId: string,
-  reviewerId: string,
+  staff: CallerProfile,
   gymId: string,
   decision: 'approve' | 'reject',
 ): Promise<{
@@ -102,9 +116,20 @@ export async function reviewCheckIn(
   if (reqRow.gym_id !== gymId) return { success: false, error: 'Request is for a different gym' }
   if (reqRow.status !== 'pending') return { success: false, error: 'This request was already reviewed' }
 
+  if (staff.role !== 'super_admin') {
+    const { data: memberRow } = await supabase
+      .from('profiles')
+      .select('gym_id, role, assigned_trainer_id')
+      .eq('id', reqRow.member_id)
+      .maybeSingle()
+    if (!memberRow || !canAccessMemberRow(staff, memberRow as any)) {
+      return { success: false, error: 'Forbidden' }
+    }
+  }
+
   const patch = {
     status: decision === 'approve' ? 'approved' : 'rejected',
-    approved_by: reviewerId,
+    approved_by: staff.id,
     reviewed_at: new Date().toISOString(),
   }
   const { error } = await supabase.from('attendance_logs').update(patch).eq('id', requestId)

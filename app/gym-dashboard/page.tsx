@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { trainerVisibilityOrFilter } from '@/lib/services/permissions'
 import GymDashboardClient from './GymDashboardClient'
 
 // Session 3, Part 6 — this query previously had no bound at all (every
@@ -16,12 +17,13 @@ export default async function GymDashboardPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // Only role + gym_id (of the owner row), audience (fallback below), and
-  // gyms.name/type are ever read below or by GymDashboardClient — narrowed
-  // from `*, gyms(*)`.
+  // role + gym_id (of the owner row), audience (fallback below), and
+  // gyms.name/type are read below or by GymDashboardClient — narrowed from
+  // `*, gyms(*)`. id is needed to scope the roster query for a trainer
+  // caller (Trainer Assignment — see lib/services/permissions.ts).
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, gym_id, audience, gyms(name, type)')
+    .select('id, role, gym_id, audience, gyms(name, type)')
     .eq('user_id', user.id)
     .eq('is_primary', true)
     .single()
@@ -35,7 +37,12 @@ export default async function GymDashboardPage() {
   // project — see conversation notes) so `[0]` is guaranteed to be each
   // member's actual latest report, not an arbitrary one. plans is limited
   // to 1 per member since only existence (`.length > 0`) is ever checked.
-  const { data: members } = await supabase
+  //
+  // Trainer Assignment: a trainer only sees members assigned to them, plus
+  // "general" (assigned_trainer_id is null) members — never another
+  // trainer's assigned members. A gym_owner is unaffected (sees the whole
+  // gym roster, as before). See lib/services/permissions.ts.
+  let membersQuery = supabase
     .from('profiles')
     .select(`
       id,
@@ -49,6 +56,12 @@ export default async function GymDashboardPage() {
     `)
     .eq('gym_id', profile.gym_id)
     .eq('role', 'member')
+
+  if (profile.role === 'trainer') {
+    membersQuery = membersQuery.or(trainerVisibilityOrFilter(profile.id as string))
+  }
+
+  const { data: members } = await membersQuery
     .order('created_at', { ascending: false })
     .order('created_at', { referencedTable: 'inbody_reports', ascending: false })
     .limit(1, { referencedTable: 'inbody_reports' })
