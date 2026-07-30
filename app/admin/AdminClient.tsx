@@ -309,6 +309,13 @@ export default function AdminClient({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <a
+              href="/admin/demo-generator"
+              className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors whitespace-nowrap"
+              style={{ border: '1px solid #1a1a1a' }}
+            >
+              Demo Gym Generator
+            </a>
+            <a
               href={myOnboardingComplete ? '/member-dashboard' : '/onboard'}
               className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors whitespace-nowrap"
               style={{ border: '1px solid #1a1a1a' }}
