@@ -377,13 +377,64 @@ async function seedIntelligenceScenarios(supabase: SB, gymId: string): Promise<s
   return seeded
 }
 
+// Root-cause fix (Advisor Demo Gym data-integrity investigation): the old
+// per-table "insert only if this member has zero rows" guards made a
+// reseed a no-op for any member who already existed — which was ALL of
+// them, since this gym is never freshly created, only redesigned in place.
+// A redesigned blueprint (new checkin/attendance/plan content) silently
+// never reached a single existing member; only `profiles` (an unconditional
+// update) and `inbody_reports` (accidentally date-keyed, so it just kept
+// accumulating extra rows) ever changed. Advisor-demo accounts are pure
+// synthetic fixtures (name says "Synthetic" outright) — there is no real
+// user data here to protect — so the correct contract for THIS gym only is
+// "every reseed fully regenerates every member's demo artifacts," not
+// "insert if absent." This does not touch seedMemberData/
+// seedIntelligenceScenarios above, which still serve the other demo orgs
+// with the original insert-if-absent behaviour, unchanged.
+//
+// Every table cleared here is demo-GENERATED content, never the account
+// itself: the member's `profiles` row (and its auth user) is preserved and
+// simply updated in place, exactly as before. Children are deleted before
+// parents even though every FK below already cascades (member_signals ->
+// member_signal_evidence/trainer_signal_actions, member_memories ->
+// member_memory_evidence, plans -> plan_versions, weekly_checkins ->
+// weekly_checkin_responses, workout_sessions -> workout_session_exercises ->
+// workout_sets) — explicit beats relying silently on cascade config, and
+// gives an exact, auditable list of what gets cleared. gym_id is included
+// as a second, defensive filter on every table that has the column, so a
+// bug can never make this reach into another gym's data; inbody_reports
+// and plans have no gym_id column, so member_id alone (already unique to
+// one advisor-demo member) scopes those two.
+async function clearAdvisorMemberArtifacts(supabase: SB, memberId: string, gymId: string) {
+  await supabase.from('trainer_signal_actions').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('member_signal_evidence').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('member_signals').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('member_memory_evidence').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('member_memories').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('workout_sessions').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('plan_versions').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('plans').delete().eq('member_id', memberId)
+  await supabase.from('weekly_checkin_responses').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('weekly_checkins').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('attendance_logs').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  await supabase.from('inbody_reports').delete().eq('member_id', memberId)
+  await supabase.from('member_events').delete().eq('member_id', memberId).eq('gym_id', gymId)
+  // member_state is deliberately NOT deleted — it's a single upserted row
+  // per member (member_id is its primary key) that rebuildMemberState
+  // recomputes in place from whatever source data currently exists; its
+  // two source pointers (current_plan_id, latest_inbody_id) are already
+  // ON DELETE SET NULL against plans/inbody_reports, so the deletes above
+  // can never leave it referencing a row that no longer exists.
+}
+
 // Strategic Advisor Demo — a second, fully isolated gym (own owner, 4
 // trainers, 30 members) under the `advisor-demo.*@vytal.app` convention.
-// Entirely additive: never touches the original 'Vytal Demo Gym' or its
-// accounts. Follows the identical idempotent/real-pipeline pattern as
-// seedIntelligenceScenarios above — no signal or feed row is ever written
-// directly, only authoritative source rows that the real rebuild functions
-// then evaluate.
+// Entirely additive at the ORG level: never touches the original 'Vytal
+// Demo Gym' or its accounts. Each member's own demo artifacts, however,
+// are fully cleared and regenerated on every run (see
+// clearAdvisorMemberArtifacts above) — no signal or feed row is ever
+// written directly either way, only authoritative source rows that the
+// real rebuild functions then evaluate.
 async function seedAdvisorDemo(supabase: SB) {
   const owner = await ensureUser(supabase, `advisor-demo.${ADVISOR_OWNER.emailSlug}@vytal.app`, ADVISOR_OWNER.name, 'gym_owner')
   const gymId = await ensureOrg(supabase, ADVISOR_GYM_NAME, owner.userId, `advisor-demo.${ADVISOR_OWNER.emailSlug}@vytal.app`, 'gym')
@@ -416,54 +467,46 @@ async function seedAdvisorDemo(supabase: SB) {
       dietary_preference: 'non_vegetarian', onboarding_complete: true,
     }).eq('id', user.profileId)
 
+    // Full clear-then-regenerate (not update-in-place) — see
+    // clearAdvisorMemberArtifacts's header comment for why. Every insert
+    // below is now unconditional: the guards that used to check "does this
+    // row already exist" are gone because the answer is always "no" at
+    // this point in a given run.
+    await clearAdvisorMemberArtifacts(supabase, user.profileId, gymId)
+
     if (m.priorInbody) {
-      const { count } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId).eq('created_at', daysAgoIso(m.priorInbody.daysAgo))
-      if (!count) {
-        await supabase.from('inbody_reports').insert({
-          member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
-          weight_kg: m.priorInbody.weightKg, smm_kg: m.priorInbody.smmKg, body_fat_percentage: m.priorInbody.bodyFatPercentage,
-          bmi: m.priorInbody.bmi, bmr_kcal: m.priorInbody.bmrKcal, visceral_fat: m.priorInbody.visceralFat, inbody_score: m.priorInbody.inbodyScore, created_at: daysAgoIso(m.priorInbody.daysAgo),
-        })
-      }
+      await supabase.from('inbody_reports').insert({
+        member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
+        weight_kg: m.priorInbody.weightKg, smm_kg: m.priorInbody.smmKg, body_fat_percentage: m.priorInbody.bodyFatPercentage,
+        bmi: m.priorInbody.bmi, bmr_kcal: m.priorInbody.bmrKcal, visceral_fat: m.priorInbody.visceralFat, inbody_score: m.priorInbody.inbodyScore, created_at: daysAgoIso(m.priorInbody.daysAgo),
+      })
     }
     // currentInbody lets a persona's CURRENT body composition differ (a
     // weight-loss member shouldn't share numbers with a muscle-gain member)
     // — falls back to the original flat default when a member has no story
     // that needs one.
     const current = m.currentInbody ?? { weightKg: 74, smmKg: 32.8, bodyFatPercentage: 17.5, bmi: 23.4, bmrKcal: 1650, visceralFat: 7, inbodyScore: 76 }
-    const { count: ibCount } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId).eq('created_at', daysAgoIso(m.inbodyDaysAgo))
-    if (!ibCount) {
-      await supabase.from('inbody_reports').insert({
-        member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
-        weight_kg: current.weightKg, smm_kg: current.smmKg, body_fat_percentage: current.bodyFatPercentage,
-        bmi: current.bmi, bmr_kcal: current.bmrKcal, visceral_fat: current.visceralFat, inbody_score: current.inbodyScore,
-        created_at: daysAgoIso(m.inbodyDaysAgo),
-      })
-    }
+    await supabase.from('inbody_reports').insert({
+      member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
+      weight_kg: current.weightKg, smm_kg: current.smmKg, body_fat_percentage: current.bodyFatPercentage,
+      bmi: current.bmi, bmr_kcal: current.bmrKcal, visceral_fat: current.visceralFat, inbody_score: current.inbodyScore,
+      created_at: daysAgoIso(m.inbodyDaysAgo),
+    })
 
-    const { count: planCount } = await supabase.from('plans').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
-    if (!planCount) {
-      const generatedDaysAgo = m.category === 'new' ? Math.max(m.inbodyDaysAgo, 2) : 60
-      await supabase.from('plans').insert({
-        member_id: user.profileId,
-        trainer_assessment: buildAdvisorAssessment(m.goal, m.experience, current),
-        workout_plan: JSON.stringify(ADVISOR_WORKOUT_BY_GOAL[m.goal]),
-        nutrition_plan: JSON.stringify(ADVISOR_NUTRITION_BY_GOAL[m.goal]),
-        generated_at: daysAgoIso(generatedDaysAgo), is_current: true,
-      })
-    }
+    const generatedDaysAgo = m.category === 'new' ? Math.max(m.inbodyDaysAgo, 2) : 60
+    await supabase.from('plans').insert({
+      member_id: user.profileId,
+      trainer_assessment: buildAdvisorAssessment(m.goal, m.experience, current),
+      workout_plan: JSON.stringify(ADVISOR_WORKOUT_BY_GOAL[m.goal]),
+      nutrition_plan: JSON.stringify(ADVISOR_NUTRITION_BY_GOAL[m.goal]),
+      generated_at: daysAgoIso(generatedDaysAgo), is_current: true,
+    })
 
     if (m.checkins.length > 0) {
-      const { count: checkinCount } = await supabase.from('weekly_checkins').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
-      if (!checkinCount) {
-        await supabase.from('weekly_checkins').insert(m.checkins.map(c => checkinRow(user.profileId, gymId, c.daysAgo, c.raw)))
-      }
+      await supabase.from('weekly_checkins').insert(m.checkins.map(c => checkinRow(user.profileId, gymId, c.daysAgo, c.raw)))
     }
     if (m.attendanceDaysAgo.length > 0) {
-      const { count: attCount } = await supabase.from('attendance_logs').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
-      if (!attCount) {
-        await supabase.from('attendance_logs').insert(m.attendanceDaysAgo.map(d => attendanceRow(user.profileId, gymId, d)))
-      }
+      await supabase.from('attendance_logs').insert(m.attendanceDaysAgo.map(d => attendanceRow(user.profileId, gymId, d)))
     }
 
     // workout.adherence_declining reads real completed workout_sessions —
@@ -471,11 +514,8 @@ async function seedAdvisorDemo(supabase: SB) {
     // member (m10) is scripted to exercise it. Everyone else is untouched
     // (no workout_sessions rows), same as before this change.
     if (m.workoutSessions) {
-      const { count: sessionCount } = await supabase.from('workout_sessions').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
-      if (!sessionCount) {
-        const allDaysAgo = [...m.workoutSessions.previousDaysAgo, ...m.workoutSessions.recentDaysAgo]
-        await supabase.from('workout_sessions').insert(allDaysAgo.map(d => workoutSessionRow(user.profileId, gymId, d)))
-      }
+      const allDaysAgo = [...m.workoutSessions.previousDaysAgo, ...m.workoutSessions.recentDaysAgo]
+      await supabase.from('workout_sessions').insert(allDaysAgo.map(d => workoutSessionRow(user.profileId, gymId, d)))
     }
 
     await rebuildMemberState(supabase, user.profileId)
