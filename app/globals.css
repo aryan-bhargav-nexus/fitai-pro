@@ -7,14 +7,6 @@
   --foreground: #ffffff;
 }
 
-* {
-  cursor: none;
-}
-
-@media (pointer: coarse) {
-  * { cursor: auto; }
-}
-
 html {
   scroll-behavior: smooth;
 }

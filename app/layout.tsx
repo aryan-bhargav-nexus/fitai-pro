@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter, DM_Mono } from "next/font/google";
 import "./globals.css";
-import GoldCursor from "@/components/ui/GoldCursor";
 import ToastProvider from "@/components/ui/Toast";
 
 // Space Grotesk is loaded into the existing --font-syne variable so every
@@ -101,7 +100,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable} ${dmMono.variable}`}>
       <body className="font-inter antialiased bg-background text-white">
-        <GoldCursor />
         <ToastProvider />
         {children}
       </body>
