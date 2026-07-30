@@ -138,6 +138,8 @@ export function selectRecommendedActions(primary: SignalSummary, allNegativeSign
 export function formatSignalEvidence(signal: SignalSummary): string {
   const m = signal.metadata ?? {}
   switch (signal.signalType) {
+    case 'plan.generation_failed':
+      return 'Automatic plan generation failed — this member currently has no active workout plan.'
     case 'recovery.concern':
       return `Poor recovery reported in ${m.poorCount} of the last ${m.windowSize} weekly check-ins.`
     case 'soreness.high':
@@ -156,6 +158,8 @@ export function formatSignalEvidence(signal: SignalSummary): string {
       return `Attendance decreased from ${m.previousCount} visits to ${m.recentCount} visits compared with the previous 14-day period.`
     case 'bca.reassessment_overdue':
       return `Last BCA assessment was ${m.daysSince} days ago.`
+    case 'workout.adherence_declining':
+      return `Completed workouts dropped from ${m.previousCount} to ${m.recentCount} compared with the previous 14-day period.`
     case 'consistency.positive':
       return `Strong, consistent check-ins and attendance over the last ${m.checkinsConsidered} weekly check-ins.`
     default:

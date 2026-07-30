@@ -4,6 +4,16 @@ import { logError } from '@/lib/error-logger'
 import { evaluateMemberSignals } from '@/lib/services/signals'
 import { isAuthorizedCronRequest } from '@/lib/individual/cronAuth'
 
+// Session 3, Part 7 — this route loops sequentially over every active
+// member across every gym (no batching/pagination), each iteration doing
+// several DB round trips via evaluateMemberSignals. With no maxDuration set
+// it fell back to the platform default, which a growing member base could
+// plausibly exceed mid-run (a silent under-processing risk: the remainder
+// just waits for tomorrow's tick, not a crash/corruption). Matches the
+// highest precedent already used for comparable multi-step server work in
+// this codebase (generate-plans, chat) rather than inventing a new number.
+export const maxDuration = 300
+
 // Phase 5 (Workout Reliability / Trainer Intelligence foundation) — this
 // route was fully built (Phase 8/9's signal engine) but never actually
 // invoked: it only accepted POST + a custom x-cron-secret header, and

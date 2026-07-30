@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import BackToVytal from '@/components/auth/BackToVytal'
+import { resolveHomeForContexts } from '@/lib/product-context'
 
 const LoginOrb = dynamic(() => import('@/components/login/LoginOrb'), { ssr: false })
 
@@ -66,30 +67,47 @@ export default function LoginPage() {
         return
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role, onboarding_complete')
-        .eq('user_id', data.user.id)
-        .eq('is_primary', true)
-        .single()
-
-      if (profileError || !profile) {
+      // Session 3, Part 5 — this is the Gym product's own login door, but a
+      // signed-in identity may also own an Individual context (and vice
+      // versa). Previously this queried only the is_primary=true row and
+      // routed on it alone — a Gym member/trainer/owner whose Individual
+      // context happened to be primary would be sent into Individual on
+      // their own gym's login page. Resolves ALL contexts (same
+      // get_my_profile_contexts RPC + resolveHomeForContexts pure routing
+      // /individual/login already uses — one context-resolution
+      // architecture, not two) and prefers this entry point's own product
+      // ('gym') when there's no unambiguous single context or stored
+      // last-used preference — never based on is_primary.
+      const { data: contexts, error: contextsError } = await supabase.rpc('get_my_profile_contexts')
+      if (contextsError || !contexts) {
         toast.error('Could not load your profile. Contact support.')
         setLoading(false)
         return
       }
 
-      toast.success('Welcome back!')
-
-      if (profile.role === 'super_admin') {
-        router.push('/admin')
-      } else if (profile.role === 'gym_owner' || profile.role === 'trainer') {
-        router.push('/gym-dashboard')
-      } else if (!profile.onboarding_complete) {
-        router.push('/onboard')
-      } else {
-        router.push('/member-dashboard')
+      const routing = resolveHomeForContexts(contexts, undefined, 'gym')
+      if (routing.type === 'none') {
+        toast.error('Could not load your profile. Contact support.')
+        setLoading(false)
+        return
       }
+      if (routing.type === 'chooser') {
+        // No Gym context on this identity (and no unambiguous single/last-
+        // used context either) — hand off to the context chooser rather
+        // than guessing, same as /individual/login.
+        toast.success('Welcome back!')
+        router.push('/choose-context')
+        return
+      }
+
+      // Server-authoritative destination — never assume this is a Gym
+      // account just because they arrived at this URL.
+      if (routing.route === '/individual/app' || routing.route === '/individual/onboarding') {
+        toast('This account belongs to Vytal Individual — taking you there.', { icon: 'ℹ️' })
+      } else {
+        toast.success('Welcome back!')
+      }
+      router.push(routing.route)
     } catch {
       toast.error('An unexpected error occurred.')
       setLoading(false)

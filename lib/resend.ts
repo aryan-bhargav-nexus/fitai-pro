@@ -151,68 +151,6 @@ export async function sendDemoConfirmationEmail(data: { name: string; email: str
   return sent
 }
 
-// Notifies the founder inbox of a new Vytal Individual waitlist signup.
-// Mirrors sendDemoRequestEmail's field-table layout.
-export async function sendIndividualWaitlistNotification(data: {
-  firstName: string
-  lastName: string
-  email: string
-  fitnessGoal: string
-  currentGym?: string
-  country: string
-}) {
-  const resend = getResend()
-  const rows = ([
-    ['Name', `${data.firstName} ${data.lastName}`],
-    ['Email', data.email],
-    ['Fitness goal', data.fitnessGoal],
-    ['Current gym', data.currentGym],
-    ['Country', data.country],
-    ['Timestamp', new Date().toISOString()],
-  ] as [string, string | undefined][])
-    .map(([k, v]) => `<tr><td style="padding:6px 16px 6px 0;color:#888;white-space:nowrap;vertical-align:top">${k}</td><td style="color:#fff">${(v && v.trim()) ? escapeHtml(v) : '—'}</td></tr>`)
-    .join('')
-  const { data: sent, error } = await resend.emails.send({
-    from: FROM_EMAIL,
-    to: [ADMIN_ALERT_EMAIL],
-    subject: `New Vytal Individual Waitlist Signup`,
-    html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
-      <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#10B981);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal Individual</div>
-      <h2 style="margin:16px 0 4px">New Individual waitlist signup</h2>
-      <table style="font-size:14px;margin-top:12px;border-collapse:collapse">${rows}</table>
-    </body></html>`,
-  })
-  if (error) throw new Error(`Failed to send individual-waitlist notification email: ${error.message}`)
-  return sent
-}
-
-// Best-effort welcome/confirmation sent to the person who just joined the
-// Vytal Individual waitlist. Launch phase — Vytal Individual is a live,
-// self-serve product now (app/individual/signup), so this points the
-// person straight there instead of an indefinite "no release date yet".
-export async function sendIndividualWaitlistConfirmation(data: { firstName: string; email: string }) {
-  const resend = getResend()
-  const firstName = data.firstName.trim() || 'there'
-  const { data: sent, error } = await resend.emails.send({
-    from: FROM_EMAIL,
-    to: data.email,
-    subject: `You're on the Vytal Individual waitlist`,
-    html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#071018;color:#fff;margin:0;padding:0">
-      <div style="max-width:560px;margin:0 auto;padding:40px 24px">
-        <div style="font-size:22px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#10B981);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:28px">Vytal</div>
-        <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:28px">
-          <h1 style="font-size:22px;font-weight:700;margin:0 0 12px;color:#fff">Hi ${escapeHtml(firstName)}, you're on the list.</h1>
-          <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">Thanks for your interest in Vytal Individual — the same intelligence platform trusted by gyms, now available for individual members. Vytal Individual is live at <a href="https://getvytal.in/individual" style="color:#3B82F6">getvytal.in/individual</a> — you're welcome to sign up any time.</p>
-          <p style="color:#9CA3AF;line-height:1.7;margin:0">In the meantime, feel free to reply to this email with any questions.</p>
-        </div>
-        <p style="color:#374151;font-size:12px;margin-top:28px">© ${new Date().getFullYear()} Vytal. This email was sent to ${escapeHtml(data.email)} because you joined the Vytal Individual waitlist.</p>
-      </div>
-    </body></html>`,
-  })
-  if (error) throw new Error(`Failed to send individual-waitlist confirmation email: ${error.message}`)
-  return sent
-}
-
 // Phase 6 Part 9/10/11, reconciled to the 7-day trial by Phase 6.7 Part 7/8
 // — Day 5/6 trial reminders. Same disclosure content both days (current
 // Starter trial access, selected plan, exact amount, exact charge date,

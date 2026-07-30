@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 
 function generateTempPassword(): string {
@@ -63,7 +64,15 @@ export async function POST(req: NextRequest) {
       user_metadata: { name: ownerName, role: 'gym_owner', audience: orgType },
     })
 
-    if (createError) return NextResponse.json({ error: createError.message }, { status: 400 })
+    if (createError) {
+      const duplicate = /already.*registered|already.*exists/i.test(createError.message)
+      return safeErrorResponse(
+        'create-gym:auth',
+        createError,
+        duplicate ? 'This email is already registered with Vytal.' : 'Could not create this owner account. Please try again.',
+        { status: duplicate ? 409 : 400 },
+      )
+    }
     if (!newUser.user) return NextResponse.json({ error: 'Failed to create user' }, { status: 500 })
 
     const { data: gym, error: gymError } = await supabase
@@ -74,7 +83,7 @@ export async function POST(req: NextRequest) {
 
     if (gymError) {
       await supabase.auth.admin.deleteUser(newUser.user.id)
-      return NextResponse.json({ error: 'Failed to create gym: ' + gymError.message }, { status: 500 })
+      return safeErrorResponse('create-gym:org', gymError, 'Could not create this organisation. Please try again.')
     }
 
     const { error: profileError } = await supabase.from('profiles').upsert({
@@ -90,7 +99,7 @@ export async function POST(req: NextRequest) {
     if (profileError) {
       await supabase.auth.admin.deleteUser(newUser.user.id)
       await supabase.from('gyms').delete().eq('id', gym.id)
-      return NextResponse.json({ error: 'Failed to create profile: ' + profileError.message }, { status: 500 })
+      return safeErrorResponse('create-gym:profile', profileError, 'Could not set up the owner profile. Please try again.')
     }
 
     // Only email a welcome/credentials message when we generated the password.
@@ -105,7 +114,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, gymId: gym.id, password: tempPassword })
   } catch (err) {
-    await logError('create-gym', err, { severity: 'error' })
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
+    return safeErrorResponse('create-gym', err, 'Could not create this organisation. Please try again.')
   }
 }

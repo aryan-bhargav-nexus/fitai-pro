@@ -4,6 +4,7 @@ import { logError } from '@/lib/error-logger'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { completeWorkout } from '@/lib/services/workout'
+import { evaluateMemberSignals } from '@/lib/services/signals'
 import { requireUser, workoutErrorResponse, resolveContextParam } from '../../_lib'
 
 // Part 12 — completes even with skipped/incomplete exercises. Idempotent:
@@ -24,15 +25,20 @@ export async function POST(req: Request, { params }: { params: { sessionId: stri
 
     if (!result.data.alreadyDone) {
       const eventsClient = createServiceClient()
+      const memberId = result.data.session.member_id
       await emitMemberEvent(eventsClient, {
         eventType: 'workout.completed',
-        memberId: result.data.session.member_id,
+        memberId,
         gymId: result.data.session.gym_id,
         payload: { session_id: result.data.session.id },
         actorType: 'member',
-        actorId: result.data.session.member_id,
+        actorId: memberId,
         source: 'workout-service',
-      }).catch(e => logError('workouts:complete:event', e, { severity: 'warning', memberId: result.data.session.member_id }))
+      }).catch(e => logError('workouts:complete:event', e, { severity: 'warning', memberId }))
+
+      // Session 2, Part 6 — real logged completion feeds workout.adherence_declining.
+      await evaluateMemberSignals(eventsClient, memberId, ['workout.adherence_declining'])
+        .catch(e => logError('signals:workout-complete-trigger', e, { severity: 'warning', memberId }))
     }
 
     return NextResponse.json({ success: true, workout: result.data.session })

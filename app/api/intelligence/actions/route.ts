@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@supabase/supabase-js'
 import { recordWorkflowAction } from '@/lib/services/trainerIntelligence'
-import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { TRAINER_NOTE_MAX_LENGTH } from '@/lib/intelligence/config'
 
@@ -62,7 +62,6 @@ export async function POST(req: NextRequest) {
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status })
     return NextResponse.json({ success: true, action: result.row })
   } catch (err) {
-    await logError('intelligence:action', err, { severity: 'error' })
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
+    return safeErrorResponse('intelligence:action', err, "Couldn't record this action. Please try again.")
   }
 }

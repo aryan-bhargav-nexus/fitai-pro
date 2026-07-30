@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import VyraOverlay from './VyraOverlay'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 
@@ -35,9 +35,13 @@ export default function VyraProvider({ children }: { children: ReactNode }) {
     setIsOpen(true)
   }, [])
   const closeVyra = useCallback(() => setIsOpen(false), [])
+  // Session 2 (performance pass) — same fix as AIChatProvider: avoid a new
+  // object literal (and therefore every consumer rerendering) on every
+  // isOpen/prefill/activeContext change.
+  const value = useMemo(() => ({ openVyra, closeVyra }), [openVyra, closeVyra])
 
   return (
-    <VyraUIContext.Provider value={{ openVyra, closeVyra }}>
+    <VyraUIContext.Provider value={value}>
       {children}
       {isOpen && <VyraOverlay initialPrefill={prefill} activeContext={activeContext} onClose={closeVyra} />}
     </VyraUIContext.Provider>

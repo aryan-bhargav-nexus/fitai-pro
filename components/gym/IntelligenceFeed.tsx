@@ -7,7 +7,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import type { IntelligenceFeedItem, IntelligenceFeedResult, WorkflowStatus } from '@/lib/intelligence/types'
 import { SIGNAL_TYPE_LABELS, type PriorityLevel } from '@/lib/intelligence/config'
 
-const PRIORITY_STYLE: Record<PriorityLevel, { label: string; bg: string; border: string; color: string }> = {
+export const PRIORITY_STYLE: Record<PriorityLevel, { label: string; bg: string; border: string; color: string }> = {
   urgent: { label: 'URGENT', bg: 'rgba(248,113,113,0.12)', border: 'rgba(248,113,113,0.4)', color: '#f87171' },
   high: { label: 'HIGH', bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.4)', color: '#f59e0b' },
   medium: { label: 'MEDIUM', bg: 'rgba(59,130,246,0.1)', border: 'rgba(59,130,246,0.3)', color: '#3B82F6' },
@@ -31,7 +31,7 @@ const FILTER_PILLS: { id: PriorityLevel | 'all'; label: string }[] = [
   { id: 'positive', label: 'Positive' },
 ]
 
-export default function IntelligenceFeed() {
+export default function IntelligenceFeed({ onOpenMember }: { onOpenMember?: (item: IntelligenceFeedItem) => void } = {}) {
   const supabase = createClient()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -170,6 +170,7 @@ export default function IntelligenceFeed() {
                     onNoteChange={v => setNotes(prev => ({ ...prev, [item.memberId]: v }))}
                     onAct={action => act(item, action)}
                     actingKey={actingKey}
+                    onOpenMember={onOpenMember}
                   />
                 ))}
               </div>
@@ -193,6 +194,7 @@ export default function IntelligenceFeed() {
                       onNoteChange={v => setNotes(prev => ({ ...prev, [item.memberId]: v }))}
                       onAct={action => act(item, action)}
                       actingKey={actingKey}
+                      onOpenMember={onOpenMember}
                     />
                   ))}
                 </div>
@@ -206,7 +208,7 @@ export default function IntelligenceFeed() {
 }
 
 function IntelligenceCard({
-  item, expanded, onToggle, note, onNoteChange, onAct, actingKey,
+  item, expanded, onToggle, note, onNoteChange, onAct, actingKey, onOpenMember,
 }: {
   item: IntelligenceFeedItem
   expanded: boolean
@@ -215,6 +217,7 @@ function IntelligenceCard({
   onNoteChange: (v: string) => void
   onAct: (action: 'acknowledged' | 'actioned' | 'dismissed') => void
   actingKey: string | null
+  onOpenMember?: (item: IntelligenceFeedItem) => void
 }) {
   const style = PRIORITY_STYLE[item.priorityLevel]
   const isBusy = (action: string) => actingKey === `${item.workflowSignalId}:${action}`
@@ -224,7 +227,16 @@ function IntelligenceCard({
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
         <div>
           <div className="flex items-center flex-wrap gap-2 mb-1.5">
-            <span className="font-semibold text-white">{item.memberName}</span>
+            {onOpenMember ? (
+              <button
+                onClick={() => onOpenMember(item)}
+                className="font-semibold text-white hover:text-[#3B82F6] underline decoration-white/20 underline-offset-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B82F6] rounded"
+              >
+                {item.memberName}
+              </button>
+            ) : (
+              <span className="font-semibold text-white">{item.memberName}</span>
+            )}
             <span className="text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wider" style={{ background: style.bg, border: `1px solid ${style.border}`, color: style.color }}>
               {style.label}
             </span>

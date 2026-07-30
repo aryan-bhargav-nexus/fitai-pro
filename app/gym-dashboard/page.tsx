@@ -2,6 +2,15 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import GymDashboardClient from './GymDashboardClient'
 
+// Session 3, Part 6 — this query previously had no bound at all (every
+// member row in the gym, unbounded). No real pagination UI exists on this
+// dashboard yet, and truncating a gym's actual member roster would hide
+// real members rather than just capping a triage list — so this is a large
+// safety bound against a genuine runaway query, not a realistic limit for
+// any gym at pilot scale, ordered so the most recently added members are
+// never the ones dropped if it's ever hit.
+const MAX_GYM_MEMBER_LIST_ROWS = 1000
+
 export default async function GymDashboardPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -44,6 +53,7 @@ export default async function GymDashboardPage() {
     .order('created_at', { referencedTable: 'inbody_reports', ascending: false })
     .limit(1, { referencedTable: 'inbody_reports' })
     .limit(1, { referencedTable: 'plans' })
+    .limit(MAX_GYM_MEMBER_LIST_ROWS)
 
   return (
     <GymDashboardClient

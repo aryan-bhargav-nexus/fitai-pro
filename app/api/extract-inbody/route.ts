@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { extractInBodyFromImage } from '@/lib/gemini'
 import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (error) {
-      return NextResponse.json({ error: 'Failed to save body composition data: ' + error.message }, { status: 500 })
+      return safeErrorResponse('extract-inbody:save', error, "Couldn't save your body composition data. Please try again.", { memberId: profile.id })
     }
 
     // Non-fatal: "processed" means the pipeline ran and a report row exists —
@@ -139,10 +140,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, inbody: data })
   } catch (err) {
-    await logError('extract-inbody', err, { severity: 'error' })
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal server error' },
-      { status: 500 }
-    )
+    return safeErrorResponse('extract-inbody', err, "Couldn't process your scan. Please try again.")
   }
 }

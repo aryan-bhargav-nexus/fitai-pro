@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
@@ -123,13 +124,11 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (updateError || !updated) {
-      await logError('complete-profile', updateError?.message || 'update failed', {
-        severity: 'error',
-        context: { profileId: profile.id },
-      })
-      return NextResponse.json(
-        { error: 'Could not save your details: ' + (updateError?.message || 'unknown error') },
-        { status: 500 },
+      return safeErrorResponse(
+        'complete-profile',
+        updateError || new Error('update returned no row'),
+        "Couldn't save your details. Please try again.",
+        { memberId: profile.id },
       )
     }
 
@@ -164,10 +163,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (err) {
-    await logError('complete-profile', err, { severity: 'error' })
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal server error' },
-      { status: 500 },
-    )
+    return safeErrorResponse('complete-profile', err, "Couldn't save your details. Please try again.")
   }
 }

@@ -46,8 +46,16 @@ export const SIGNAL_REGISTRY: Record<SignalType, SignalDefinition> = {
     description: 'An active member is due or overdue for a new body-composition assessment (~30 day cadence).',
     triggeredByEvents: ['bca.processed'], // + periodic sweep
   },
+  'workout.adherence_declining': {
+    description: 'An active member\'s completed-workout count has materially declined over the last 14 days vs. the prior 14 — based on real logged workout_sessions, not self-report.',
+    triggeredByEvents: ['workout.completed', 'workout.abandoned'],
+  },
   'consistency.positive': {
     description: 'Member is showing genuinely strong, sustained consistency across check-ins, nutrition, workout fit and attendance, with no active high-severity concern.',
     triggeredByEvents: ['checkin.completed', 'attendance.checked_in'],
+  },
+  'plan.generation_failed': {
+    description: 'Member\'s current plan has zero training days — AI generation failed and only the safe fallback shell was persisted.',
+    triggeredByEvents: ['plan.generated'],
   },
 }

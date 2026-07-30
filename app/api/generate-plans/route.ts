@@ -6,15 +6,18 @@ import {
   type IndividualProfileForAI,
 } from '@/lib/individual/generation'
 import { generateGymWorkoutPlan, type GymProfileForAI } from '@/lib/gym/generation'
-import { findAllergenViolations } from '@/lib/individual/safetyCheck'
+import { safeParseGymNutritionPlan, gymNutritionFoodTexts } from '@/lib/gym/planSchema'
+import { findAllergenViolations, findAllergenViolationsInFoodTexts } from '@/lib/individual/safetyCheck'
 import { getExcludedEquipmentTags, getRecurringDietaryConstraints } from '@/lib/individual/vyraMemory'
 import { sendPlanReadyEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { getPlan } from '@/lib/billing/plans'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { createPlanVersion } from '@/lib/services/plans'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
+import { evaluateMemberSignals } from '@/lib/services/signals'
 import { firstNameOnly } from '@/lib/privacy/minimize'
 import { getBcaEntitlement, getRegenerationEntitlement, recordBcaAnalysis, recordPlanRegeneration } from '@/lib/individual/entitlements'
 import { validateRegenerationRequest, regenerationTargets, type RegenerationType } from '@/lib/individual/regeneration'
@@ -506,27 +509,75 @@ export async function POST(req: NextRequest) {
         ])
       }
     } else {
-      try {
-        assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
-      } catch (e) { await logError('generate-plans:assessment', e, { severity: 'warning', memberId: profileId }) }
-
-      // Phase 2E.1 — the ONE producer of a full (non-free-preview) Gym
-      // workout plan, covering onboarding, profile-triggered generation, AND
-      // manual regeneration alike (all three reach this same branch). Now
-      // canonical-catalog-constrained (lib/gym/generation.ts) instead of the
-      // old free-text generateWorkoutPlan. On failure, `workout` simply stays
-      // FALLBACK_WORKOUT (an empty-days shell — never a fabricated
-      // free-text exercise, so it satisfies "no new legacy plan" trivially)
-      // — deliberately NOT a fallback to the old free-text generator, which
-      // would recreate the exact problem this phase eliminates (Part 15).
+      // Session 2 (performance pass) — these three calls have no data
+      // dependency on each other, same as the Individual branch above,
+      // which already got this exact fix. Previously sequential in the Gym
+      // branch despite being the primary onboarding/regeneration path for
+      // the Gym-first product; now concurrent (latency = the slowest call,
+      // not the sum of all three). Fallback/error handling per field is
+      // unchanged — only the ordering changed.
       let gymWorkoutGenerationFailed = false
-      try {
-        const plan = await generateGymWorkoutPlan(gymProfileForAI)
-        workout = JSON.stringify(plan)
-      } catch (e) {
-        gymWorkoutGenerationFailed = true
-        await logError('generate-plans:gym-workout', e, { severity: 'warning', memberId: profileId })
-      }
+      let gymNutritionGenerationFailed = false
+      await Promise.all([
+        (async () => {
+          try {
+            assessment = await generateTrainerAssessment(profileForAI, inbodyForAI, getPrompt('trainer_assessment'))
+          } catch (e) { await logError('generate-plans:assessment', e, { severity: 'warning', memberId: profileId }) }
+        })(),
+        (async () => {
+          // Phase 2E.1 — the ONE producer of a full (non-free-preview) Gym
+          // workout plan, covering onboarding, profile-triggered generation,
+          // AND manual regeneration alike (all three reach this same
+          // branch). Now canonical-catalog-constrained (lib/gym/generation.ts)
+          // instead of the old free-text generateWorkoutPlan. On failure,
+          // `workout` simply stays FALLBACK_WORKOUT (an empty-days shell —
+          // never a fabricated free-text exercise, so it satisfies "no new
+          // legacy plan" trivially) — deliberately NOT a fallback to the old
+          // free-text generator, which would recreate the exact problem
+          // this phase eliminates (Part 15).
+          try {
+            const plan = await generateGymWorkoutPlan(gymProfileForAI)
+            workout = JSON.stringify(plan)
+          } catch (e) {
+            gymWorkoutGenerationFailed = true
+            await logError('generate-plans:gym-workout', e, { severity: 'warning', memberId: profileId })
+          }
+        })(),
+        (async () => {
+          // Session 3 — Gym nutrition now gets the same "trust but verify"
+          // treatment Individual's nutrition already has (Part 12 previously
+          // left this untouched on purpose, scoped to workout identity only;
+          // this closes that gap). Validated against the existing lenient
+          // GYM_NUTRITION_PLAN_SCHEMA (lib/gym/planSchema.ts, already used by
+          // VYRA's context builder) before being trusted, then scanned with
+          // the SAME deterministic allergen backstop Individual uses
+          // (lib/individual/safetyCheck.ts) — one engine, not two. Either
+          // failure is treated exactly like any other generation failure
+          // below: `nutrition` stays FALLBACK_NUTRITION, never the unsafe
+          // or unparseable text.
+          try {
+            const rawNutrition = await generateNutritionPlan(profileForAI, inbodyForAI, getPrompt('nutrition_plan'))
+            const parsedNutrition = safeParseGymNutritionPlan(rawNutrition)
+            if (!parsedNutrition) {
+              gymNutritionGenerationFailed = true
+              await logError('generate-plans:gym-nutrition-parse', 'Nutrition plan failed schema validation (malformed AI output)', { severity: 'error', memberId: profileId })
+              return
+            }
+            if (allergensCombined.length) {
+              const violations = findAllergenViolationsInFoodTexts(gymNutritionFoodTexts(parsedNutrition), allergensCombined)
+              if (violations.length) {
+                gymNutritionGenerationFailed = true
+                await logError('generate-plans:gym-nutrition-allergen-check', `Possible allergen violation(s): ${JSON.stringify(violations)}`, { severity: 'error', memberId: profileId })
+                return
+              }
+            }
+            nutrition = rawNutrition
+          } catch (e) {
+            gymNutritionGenerationFailed = true
+            await logError('generate-plans:gym-nutrition', e, { severity: 'warning', memberId: profileId })
+          }
+        })(),
+      ])
 
       // Phase 2E.1.1 Part 2 — a REGENERATION failure must never destroy the
       // member's existing usable workout by persisting the empty
@@ -534,22 +585,24 @@ export async function POST(req: NextRequest) {
       // otherwise happily do exactly that). Mirrors the same
       // abort-before-persistence principle Individual's isRegeneration
       // branch already uses (see its `generationFailed` short-circuit
-      // above) — scoped to workout only, per this cleanup's explicit ask,
-      // not a general redesign of Gym regeneration. `lastPlan` is
-      // guaranteed non-null here: isRegeneration was already rejected
-      // earlier in this route if no current plan existed. An INITIAL
-      // generation failure (onboarding/profile-update, no prior plan to
-      // protect) is unaffected — FALLBACK_WORKOUT remains an acceptable,
-      // empty-but-safe first plan for that case.
-      if (isRegeneration && gymWorkoutGenerationFailed) {
-        return NextResponse.json({ error: "Couldn't regenerate your workout plan. Your existing plan is unchanged." }, { status: 502 })
+      // above). Session 3 extends this to nutrition too (schema/allergen
+      // failure, not just a thrown exception) — a regeneration that comes
+      // back malformed or unsafe must never replace a member's real, working
+      // plan either. `lastPlan` is guaranteed non-null here: isRegeneration
+      // was already rejected earlier in this route if no current plan
+      // existed. An INITIAL generation failure (onboarding/profile-update,
+      // no prior plan to protect) is unaffected — FALLBACK_WORKOUT/
+      // FALLBACK_NUTRITION remain an acceptable, empty-but-safe first plan
+      // for that case. Checked AFTER the Promise.all above (not inside
+      // either IIFE) so a slow assessment call is never on the critical path
+      // for this abort decision — both flags are already settled by the
+      // time we get here.
+      if (isRegeneration && (gymWorkoutGenerationFailed || gymNutritionGenerationFailed)) {
+        const failedPart = gymWorkoutGenerationFailed && gymNutritionGenerationFailed
+          ? 'plan'
+          : gymWorkoutGenerationFailed ? 'workout plan' : 'nutrition plan'
+        return NextResponse.json({ error: `Couldn't regenerate your ${failedPart}. Your existing plan is unchanged.` }, { status: 502 })
       }
-
-      // Nutrition generation for Gym is deliberately untouched (Part 12 —
-      // this phase is about workout exercise identity only).
-      try {
-        nutrition = await generateNutritionPlan(profileForAI, inbodyForAI, getPrompt('nutrition_plan'))
-      } catch (e) { await logError('generate-plans:nutrition', e, { severity: 'warning', memberId: profileId }) }
     }
 
     // Atomically flips the previous current plan off and inserts the new one
@@ -565,11 +618,12 @@ export async function POST(req: NextRequest) {
     })
 
     if (saveError || !savedPlan) {
-      await logError('generate-plans:save', saveError?.message || 'create_current_plan returned no row', {
-        severity: 'critical',
-        memberId: profileId,
-      })
-      return NextResponse.json({ error: 'Failed to save plans: ' + (saveError?.message || 'unknown error') }, { status: 500 })
+      return safeErrorResponse(
+        'generate-plans:save',
+        saveError || new Error('create_current_plan returned no row'),
+        "Couldn't save your plan. Please try again in a moment.",
+        { severity: 'critical', memberId: profileId },
+      )
     }
 
     // Snapshot this generation as a new plan version (non-blocking).
@@ -620,6 +674,15 @@ export async function POST(req: NextRequest) {
       })
     }
 
+    // Session 3, Part 4 — re-evaluate the "no usable plan" signal right after
+    // every generation attempt, success or fallback: reuses the existing
+    // signals/Action Centre architecture (member_signals + attention feed)
+    // instead of new notification infrastructure. Idempotent and cheap
+    // (reads the plan row just written); resolves itself the moment a real
+    // plan replaces a fallback one, and never blocks the response.
+    await evaluateMemberSignals(supabase, profileId, ['plan.generation_failed'])
+      .catch(err => logError('signals:plan-generation-trigger', err, { severity: 'warning', memberId: profileId }))
+
     // Log consumption against the member's monthly / free allowance — but NOT
     // for a profile-driven refresh, which reuses existing data and costs no
     // credit. Recorded only AFTER the plan has actually been saved above, so
@@ -650,10 +713,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, plans: savedPlan })
   } catch (err) {
-    await logError('generate-plans', err, { severity: 'critical' })
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal server error' },
-      { status: 500 }
-    )
+    return safeErrorResponse('generate-plans', err, "Couldn't generate your plan right now. Please try again shortly.", { severity: 'critical' })
   }
 }

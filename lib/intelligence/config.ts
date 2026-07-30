@@ -43,6 +43,7 @@ export const PRIORITY_LEVEL_THRESHOLDS: { level: Exclude<PriorityLevel, 'positiv
 // step 4) — deliberately excludes consistency.positive, which is never
 // selected as a primary "reason for attention". ----
 export const NEGATIVE_SIGNAL_TYPE_ORDER = [
+  'plan.generation_failed',
   'recovery.concern',
   'soreness.high',
   'energy.low',
@@ -52,11 +53,13 @@ export const NEGATIVE_SIGNAL_TYPE_ORDER = [
   'attendance.inactive',
   'attendance.declining',
   'bca.reassessment_overdue',
+  'workout.adherence_declining',
 ] as const
 
 // ---- Recommended actions (Part 10) — deterministic, operational, never
 // medical, never auto-applied. ----
 export const RECOMMENDED_ACTIONS: Record<string, string> = {
+  'plan.generation_failed': "Regenerate this member's plan — automatic generation failed and they have no active plan.",
   'recovery.concern': 'Review recent training load and speak with the member about recovery.',
   'soreness.high': 'Check whether current training volume or exercise selection needs review.',
   'energy.low': 'Speak with the member about recent energy levels and training readiness.',
@@ -66,6 +69,7 @@ export const RECOMMENDED_ACTIONS: Record<string, string> = {
   'attendance.inactive': 'Contact the member and check what is preventing gym attendance.',
   'attendance.declining': 'Review the recent attendance decline and speak with the member.',
   'bca.reassessment_overdue': 'Schedule a new body-composition assessment.',
+  'workout.adherence_declining': 'Check in about the recent drop in completed workouts and identify any barriers.',
   'consistency.positive': "Recognize the member's consistency and reinforce their progress.",
 }
 
@@ -78,9 +82,17 @@ export const TRAINER_NOTE_MAX_LENGTH = 500
 
 export const DEFAULT_FEED_LIMIT = 100
 
+// Session 3, Part 6 — a DB-level safety cap on the raw member_signals fetch
+// itself (distinct from DEFAULT_FEED_LIMIT, which paginates the already-
+// scored/sorted attention list). Bounds worst-case query/response size for
+// a very large gym; ordered by recency so a truncated result still keeps
+// the most-recently-active signals, not an arbitrary DB-order slice.
+export const MAX_SIGNAL_ROWS_PER_QUERY = 2000
+
 // Short, trainer-facing title for each signal type — distinct from the
 // full evidence sentence (formatSignalEvidence) and the recommended action.
 export const SIGNAL_TYPE_LABELS: Record<string, string> = {
+  'plan.generation_failed': 'Plan Generation Failed',
   'recovery.concern': 'Recovery Concern',
   'soreness.high': 'High Soreness',
   'energy.low': 'Low Energy',
@@ -90,5 +102,6 @@ export const SIGNAL_TYPE_LABELS: Record<string, string> = {
   'attendance.inactive': 'Attendance Inactive',
   'attendance.declining': 'Attendance Declining',
   'bca.reassessment_overdue': 'BCA Reassessment Overdue',
+  'workout.adherence_declining': 'Workout Adherence Declining',
   'consistency.positive': 'Positive Consistency',
 }

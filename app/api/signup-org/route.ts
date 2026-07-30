@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 import { recordAcceptance } from '@/lib/services/policyAcceptance'
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
       if (createErr?.message?.toLowerCase().includes('already')) {
         return NextResponse.json({ error: 'An account with this email already exists. Try signing in.' }, { status: 409 })
       }
-      return NextResponse.json({ error: createErr?.message || 'Could not create account.' }, { status: 400 })
+      return safeErrorResponse('signup-org:auth', createErr || new Error('createUser returned no user'), 'Could not create your account. Please try again.', { status: 400 })
     }
 
     const { data: gym, error: gymErr } = await supabase
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
       .single()
     if (gymErr || !gym) {
       await supabase.auth.admin.deleteUser(created.user.id)
-      return NextResponse.json({ error: 'Could not create organisation: ' + gymErr?.message }, { status: 500 })
+      return safeErrorResponse('signup-org:org', gymErr || new Error('insert returned no row'), 'Could not create your organisation. Please try again.')
     }
 
     const { data: newProfile, error: profErr } = await supabase
@@ -81,14 +81,13 @@ export async function POST(req: NextRequest) {
     if (profErr || !newProfile) {
       await supabase.auth.admin.deleteUser(created.user.id)
       await supabase.from('gyms').delete().eq('id', gym.id)
-      return NextResponse.json({ error: 'Could not set up your profile: ' + (profErr?.message || 'unknown error') }, { status: 500 })
+      return safeErrorResponse('signup-org:profile', profErr || new Error('upsert returned no row'), 'Could not set up your profile. Please try again.')
     }
 
     await recordAcceptance(supabase, newProfile.id, 'organisation_signup')
 
     return NextResponse.json({ success: true, gymId: gym.id })
   } catch (err) {
-    await logError('signup-org', err, { severity: 'error' })
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
+    return safeErrorResponse('signup-org', err, 'Could not complete sign-up. Please try again.')
   }
 }

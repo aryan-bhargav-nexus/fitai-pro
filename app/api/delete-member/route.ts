@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
@@ -137,10 +138,6 @@ export async function POST(req: NextRequest) {
         : undefined,
     })
   } catch (err) {
-    await logError('delete-member', err, { severity: 'error' })
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal server error' },
-      { status: 500 }
-    )
+    return safeErrorResponse('delete-member', err, "Couldn't remove this account. Please try again.")
   }
 }

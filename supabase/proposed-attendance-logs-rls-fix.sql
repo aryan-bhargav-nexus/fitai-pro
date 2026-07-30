@@ -1,0 +1,32 @@
+-- PROPOSED — NOT APPLIED. Session 2 production-readiness audit, P0 finding.
+--
+-- "Members can insert own attendance" (supabase/phase2-attendance.sql:80-83,
+-- also supabase/phases-2-3-4-combined.sql) was written when attendance was
+-- self-serve (any check-in was immediately real). supabase/phase2b-checkin-
+-- approval.sql later introduced a staff-approval workflow (status
+-- pending|approved|rejected, default 'approved') but never tightened this
+-- INSERT policy. The app's own check-in path (app/api/attendance/check-in/
+-- route.ts -> lib/services/attendance.ts's requestCheckIn) always inserts
+-- status: 'pending' using a SERVICE-ROLE client, which bypasses RLS
+-- entirely — so this policy is not needed for the app to function, and its
+-- only live effect today is that any authenticated member could call the
+-- Supabase client directly (their own anon key + session JWT — both
+-- ordinarily available to any logged-in browser) and INSERT their own
+-- attendance_logs row with status: 'approved' directly, completely
+-- bypassing staff review. This defeats the entire reason the product moved
+-- off self-serve QR check-in.
+--
+-- Fix: drop the client INSERT policy entirely — matching the pattern
+-- already used correctly for weekly_checkins and member_signals, both of
+-- which have NO client write policy (service-role only), because the app
+-- never needs a member's own client to write those tables directly either.
+-- This does not change any legitimate behavior: the real check-in path
+-- already uses the service-role client and is unaffected.
+--
+-- NOT APPLIED — run this in the Supabase SQL editor to close the gap.
+
+drop policy if exists "Members can insert own attendance" on public.attendance_logs;
+
+-- The existing "Members can view own attendance" SELECT policy is
+-- unaffected and correctly stays — members should still be able to read
+-- their own history, they just should never be able to write it directly.

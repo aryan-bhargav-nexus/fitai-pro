@@ -91,6 +91,17 @@ export function safeParseGymWorkoutPlan(jsonText: string): GymWorkoutPlan | null
 // reject anything that doesn't perfectly match. A parse failure (a legacy
 // plan, or genuinely free text) is meant to be handled by the caller falling
 // back to the existing raw-excerpt behavior, never treated as an error.
+export const GYM_NUTRITION_MEAL_OPTION_SCHEMA = z.object({
+  name: z.string().max(120).optional(),
+  foods: z.array(z.string()).optional(),
+  calories: z.number().optional(),
+  protein_g: z.number().optional(),
+  carbs_g: z.number().optional(),
+  fats_g: z.number().optional(),
+  approx_cost: z.string().max(40).optional(),
+})
+export type GymNutritionMealOption = z.infer<typeof GYM_NUTRITION_MEAL_OPTION_SCHEMA>
+
 export const GYM_NUTRITION_MEAL_SCHEMA = z.object({
   meal: z.string().min(1).max(60),
   time: z.string().max(30).optional(),
@@ -99,9 +110,20 @@ export const GYM_NUTRITION_MEAL_SCHEMA = z.object({
   carbs_g: z.number().optional(),
   fats_g: z.number().optional(),
   foods: z.array(z.string()).optional(),
+  // The prompt (lib/gemini.ts's generateNutritionPlan) asks for 3
+  // interchangeable options per meal — optional here since older plans and
+  // the free preview never had this field.
+  options: z.array(GYM_NUTRITION_MEAL_OPTION_SCHEMA).optional(),
   description: z.string().max(500).optional(),
 })
 export type GymNutritionMeal = z.infer<typeof GYM_NUTRITION_MEAL_SCHEMA>
+
+export const GYM_NUTRITION_SUPPLEMENT_SUGGESTION_SCHEMA = z.object({
+  name: z.string().max(120).optional(),
+  why: z.string().max(300).optional(),
+  optional: z.boolean().optional(),
+})
+export type GymNutritionSupplementSuggestion = z.infer<typeof GYM_NUTRITION_SUPPLEMENT_SUGGESTION_SCHEMA>
 
 export const GYM_NUTRITION_PLAN_SCHEMA = z.object({
   daily_calories: z.number().optional(),
@@ -114,6 +136,7 @@ export const GYM_NUTRITION_PLAN_SCHEMA = z.object({
   foods_to_avoid: z.array(z.string()).optional(),
   hydration: z.string().max(300).optional(),
   supplements: z.array(z.string()).optional(),
+  supplement_suggestions: z.array(GYM_NUTRITION_SUPPLEMENT_SUGGESTION_SCHEMA).optional(),
   notes: z.string().max(1000).optional(),
 })
 export type GymNutritionPlan = z.infer<typeof GYM_NUTRITION_PLAN_SCHEMA>
@@ -126,4 +149,24 @@ export function safeParseGymNutritionPlan(jsonText: string): GymNutritionPlan | 
   } catch {
     return null
   }
+}
+
+// Session 3 — flattens every food-bearing field into plain text for the
+// shared deterministic allergen scan (lib/individual/safetyCheck.ts's
+// findAllergenViolationsInFoodTexts), mirroring exactly which fields
+// Individual's own plan scans (meal items + interchangeable options), so Gym
+// gets the same backstop instead of a second parallel engine.
+// `foods_to_avoid` is deliberately EXCLUDED: the generation prompt instructs
+// the model to list the member's own flagged allergens there on purpose, so
+// scanning it would flag correct, safe behaviour as a violation.
+export function gymNutritionFoodTexts(plan: GymNutritionPlan): string[] {
+  const texts: string[] = []
+  for (const meal of plan.meal_plan || []) {
+    for (const food of meal.foods || []) texts.push(food)
+    for (const option of meal.options || []) for (const food of option.foods || []) texts.push(food)
+  }
+  for (const food of plan.foods_to_eat || []) texts.push(food)
+  for (const supplement of plan.supplements || []) texts.push(supplement)
+  for (const suggestion of plan.supplement_suggestions || []) if (suggestion.name) texts.push(suggestion.name)
+  return texts
 }

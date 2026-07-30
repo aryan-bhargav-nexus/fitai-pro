@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import AIChat from './AIChat'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
 
@@ -33,9 +33,14 @@ export default function AIChatProvider({ memberId, children }: { memberId: strin
     setIsOpen(true)
   }, [])
   const closeChat = useCallback(() => setIsOpen(false), [])
+  // Session 2 (performance pass) — without this, a new object literal on
+  // every render (isOpen/prefill/activeContext all live here) rerenders
+  // every consumer of useAIChat() in the tree even though openChat/closeChat
+  // themselves never change.
+  const value = useMemo(() => ({ openChat, closeChat }), [openChat, closeChat])
 
   return (
-    <AIChatUIContext.Provider value={{ openChat, closeChat }}>
+    <AIChatUIContext.Provider value={value}>
       {children}
       <AIChat memberId={memberId} open={isOpen} onOpenChange={setIsOpen} initialPrefill={prefill} activeContext={activeContext} />
     </AIChatUIContext.Provider>

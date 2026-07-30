@@ -34,20 +34,18 @@ function keywordsFor(allergenLabel: string): string[] {
  * Returns, for each reported allergen that appears to have been violated,
  * the allergen label and the specific food-text match found — empty array
  * means no violation was detected (not an absolute guarantee, a backstop).
+ *
+ * Generic over a flat list of food/ingredient text so both Individual (this
+ * module) and Gym (lib/gym/planSchema.ts's gymNutritionFoodTexts) scan
+ * against the exact same keyword table and matching logic — one allergen
+ * engine, not two parallel ones.
  */
-export function findAllergenViolations(
-  plan: IndividualNutritionPlan,
+export function findAllergenViolationsInFoodTexts(
+  foodTexts: string[],
   allergens: string[],
 ): { allergen: string; match: string }[] {
   if (!allergens.length) return []
 
-  const foodTexts: string[] = []
-  for (const day of plan.days) {
-    for (const meal of day.meals) {
-      for (const item of meal.items) foodTexts.push(item.food)
-      for (const alt of meal.alternatives || []) for (const item of alt) foodTexts.push(item.food)
-    }
-  }
   const haystack = foodTexts.join(' | ').toLowerCase()
 
   const violations: { allergen: string; match: string }[] = []
@@ -61,6 +59,22 @@ export function findAllergenViolations(
     }
   }
   return violations
+}
+
+export function findAllergenViolations(
+  plan: IndividualNutritionPlan,
+  allergens: string[],
+): { allergen: string; match: string }[] {
+  if (!allergens.length) return []
+
+  const foodTexts: string[] = []
+  for (const day of plan.days) {
+    for (const meal of day.meals) {
+      for (const item of meal.items) foodTexts.push(item.food)
+      for (const alt of meal.alternatives || []) for (const item of alt) foodTexts.push(item.food)
+    }
+  }
+  return findAllergenViolationsInFoodTexts(foodTexts, allergens)
 }
 
 function escapeRegExp(s: string): string {

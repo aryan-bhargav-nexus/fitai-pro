@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Profile } from '@/types'
@@ -9,7 +10,15 @@ import type { Profile } from '@/types'
 // redirect rules instead of four hand-copied guards that could drift out
 // of sync. No auth/RLS semantics changed — this only moves where the
 // checks live.
-export async function requireGymMemberProfile(supabase: SupabaseClient): Promise<{ user: { id: string }; profile: Profile; gymName: string | null }> {
+//
+// Session 2 (performance pass) — wrapped in React's cache() because the
+// shell layout AND its page (e.g. (shell)/layout.tsx + (shell)/page.tsx)
+// both call this on every navigation: without memoization that's
+// auth.getUser() + a `profiles` select + a conditional `gyms` lookup, each
+// run TWICE per request. cache() scopes memoization to a single render
+// pass, so this is safe — no cross-request staleness, same `supabase`
+// client instance already passed through consistently at every call site.
+export const requireGymMemberProfile = cache(async (supabase: SupabaseClient): Promise<{ user: { id: string }; profile: Profile; gymName: string | null }> => {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
@@ -33,4 +42,4 @@ export async function requireGymMemberProfile(supabase: SupabaseClient): Promise
   }
 
   return { user, profile: profile as Profile, gymName }
-}
+})

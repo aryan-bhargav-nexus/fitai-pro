@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
@@ -153,7 +154,17 @@ export async function POST(req: NextRequest) {
     })
 
     if (createError) {
-      return NextResponse.json({ error: createError.message }, { status: 400 })
+      // auth.admin.createUser's own message is sometimes user-safe (e.g.
+      // "already registered") but not guaranteed to be — never trusted
+      // as-is. The one case worth distinguishing for the gym owner is a
+      // duplicate email; everything else gets a generic actionable message.
+      const duplicate = /already.*registered|already.*exists/i.test(createError.message)
+      return safeErrorResponse(
+        'create-member:auth',
+        createError,
+        duplicate ? 'This email is already registered with Vytal.' : "Couldn't create this member's account. Please try again.",
+        { status: duplicate ? 409 : 400 },
+      )
     }
 
     if (!newUser.user) {
@@ -178,7 +189,11 @@ export async function POST(req: NextRequest) {
 
     if (profileError || !newProfile) {
       await supabase.auth.admin.deleteUser(newUser.user.id)
-      return NextResponse.json({ error: 'Failed to create profile: ' + (profileError?.message || 'unknown error') }, { status: 500 })
+      return safeErrorResponse(
+        'create-member:profile',
+        profileError || new Error('upsert returned no row'),
+        "Couldn't create this member's profile. Please try again.",
+      )
     }
 
     // Actor is the gym owner who provisioned this account, not the member
@@ -211,10 +226,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, userId: newUser.user.id, tempPassword })
   } catch (err) {
-    await logError('create-member', err, { severity: 'error' })
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal server error' },
-      { status: 500 }
-    )
+    return safeErrorResponse('create-member', err, "Couldn't create this member. Please try again.")
   }
 }

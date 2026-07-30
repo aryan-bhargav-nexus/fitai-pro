@@ -103,7 +103,7 @@ export interface VyraEngineContext {
   temporaryContext: { memory_type: string; memory_key: string; memory_value: string }[]
   /** Gym-only — undefined for Individual. */
   attendance?: { totalCheckins: number; checkinDates: string[] }
-  vytalScore?: { total: number; attendance: number; progress: number } | null
+  vytalScore?: { total: number | null; attendance: number; progress: number } | null
   memorySnapshot?: { text: string; generatedAt: string } | null
   // Phase 2F Part 11/13 — actual logged training history/adherence, kept
   // strictly separate from the prescribed-plan fields above. Shared,
@@ -402,7 +402,7 @@ export function serializeVyraEngineContext(ctx: VyraEngineContext, domains?: Set
   if (domainIncluded(domains, 'attendance') && ctx.attendance) {
     lines.push(`Attendance (last 30 days): ${ctx.attendance.totalCheckins} check-ins, recent dates: ${ctx.attendance.checkinDates.slice(0, 7).join(', ') || 'none'}`)
   }
-  if (domainIncluded(domains, 'training_history') && ctx.vytalScore) {
+  if (domainIncluded(domains, 'training_history') && ctx.vytalScore?.total != null) {
     lines.push(`Vytal Score: ${ctx.vytalScore.total}/100 (Attendance: ${ctx.vytalScore.attendance}, Progress: ${ctx.vytalScore.progress})`)
   }
   if (domainIncluded(domains, 'durable_memory') && ctx.memorySnapshot) {

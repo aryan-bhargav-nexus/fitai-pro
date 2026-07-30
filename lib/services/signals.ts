@@ -12,8 +12,10 @@ import { evaluateNutritionAdherenceLow } from '@/lib/signals/rules/nutritionAdhe
 import { evaluateAttendanceInactive } from '@/lib/signals/rules/attendanceInactive'
 import { evaluateAttendanceDeclining } from '@/lib/signals/rules/attendanceDeclining'
 import { evaluateBcaOverdue } from '@/lib/signals/rules/bcaOverdue'
+import { evaluateWorkoutAdherenceDeclining } from '@/lib/signals/rules/workoutAdherenceDeclining'
 import { evaluatePositiveConsistency } from '@/lib/signals/rules/positiveConsistency'
-import { CONSISTENCY_CHECKIN_WINDOW, DECLINE_WINDOW_DAYS, CONSISTENCY_ATTENDANCE_WINDOW_DAYS } from '@/lib/signals/config'
+import { evaluatePlanGenerationFailed } from '@/lib/signals/rules/planGenerationFailed'
+import { CONSISTENCY_CHECKIN_WINDOW, DECLINE_WINDOW_DAYS, CONSISTENCY_ATTENDANCE_WINDOW_DAYS, WORKOUT_DECLINE_WINDOW_DAYS } from '@/lib/signals/config'
 
 // member_signals is derived intelligence, never a source of truth. Every
 // field it reads comes from profiles/member_state/weekly_checkins/
@@ -36,8 +38,11 @@ interface EvaluationContext {
   recentAttendanceCount: number // last DECLINE_WINDOW_DAYS days
   previousAttendanceCount: number // the DECLINE_WINDOW_DAYS days before that
   consistencyAttendanceCount: number // last CONSISTENCY_ATTENDANCE_WINDOW_DAYS days
+  recentCompletedWorkoutCount: number // last WORKOUT_DECLINE_WINDOW_DAYS days
+  previousCompletedWorkoutCount: number // the WORKOUT_DECLINE_WINDOW_DAYS days before that
   latestInbodyReportId: string | null
   latestInbodyDate: string | null
+  currentPlanHasDays: boolean | null
   activeSignalsByType: Map<string, SignalRow>
 }
 
@@ -67,6 +72,14 @@ function runRule(signalType: SignalType, ctx: EvaluationContext): RuleResult {
         latestInbodyReportId: ctx.latestInbodyReportId,
         latestInbodyDate: ctx.latestInbodyDate,
       })
+    case 'workout.adherence_declining':
+      return evaluateWorkoutAdherenceDeclining({
+        lifecycleStatus: ctx.lifecycleStatus,
+        recentCompletedCount: ctx.recentCompletedWorkoutCount,
+        previousCompletedCount: ctx.previousCompletedWorkoutCount,
+      })
+    case 'plan.generation_failed':
+      return evaluatePlanGenerationFailed({ currentPlanHasDays: ctx.currentPlanHasDays })
     case 'consistency.positive': {
       const hasActiveHighNegative = Array.from(ctx.activeSignalsByType.values()).some(
         s => s.signal_type !== 'consistency.positive' && s.severity === 'high',
@@ -256,8 +269,12 @@ export async function evaluateMemberSignals(
   const recentCutoff = new Date(now.getTime() - DECLINE_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()
   const previousCutoff = new Date(now.getTime() - 2 * DECLINE_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()
   const consistencyCutoff = new Date(now.getTime() - CONSISTENCY_ATTENDANCE_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()
+  // Independent constant from attendance's (currently the same 14 days,
+  // but never assumed to be — see lib/signals/config.ts's comment).
+  const workoutRecentCutoff = new Date(now.getTime() - WORKOUT_DECLINE_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()
+  const workoutPreviousCutoff = new Date(now.getTime() - 2 * WORKOUT_DECLINE_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()
 
-  const [checkinsRes, lastAttendanceRes, windowAttendanceRes, inbodyRes, activeSignalsRes] = await Promise.all([
+  const [checkinsRes, lastAttendanceRes, windowAttendanceRes, inbodyRes, activeSignalsRes, windowWorkoutsRes, currentPlanRes] = await Promise.all([
     supabase
       .from('weekly_checkins')
       .select('id, completed_at, energy_score, recovery_score, soreness_score, workout_difficulty_raw, workout_difficulty_score, nutrition_adherence_score, nutrition_adherence_raw')
@@ -291,6 +308,18 @@ export async function evaluateMemberSignals(
       .select('id, signal_type, severity, status, detection_count')
       .eq('member_id', memberId)
       .eq('status', 'active'),
+    supabase
+      .from('workout_sessions')
+      .select('started_at')
+      .eq('member_id', memberId)
+      .eq('status', 'completed')
+      .gte('started_at', workoutPreviousCutoff),
+    supabase
+      .from('plans')
+      .select('workout_plan')
+      .eq('member_id', memberId)
+      .eq('is_current', true)
+      .maybeSingle(),
   ])
 
   const recentCheckins = (checkinsRes.data as CheckinRow[] | null) ?? []
@@ -302,6 +331,25 @@ export async function evaluateMemberSignals(
   const activeSignalsByType = new Map<string, SignalRow>()
   for (const row of (activeSignalsRes.data as SignalRow[] | null) ?? []) activeSignalsByType.set(row.signal_type, row)
 
+  const windowWorkouts = (windowWorkoutsRes.data as { started_at: string }[] | null) ?? []
+  const recentCompletedWorkoutCount = windowWorkouts.filter(w => w.started_at >= workoutRecentCutoff).length
+  const previousCompletedWorkoutCount = windowWorkouts.filter(w => w.started_at < workoutRecentCutoff).length
+
+  // null = no current plan row yet. Otherwise: a legacy free-text plan
+  // (JSON.parse fails) or any real generated plan (days.length >= 1) both
+  // count as "has days" — only the literal FALLBACK_WORKOUT shell
+  // (valid JSON, `days: []`) reads as false.
+  const currentPlanRow = (currentPlanRes.data as { workout_plan: string } | null) ?? null
+  let currentPlanHasDays: boolean | null = null
+  if (currentPlanRow) {
+    try {
+      const parsedPlan = JSON.parse(currentPlanRow.workout_plan)
+      currentPlanHasDays = !(Array.isArray(parsedPlan?.days) && parsedPlan.days.length === 0)
+    } catch {
+      currentPlanHasDays = true
+    }
+  }
+
   const ctx: EvaluationContext = {
     lifecycleStatus,
     recentCheckins,
@@ -310,8 +358,11 @@ export async function evaluateMemberSignals(
     recentAttendanceCount,
     previousAttendanceCount,
     consistencyAttendanceCount,
+    recentCompletedWorkoutCount,
+    previousCompletedWorkoutCount,
     latestInbodyReportId: (inbodyRes.data as { id: string; created_at: string } | null)?.id ?? null,
     latestInbodyDate: (inbodyRes.data as { id: string; created_at: string } | null)?.created_at ?? null,
+    currentPlanHasDays,
     activeSignalsByType,
   }
 

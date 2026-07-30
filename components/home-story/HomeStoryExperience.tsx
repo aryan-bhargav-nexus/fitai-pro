@@ -14,16 +14,18 @@ import TrainerPositioningSection from './trust/TrainerPositioningSection'
 import FinalCtaSection from './cta/FinalCtaSection'
 import ContextualCTA from './shared/ContextualCTA'
 
-// Website Phase 10 — the complete new Vytal website's body, extracted into
-// one shared component so the production switch does not require
-// duplicating this composition across two route files. `app/page.tsx` (now
-// the live production homepage) and `app/home-preview/page.tsx` (now an
-// unreachable fallback behind a next.config.mjs redirect to `/`, kept only
-// so the internal preview route still renders something correct if that
-// redirect is ever removed) both render this exact same component. Every
-// section here was built and Founder-approved across Website Phases 1-9 —
-// nothing in this file's composition changed as part of the production
-// switch, only where it is rendered from.
+// Website Phase 10 — the complete Gym story's body, extracted into one
+// shared component so it does not need duplicating across route files.
+// `app/gyms/page.tsx` (the canonical, indexed Gym story) and
+// `app/home-preview/page.tsx` (an unreachable fallback behind a
+// next.config.mjs redirect to `/`, kept only so the internal preview route
+// still renders something correct if that redirect is ever removed) both
+// render this exact same component. `app/page.tsx` itself is a separate,
+// lighter "choose your journey" gateway (components/gateway/*) that links
+// into this — it does NOT render this component directly (see Session 2's
+// gateway-repositioning pass, which made the Gym panel there primary
+// without inlining the full Gym story onto `/`). Every section here was
+// built and Founder-approved across Website Phases 1-9.
 export default function HomeStoryExperience() {
   return (
     <main style={{ background: '#000' }}>

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { logError } from '@/lib/error-logger'
 
 const todayUtc = () => new Date().toISOString().slice(0, 10) // YYYY-MM-DD (UTC)
 
@@ -35,7 +36,8 @@ export async function requestCheckIn(
 
   if (error) {
     if (error.code === '23505') return { success: true, status: 'approved' } // already approved today
-    return { success: false, error: error.message }
+    await logError('attendance:requestCheckIn', error, { severity: 'error', memberId })
+    return { success: false, error: "Couldn't submit your check-in. Please try again." }
   }
   return { success: true, status: 'pending' }
 }
@@ -112,7 +114,8 @@ export async function reviewCheckIn(
     if (error.code === '23505' && decision === 'approve') {
       return { success: true, approved: true, memberId: reqRow.member_id, checkInDate: reqRow.check_in_date, method: reqRow.method }
     }
-    return { success: false, error: error.message }
+    await logError('attendance:reviewCheckIn', error, { severity: 'error', memberId: reqRow.member_id })
+    return { success: false, error: "Couldn't process this check-in review. Please try again." }
   }
   return {
     success: true,

@@ -152,12 +152,72 @@ describe('evaluateMemberSignals — lifecycle', () => {
     expect(result.ok).toBe(false)
   })
 
-  it('rebuildMemberSignals evaluates all 10 signal types deterministically with zero AI calls', async () => {
+  it('rebuildMemberSignals evaluates all 12 signal types deterministically with zero AI calls', async () => {
     db.weekly_checkins = [poorRecoveryCheckin('c1', 0, 0), poorRecoveryCheckin('c2', 7, 0), poorRecoveryCheckin('c3', 14, 90)]
     const supabase = makeFakeSupabase(db, fakeOpts())
     const result = await rebuildMemberSignals(supabase as any, 'member-1')
     expect(result.ok).toBe(true)
-    expect(Object.keys(result.outcomes)).toHaveLength(10)
+    expect(Object.keys(result.outcomes)).toHaveLength(12) // Session 3 added plan.generation_failed
     expect(result.outcomes['recovery.concern']).toBe('created')
+  })
+})
+
+describe('evaluateMemberSignals — plan.generation_failed (Session 3, Part 4)', () => {
+  let db: FakeDB
+  beforeEach(() => {
+    db = {
+      profiles: [{ id: 'member-1', role: 'member', gym_id: 'gym-1' }],
+      member_state: [{ member_id: 'member-1', lifecycle_status: 'onboarding', last_plan_generated_at: null }],
+      weekly_checkins: [],
+      attendance_logs: [],
+      inbody_reports: [],
+      member_signals: [],
+      member_signal_evidence: [],
+      member_events: [],
+      plans: [],
+    }
+  })
+
+  it('no current plan row at all — never triggers (nothing generated yet is a different concern)', async () => {
+    const supabase = makeFakeSupabase(db, fakeOpts())
+    const result = await evaluateMemberSignals(supabase as any, 'member-1', ['plan.generation_failed'])
+    expect(result.outcomes['plan.generation_failed']).toBe('none')
+    expect(db.member_signals).toHaveLength(0)
+  })
+
+  it('a current plan with real training days never triggers', async () => {
+    db.plans.push({ member_id: 'member-1', is_current: true, workout_plan: JSON.stringify({ format: 'gym_v1', days: [{ day: 'Day 1' }] }) })
+    const supabase = makeFakeSupabase(db, fakeOpts())
+    const result = await evaluateMemberSignals(supabase as any, 'member-1', ['plan.generation_failed'])
+    expect(result.outcomes['plan.generation_failed']).toBe('none')
+  })
+
+  it('a legacy free-text (non-JSON) plan never triggers — unparseable text is real content, not the fallback shell', async () => {
+    db.plans.push({ member_id: 'member-1', is_current: true, workout_plan: '## Your Personalised Plan\n\nDay 1: Push...' })
+    const supabase = makeFakeSupabase(db, fakeOpts())
+    const result = await evaluateMemberSignals(supabase as any, 'member-1', ['plan.generation_failed'])
+    expect(result.outcomes['plan.generation_failed']).toBe('none')
+  })
+
+  it('a current plan whose workout_plan is the FALLBACK_WORKOUT shell (empty days array) triggers a HIGH signal', async () => {
+    db.plans.push({ member_id: 'member-1', is_current: true, workout_plan: JSON.stringify({ plan_name: 'Your Personalised Plan', days: [] }) })
+    const supabase = makeFakeSupabase(db, fakeOpts())
+    const result = await evaluateMemberSignals(supabase as any, 'member-1', ['plan.generation_failed'])
+    expect(result.outcomes['plan.generation_failed']).toBe('created')
+    expect(db.member_signals).toHaveLength(1)
+    expect(db.member_signals[0].severity).toBe('high')
+  })
+
+  it('resolves itself once a real plan replaces the fallback shell', async () => {
+    db.plans.push({ member_id: 'member-1', is_current: true, workout_plan: JSON.stringify({ days: [] }) })
+    const supabase = makeFakeSupabase(db, fakeOpts())
+    await evaluateMemberSignals(supabase as any, 'member-1', ['plan.generation_failed'])
+    expect(db.member_signals.find(s => s.status === 'active')).toBeTruthy()
+
+    // A real regeneration replaces the current plan row's content.
+    db.plans[0].workout_plan = JSON.stringify({ format: 'gym_v1', days: [{ day: 'Day 1' }] })
+    const result = await evaluateMemberSignals(supabase as any, 'member-1', ['plan.generation_failed'])
+    expect(result.outcomes['plan.generation_failed']).toBe('resolved')
+    expect(db.member_signals.find(s => s.status === 'active')).toBeFalsy()
   })
 })

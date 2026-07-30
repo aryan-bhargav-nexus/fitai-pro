@@ -88,13 +88,30 @@ export type MultiContextRouting =
 // actually own (Phase 6.6 Part 10): the option is only honored if it's
 // found in `contexts`, which the caller must have already fetched
 // server-side, scoped to `auth.uid()`.
-export function resolveHomeForContexts(contexts: ProfileContext[], lastUsedProfileId?: string | null): MultiContextRouting {
+//
+// Session 3, Part 5 — `preferredContext` is an entry-point hint (e.g. "this
+// login attempt came in through /login, the Gym product's own door"), never
+// authorization: it only picks among `contexts` the person already owns, and
+// an explicit `lastUsedProfileId` still wins over it (a person's own stored
+// preference outranks which door they happened to use today). Only
+// consulted when there's no unambiguous single context and no matching
+// last-used hint — never overrides `is_primary`, which this function never
+// reads at all.
+export function resolveHomeForContexts(
+  contexts: ProfileContext[],
+  lastUsedProfileId?: string | null,
+  preferredContext?: ProductContext,
+): MultiContextRouting {
   if (contexts.length === 0) return { type: 'none' }
   if (contexts.length === 1) return { type: 'single', route: resolveHomeForProfile(contexts[0]) }
 
   const options = contexts.map(routeForContext)
   if (lastUsedProfileId) {
     const match = options.find(o => o.profileId === lastUsedProfileId)
+    if (match) return { type: 'last_used', route: match.route, options }
+  }
+  if (preferredContext) {
+    const match = options.find(o => o.productContext === preferredContext)
     if (match) return { type: 'last_used', route: match.route, options }
   }
   return { type: 'chooser', options }

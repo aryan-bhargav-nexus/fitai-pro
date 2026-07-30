@@ -20,8 +20,20 @@ interface LogOptions {
  * and, for critical severity, emails the super admin. Never throws — logging must
  * not break the request it is reporting on.
  */
+function extractMessage(error: unknown): string {
+  if (error instanceof Error) return error.message
+  // Supabase/Postgrest errors are plain objects (not Error instances) with
+  // their own `.message` — String(error) on one of these silently produces
+  // "[object Object]", losing the actual detail. Duck-typed rather than
+  // importing PostgrestError, since any error-shaped object benefits.
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof (error as { message: unknown }).message === 'string') {
+    return (error as { message: string }).message
+  }
+  return String(error)
+}
+
 export async function logError(source: string, error: unknown, opts: LogOptions = {}) {
-  const message = error instanceof Error ? error.message : String(error)
+  const message = extractMessage(error)
   const severity: Severity = opts.severity || 'error'
   const context = opts.context ?? null
 

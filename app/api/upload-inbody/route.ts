@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
       .upload(filePath, buffer, { contentType: file.type, upsert: false })
 
     if (uploadError) {
-      return NextResponse.json({ error: 'Upload failed: ' + uploadError.message }, { status: 500 })
+      return safeErrorResponse('upload-inbody:storage', uploadError, "Couldn't upload your scan image. Please try again.", { memberId })
     }
 
     // Non-fatal: resolve profiles.id (member_events references profiles.id,
@@ -98,10 +98,6 @@ export async function POST(req: NextRequest) {
     // extract step downloads it server-side with the service role.
     return NextResponse.json({ path: filePath })
   } catch (err) {
-    await logError('upload-inbody', err, { severity: 'error' })
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal server error' },
-      { status: 500 }
-    )
+    return safeErrorResponse('upload-inbody', err, "Couldn't upload your scan. Please try again.")
   }
 }

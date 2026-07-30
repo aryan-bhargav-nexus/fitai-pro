@@ -1,14 +1,32 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
+
+// Session 2 (performance pass) — this is a marketing-page visual flourish
+// (custom cursor), but it was mounted unconditionally in the root layout,
+// so its continuous requestAnimationFrame loop + global mousemove/
+// mousedown/mouseup listeners ran underneath every product surface too
+// (Gym owner/trainer dashboard, Gym member dashboard, Individual app,
+// admin) — the most latency- and battery-sensitive, most-frequently-
+// revisited pages, which get no value from a decorative cursor. Rather
+// than route-grouping the whole app (a much larger, riskier change), this
+// component now recognizes product routes itself and skips all listener/
+// animation work there — every hook still runs on every render (rules of
+// hooks), it's the WORK inside each effect that's skipped.
+const PRODUCT_ROUTE_PREFIXES = ['/gym-dashboard', '/member-dashboard', '/individual/app', '/admin']
 
 export default function GoldCursor() {
+  const pathname = usePathname()
+  const isProductRoute = PRODUCT_ROUTE_PREFIXES.some(p => pathname?.startsWith(p))
+
   const [pos, setPos] = useState({ x: -100, y: -100 })
   const [trail, setTrail] = useState({ x: -100, y: -100 })
   const [clicking, setClicking] = useState(false)
   const [hovering, setHovering] = useState(false)
 
   useEffect(() => {
+    if (isProductRoute) return
     const isMobile = window.matchMedia('(pointer: coarse)').matches
     if (isMobile) return
 
@@ -35,9 +53,10 @@ export default function GoldCursor() {
       window.removeEventListener('mousedown', onDown)
       window.removeEventListener('mouseup', onUp)
     }
-  }, [])
+  }, [isProductRoute])
 
   useEffect(() => {
+    if (isProductRoute) return
     let frame: number
     const animate = () => {
       setTrail(prev => ({
@@ -48,7 +67,9 @@ export default function GoldCursor() {
     }
     frame = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(frame)
-  }, [pos])
+  }, [pos, isProductRoute])
+
+  if (isProductRoute) return null
 
   return (
     <>

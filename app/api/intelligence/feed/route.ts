@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getTrainerIntelligenceFeed } from '@/lib/services/trainerIntelligence'
-import { logError } from '@/lib/error-logger'
+import { safeErrorResponse } from '@/lib/api/safeError'
 import type { FeedFilters } from '@/lib/intelligence/types'
 import type { PriorityLevel } from '@/lib/intelligence/config'
 import { isKnownSignalType } from '@/lib/signals/types'
@@ -66,7 +66,6 @@ export async function GET(req: NextRequest) {
     const feed = await getTrainerIntelligenceFeed(supabase, profile.gym_id, filters)
     return NextResponse.json(feed)
   } catch (err) {
-    await logError('intelligence:feed', err, { severity: 'error' })
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Internal server error' }, { status: 500 })
+    return safeErrorResponse('intelligence:feed', err, "Couldn't load the intelligence feed. Please try again.")
   }
 }

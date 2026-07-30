@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend'
+import { safeErrorResponse } from '@/lib/api/safeError'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 function generateTempPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
@@ -19,6 +21,15 @@ export async function POST(req: NextRequest) {
     const { data: { user: requestingUser } } = await userSupabase.auth.getUser()
     if (!requestingUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Session 2 production-readiness audit (P1): every sibling account-
+    // creation route (create-gym, create-member, delete-member, signup-org)
+    // already has this guard; this route was the one gap. Same bound as
+    // create-member (60/owner/hour) — trainer accounts are provisioned less
+    // often than member accounts, but there's no reason to allow more.
+    if (!(await checkRateLimit(`create-trainer:${requestingUser.id}`, 60, 60 * 60 * 1000))) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
     }
 
     const supabase = createServiceClient()
@@ -50,7 +61,13 @@ export async function POST(req: NextRequest) {
     })
 
     if (createError) {
-      return NextResponse.json({ error: createError.message }, { status: 400 })
+      const duplicate = /already.*registered|already.*exists/i.test(createError.message)
+      return safeErrorResponse(
+        'create-trainer:auth',
+        createError,
+        duplicate ? 'This email is already registered with Vytal.' : "Couldn't create this trainer's account. Please try again.",
+        { status: duplicate ? 409 : 400 },
+      )
     }
 
     if (!newUser.user) {
@@ -72,10 +89,7 @@ export async function POST(req: NextRequest) {
 
     if (profileError) {
       await supabase.auth.admin.deleteUser(newUser.user.id)
-      return NextResponse.json(
-        { error: 'Failed to create trainer profile: ' + profileError.message },
-        { status: 500 },
-      )
+      return safeErrorResponse('create-trainer:profile', profileError, "Couldn't create this trainer's profile. Please try again.")
     }
 
     try {
@@ -86,10 +100,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, userId: newUser.user.id, tempPassword })
   } catch (err) {
-    console.error('[create-trainer]', err)
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal server error' },
-      { status: 500 },
-    )
+    return safeErrorResponse('create-trainer', err, "Couldn't create this trainer. Please try again.")
   }
 }

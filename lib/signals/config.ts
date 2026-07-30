@@ -31,6 +31,20 @@ export const DECLINE_MIN_PREVIOUS_COUNT = 4
 export const DECLINE_MAX_RECENT_RATIO = 0.6 // recent must be <= 60% of previous (a 40%+ drop)
 export const DECLINE_MIN_ABSOLUTE_DROP = 2
 
+// ---- Workout adherence (Session 2, Part 6) — deliberately mirrors
+// attendance's decline methodology exactly (same window/ratio/absolute-drop
+// shape, independently tunable numbers): a raw completed-workout-count
+// comparison between two 14-day windows. No "expected workouts per week"
+// figure is derived from days_available or the plan — Session 1/2 audits
+// found no reliable way to know how many sessions a member actually
+// intended for a given week, so fabricating an expected-vs-actual ratio
+// would manufacture false precision. Comparing completed counts
+// window-over-window needs no such assumption. ----
+export const WORKOUT_DECLINE_WINDOW_DAYS = 14
+export const WORKOUT_DECLINE_MIN_PREVIOUS_COUNT = 3
+export const WORKOUT_DECLINE_MAX_RECENT_RATIO = 0.6 // recent must be <= 60% of previous (a 40%+ drop)
+export const WORKOUT_DECLINE_MIN_ABSOLUTE_DROP = 2
+
 // ---- BCA reassessment ----
 export const BCA_OVERDUE_LOW_DAYS = 30
 export const BCA_OVERDUE_MEDIUM_DAYS = 45

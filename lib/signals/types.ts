@@ -11,7 +11,15 @@ export const SIGNAL_TYPES = [
   'attendance.inactive',
   'attendance.declining',
   'bca.reassessment_overdue',
+  'workout.adherence_declining',
   'consistency.positive',
+  // Session 3, Part 4 — a member's CURRENT plan exists but carries zero
+  // training days: the only way that happens is generate-plans' FALLBACK_
+  // WORKOUT shell, persisted when AI plan generation genuinely failed (a
+  // real gym_v1/individual_v1/legacy plan is never empty). Reuses the
+  // existing signal/attention-feed architecture instead of new
+  // notification infrastructure — see lib/signals/rules/planGenerationFailed.ts.
+  'plan.generation_failed',
 ] as const
 
 export type SignalType = (typeof SIGNAL_TYPES)[number]
@@ -21,7 +29,7 @@ export function isKnownSignalType(value: string): value is SignalType {
 }
 
 export interface EvidenceItem {
-  sourceType: 'weekly_checkin' | 'attendance_window' | 'inbody_report'
+  sourceType: 'weekly_checkin' | 'attendance_window' | 'inbody_report' | 'workout_session_window'
   sourceId: string | null
   evidenceType: string
   observedAt: string

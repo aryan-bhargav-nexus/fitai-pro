@@ -116,7 +116,7 @@ export default function GymHomeClient({
 function ProgressSignalRow({ score, attendanceCount, inbody, inbodyHistoryCount }: { score: VytalScoreBreakdown | null; attendanceCount: number; inbody: InBodyReport | null; inbodyHistoryCount: number }) {
   const tokens = resolveTokens('gym')
   const stats: { label: string; value: string }[] = []
-  if (score) stats.push({ label: 'Vytal Score', value: String(score.total) })
+  if (score?.total != null) stats.push({ label: 'Vytal Score', value: String(score.total) })
   stats.push({ label: 'Check-ins this month', value: String(attendanceCount) })
   if (inbody?.inbody_score != null) stats.push({ label: 'BCA Score', value: String(inbody.inbody_score) })
 

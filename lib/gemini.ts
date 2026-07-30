@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from '@google/generative-ai'
+import { sanitizeInBodyMetrics, INBODY_METRIC_BOUNDS } from './services/bcaExtraction'
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!)
 
@@ -167,7 +168,7 @@ Do not include any text outside the JSON.`
   const parsed = parseJsonObject(result.response.text())
   if (!parsed) throw new Error('Could not extract JSON from Gemini response')
 
-  const metrics: Record<string, number | null> = {
+  const rawMetrics: Record<string, number | null> = {
     weight_kg: toNum(parsed.weight_kg),
     smm_kg: toNum(parsed.smm_kg),
     body_fat_percentage: toNum(parsed.body_fat_percentage),
@@ -177,9 +178,19 @@ Do not include any text outside the JSON.`
     inbody_score: toNum(parsed.inbody_score),
   }
 
+  // Never trust an extracted number merely because it parsed — an
+  // implausible reading (a hallucinated/garbled extraction from a low-
+  // quality photo) is nulled out here, before it can reach a stored
+  // inbody_reports row or a plan-generation prompt. See
+  // lib/services/bcaExtraction.ts for the bounds and rationale.
+  const metrics = sanitizeInBodyMetrics(rawMetrics)
+
   // If the combined pass missed the score but read other metrics, retry just the score.
   if (metrics.inbody_score === null) {
-    metrics.inbody_score = await extractScoreOnly(imageBase64, mimeType)
+    const rescored = await extractScoreOnly(imageBase64, mimeType)
+    metrics.inbody_score = rescored != null && rescored >= INBODY_METRIC_BOUNDS.inbody_score.min && rescored <= INBODY_METRIC_BOUNDS.inbody_score.max
+      ? rescored
+      : null
   }
 
   return metrics

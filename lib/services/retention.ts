@@ -23,11 +23,10 @@ export type PurgeResult = { ok: true; deletedCount: number; cutoff: string } | {
  * (never one unbounded DELETE across a potentially large table). Idempotent
  * and safe to re-run — a second run simply finds nothing left to delete.
  *
- * IMPORTANT: this function existing does not mean retention is enforced.
- * Nothing in this repository invokes it on a schedule — see
- * app/api/cron/chat-retention/route.ts and its own header comment for the
- * exact (currently unmet, same as the pre-existing /api/inactivity-check
- * route) deployment requirement.
+ * Scheduled via app/api/cron/chat-retention/route.ts, listed in
+ * vercel.json (Session 1 fix — the route previously only accepted POST +
+ * a custom header, which Vercel Cron's real GET + Authorization: Bearer
+ * invocation could never satisfy).
  */
 export async function purgeOldChatMessages(
   supabase: SupabaseClient,

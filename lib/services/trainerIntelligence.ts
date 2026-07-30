@@ -9,7 +9,7 @@ import {
   aggregateMemberSignals, calculateMemberPriority, determinePriorityLevel,
   selectPrimarySignal, selectRecommendedActions, formatSignalEvidence, type MemberScopedSignal,
 } from '@/lib/intelligence/prioritization'
-import { SEVERITY_RANK, SIGNAL_TYPE_LABELS, MAX_SECONDARY_SIGNALS_DISPLAY, DEFAULT_FEED_LIMIT } from '@/lib/intelligence/config'
+import { SEVERITY_RANK, SIGNAL_TYPE_LABELS, MAX_SECONDARY_SIGNALS_DISPLAY, DEFAULT_FEED_LIMIT, MAX_SIGNAL_ROWS_PER_QUERY } from '@/lib/intelligence/config'
 
 // member_signals is the sole intelligence source — this file adds a human
 // workflow layer (trainer_signal_actions) on top of it and never writes to
@@ -72,6 +72,12 @@ export async function getTrainerIntelligenceFeed(
     .select('id, member_id, signal_type, severity, confidence, first_detected_at, last_detected_at, detection_count, metadata')
     .eq('gym_id', gymId)
     .eq('status', 'active')
+    // Session 3, Part 6 — a bare unbounded fetch here previously scaled with
+    // every active signal across every active member in the gym. Ordered by
+    // recency so a truncated result (extremely large gym) still keeps the
+    // most-recently-active signals rather than an arbitrary DB-order slice.
+    .order('last_detected_at', { ascending: false })
+    .limit(MAX_SIGNAL_ROWS_PER_QUERY)
 
   if (signalsError) {
     await logError('trainer-intelligence:feed', signalsError.message, { severity: 'error', context: { gymId } })
@@ -232,8 +238,15 @@ export async function getTrainerIntelligenceFeed(
   const offset = filters.offset ?? 0
   const limit = filters.limit ?? DEFAULT_FEED_LIMIT
   const pagedAttention = filteredAttention.slice(offset, offset + limit)
+  // Session 3, Part 6 — the positive feed had no bound at all (every member
+  // with an active consistency.positive signal, unbounded). A simple fixed
+  // cap is enough here (no offset/paging UI requested for this secondary
+  // list) — summary.positiveProgress above is already computed from the
+  // full, untruncated list, so the count shown to trainers stays accurate
+  // even when the returned list itself is capped.
+  const pagedPositive = filteredPositive.slice(0, limit)
 
-  return { attention: pagedAttention, positive: filteredPositive, summary, total }
+  return { attention: pagedAttention, positive: pagedPositive, summary, total }
 }
 
 export interface RecordWorkflowActionInput {
@@ -270,7 +283,10 @@ export async function recordWorkflowAction(
     .eq('id', input.signalId)
     .maybeSingle()
 
-  if (signalError) return { ok: false, error: signalError.message, status: 500 }
+  if (signalError) {
+    await logError('trainer-intelligence:action-lookup', signalError, { severity: 'error', context: { signalId: input.signalId } })
+    return { ok: false, error: "Couldn't record this action. Please try again.", status: 500 }
+  }
   if (!signal) return { ok: false, error: 'Signal not found', status: 404 }
   // The core tenant-isolation check: a trainer can only act on a signal
   // that belongs to their own gym, regardless of what signalId is passed.
@@ -297,7 +313,10 @@ export async function recordWorkflowAction(
   let row: WorkflowRow | null = null
   if (existing) {
     const { data, error } = await supabase.from('trainer_signal_actions').update(payload).eq('id', existing.id).select().single()
-    if (error) return { ok: false, error: error.message, status: 500 }
+    if (error) {
+      await logError('trainer-intelligence:action-update', error, { severity: 'error', context: { signalId: input.signalId } })
+      return { ok: false, error: "Couldn't record this action. Please try again.", status: 500 }
+    }
     row = data as WorkflowRow
   } else {
     const { data, error } = await supabase.from('trainer_signal_actions').insert(payload).select().single()
@@ -308,11 +327,15 @@ export async function recordWorkflowAction(
         const { data: retryExisting } = await supabase.from('trainer_signal_actions').select('id').eq('signal_id', input.signalId).maybeSingle()
         if (retryExisting) {
           const { data: updated, error: updateError } = await supabase.from('trainer_signal_actions').update(payload).eq('id', retryExisting.id).select().single()
-          if (updateError) return { ok: false, error: updateError.message, status: 500 }
+          if (updateError) {
+            await logError('trainer-intelligence:action-reconcile', updateError, { severity: 'error', context: { signalId: input.signalId } })
+            return { ok: false, error: "Couldn't record this action. Please try again.", status: 500 }
+          }
           row = updated as WorkflowRow
         }
       } else {
-        return { ok: false, error: error.message, status: 500 }
+        await logError('trainer-intelligence:action-insert', error, { severity: 'error', context: { signalId: input.signalId } })
+        return { ok: false, error: "Couldn't record this action. Please try again.", status: 500 }
       }
     } else {
       row = data as WorkflowRow

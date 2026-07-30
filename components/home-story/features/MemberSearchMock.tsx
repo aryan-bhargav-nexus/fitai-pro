@@ -35,7 +35,7 @@ export default function MemberSearchMock() {
           onChange={e => setQuery(e.target.value)}
           placeholder="Search members..."
           aria-label="Search demo members"
-          className="bg-transparent text-white text-sm outline-none placeholder:text-white/20 w-full"
+          className="bg-transparent text-white text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B82F6] focus-visible:rounded placeholder:text-white/20 w-full"
         />
       </div>
 

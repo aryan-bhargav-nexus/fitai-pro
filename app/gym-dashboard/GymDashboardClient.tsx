@@ -11,7 +11,9 @@ import WorkoutTab from '@/components/member/WorkoutTab'
 import NutritionTab from '@/components/member/NutritionTab'
 import PendingCheckins from '@/components/gym/PendingCheckins'
 import MemberCheckinHistory from '@/components/gym/MemberCheckinHistory'
-import IntelligenceFeed from '@/components/gym/IntelligenceFeed'
+import IntelligenceFeed, { PRIORITY_STYLE } from '@/components/gym/IntelligenceFeed'
+import { SIGNAL_TYPE_LABELS } from '@/lib/intelligence/config'
+import type { IntelligenceFeedItem } from '@/lib/intelligence/types'
 import type { Profile } from '@/types'
 import { getLabels } from '@/lib/audience-labels'
 import { MOTION_SHEET_SPRING, MOTION_STANDARD } from '@/lib/motion'
@@ -99,7 +101,10 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const isOwner = ownerProfile.role === 'gym_owner'
 
   // --- top-level dashboard tab ---
-  const [dashTab, setDashTab] = useState<'members' | 'intelligence' | 'ai_queue'>('members')
+  // The Action Centre ("Attention") is the landing experience (Session 2,
+  // Part 3): "who needs me today" is the first thing an owner/trainer sees,
+  // not the full roster — the roster is still one click away.
+  const [dashTab, setDashTab] = useState<'intelligence' | 'members' | 'ai_queue'>('intelligence')
 
   // --- member list state ---
   const [members, setMembers] = useState(initialMembers)
@@ -130,6 +135,12 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const qrCountdownRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   // --- member plan drawer ---
+  // Session 2, Part 5 — set only when the drawer was opened FROM the Action
+  // Centre (a member card's name), so the drawer can show "why Vytal
+  // flagged this member" using data the feed already fetched — no new
+  // network call, no new backend surface. Opening the same drawer from the
+  // Members tab leaves this null; the drawer degrades gracefully either way.
+  const [selectedIntelligenceItem, setSelectedIntelligenceItem] = useState<IntelligenceFeedItem | null>(null)
   const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null)
   const [memberPlans, setMemberPlans] = useState<{ assessment: string; workout: string; nutrition: string } | null>(null)
   const [loadingPlans, setLoadingPlans] = useState(false)
@@ -177,6 +188,17 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
     if (dashTab !== 'ai_queue') return
     fetchAIQueue()
   }, [dashTab]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Session 2 (performance pass) — the QR modal's two intervals were only
+  // ever cleared from closeQRModal; an in-app navigation away while the
+  // modal is open (sign-out, router.refresh()) left both running against
+  // an unmounted component's state setters.
+  useEffect(() => {
+    return () => {
+      if (qrIntervalRef.current) clearInterval(qrIntervalRef.current)
+      if (qrCountdownRef.current) clearInterval(qrCountdownRef.current)
+    }
+  }, [])
 
   const fetchAIQueue = async () => {
     setLoadingAIQueue(true)
@@ -323,10 +345,22 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const closeDrawer = () => {
     setSelectedMember(null); setMemberPlans(null); setPlanId(null)
     setIsEditingPlan(false); setEditAssessment(''); setEditWorkout(''); setEditNutrition('')
-    setShowHistory(false); setPlanHistory([])
+    setShowHistory(false); setPlanHistory([]); setSelectedIntelligenceItem(null)
+  }
+
+  // Session 2, Part 5 — the Action Centre's entry point into the same
+  // member drawer the Members tab already uses. Reuses the gym's
+  // already-loaded member list (same gym, so the member is always present)
+  // rather than a second fetch.
+  const openMemberFromIntelligence = (item: IntelligenceFeedItem) => {
+    const member = members.find(m => m.id === item.memberId)
+    if (!member) { toast.error('Could not find that member.'); return }
+    viewMember(member)
+    setSelectedIntelligenceItem(item)
   }
 
   const viewMember = async (member: MemberRow) => {
+    setSelectedIntelligenceItem(null)
     setSelectedMember(member); setMemberPlans(null); setPlanId(null)
     setPlanTab('assessment'); setIsEditingPlan(false); setShowHistory(false); setPlanHistory([])
     setLoadingPlans(true)
@@ -437,8 +471,8 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         {/* ── DASH TAB BAR ── */}
         <div className="flex gap-1 p-1 rounded-2xl mb-6 w-full sm:w-auto sm:inline-flex" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
           {([
-            { id: 'members', label: `${L.members}`, icon: '👥' },
             { id: 'intelligence', label: 'Attention', icon: '🎯' },
+            { id: 'members', label: `${L.members}`, icon: '👥' },
             { id: 'ai_queue', label: 'Plan Review', icon: '🤖' },
           ] as const).map(tab => (
             <button
@@ -531,7 +565,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         )}
 
         {/* ── INTELLIGENCE TAB ── */}
-        {dashTab === 'intelligence' && <IntelligenceFeed />}
+        {dashTab === 'intelligence' && <IntelligenceFeed onOpenMember={openMemberFromIntelligence} />}
 
         {/* ── AI QUEUE TAB ── */}
         {dashTab === 'ai_queue' && (
@@ -712,6 +746,42 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                 <button onClick={closeDrawer} className="w-8 h-8 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors" style={{ background: '#111' }}>✕</button>
               </div>
               <div className="p-6">
+                {/* Session 2, Part 5 — member drill-down: WHY this member is
+                    here, using data the Action Centre already fetched (no
+                    extra network call). Only rendered when the drawer was
+                    opened from the Attention tab. */}
+                {selectedIntelligenceItem && (
+                  <div
+                    className="rounded-xl p-4 mb-6"
+                    style={{
+                      background: PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].bg,
+                      border: `1px solid ${PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].border}`,
+                    }}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <span
+                        className="text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wider"
+                        style={{ background: 'rgba(0,0,0,0.25)', color: PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].color }}
+                      >
+                        {PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].label}
+                      </span>
+                      <span className="text-white/50 text-xs uppercase tracking-wider">Why Vytal flagged this member</span>
+                    </div>
+                    <p className="text-white/90 text-sm font-medium mb-1">{selectedIntelligenceItem.primaryReason}</p>
+                    <p className="text-white/60 text-xs leading-relaxed mb-3">{selectedIntelligenceItem.primaryEvidence}</p>
+                    {selectedIntelligenceItem.secondarySignals.length > 0 && (
+                      <p className="text-white/40 text-xs mb-3">
+                        Also detected: {selectedIntelligenceItem.secondarySignals.map(s => SIGNAL_TYPE_LABELS[s.signalType] ?? s.signalType).join(', ')}
+                      </p>
+                    )}
+                    <div className="rounded-lg p-3 text-xs" style={{ background: 'rgba(0,0,0,0.25)' }}>
+                      <span className="text-white/40 uppercase tracking-wider font-semibold mr-2">Recommended</span>
+                      <span className="text-white/80">{selectedIntelligenceItem.recommendedActions[0]?.text}</span>
+                    </div>
+                    <p className="text-white/25 text-[11px] mt-3">Manage acknowledge / actioned / dismiss and notes from the Attention tab.</p>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-3 mb-6">
                   {[
                     { label: 'Goal', value: selectedMember.primary_goal ? goalLabels[selectedMember.primary_goal] : '—' },
