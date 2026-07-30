@@ -250,7 +250,11 @@ export async function POST(req: NextRequest) {
       // Phase 6.6: scoped by profiles.id (the exact row already resolved
       // above), not user_id — avoids re-introducing the same
       // multi-row-per-user_id ambiguity a second time in this same request.
-      supabase.from('profiles').select('*, gyms(name, profiles!gyms_owner_id_fkey(email))').eq('id', profileId).single(),
+      // gyms.owner_id references auth.users(id), not profiles — there's no
+      // direct FK `profiles!gyms_owner_id_fkey` could ever embed through, so
+      // this only requests owner_id here; the owner's email is looked up
+      // separately below once we have it.
+      supabase.from('profiles').select('*, gyms(name, owner_id)').eq('id', profileId).single(),
     ])
     // inbody may be null if extraction failed — that's fine
     const inbody = inbodyRes.data || {}
@@ -701,7 +705,12 @@ export async function POST(req: NextRequest) {
 
     const gymData = gymRes.data as any
     const gymName = gymData?.gyms?.name || 'Your Gym'
-    const trainerEmail = gymData?.gyms?.profiles?.email
+    const gymOwnerId = gymData?.gyms?.owner_id
+    let trainerEmail: string | undefined
+    if (gymOwnerId) {
+      const { data: ownerProfile } = await supabase.from('profiles').select('email').eq('user_id', gymOwnerId).eq('is_primary', true).maybeSingle()
+      trainerEmail = ownerProfile?.email
+    }
 
     if (trainerEmail) {
       try {

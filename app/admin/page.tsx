@@ -18,9 +18,29 @@ export default async function AdminPage() {
 
   if (!profile || profile.role !== 'super_admin') redirect('/login')
 
-  const [gymsRes, allMembersRes, promptsRes, recentPlansRes, planCountRes, inbodyCountRes, errorsRes] =
+  // gyms.owner_id references auth.users(id), NOT public.profiles — there is
+  // no direct foreign key PostgREST can embed a `profiles!gyms_owner_id_fkey`
+  // join through (that hint names gyms' constraint to auth.users, a table
+  // PostgREST doesn't expose, so it can never resolve to profiles rows).
+  // This used to return data anyway on a stale schema cache; a schema-cache
+  // reload (triggered by any DDL, e.g. an unrelated `alter table`) makes
+  // PostgREST re-validate the hint against the real catalog and correctly
+  // reject it (PGRST200), which silently emptied this whole page's gym
+  // list. Fixed by two flat queries + an in-memory merge — the same
+  // no-embedded-join pattern already used elsewhere in this codebase for
+  // relationships PostgREST can't traverse directly — rather than relying
+  // on a hint that never matched a real constraint.
+  const gymsRes = await supabase.from('gyms').select('*').order('created_at', { ascending: false })
+  const gymsRaw = gymsRes.data || []
+  const ownerIds = Array.from(new Set(gymsRaw.map(g => g.owner_id).filter(Boolean)))
+  const ownerProfilesRes = ownerIds.length
+    ? await supabase.from('profiles').select('user_id, name, email').in('user_id', ownerIds)
+    : { data: [] as { user_id: string; name: string; email: string }[] }
+  const ownerByUserId = new Map((ownerProfilesRes.data || []).map(p => [p.user_id, { name: p.name, email: p.email }]))
+  const gyms = gymsRaw.map(g => ({ ...g, profiles: ownerByUserId.get(g.owner_id) || null }))
+
+  const [allMembersRes, promptsRes, recentPlansRes, planCountRes, inbodyCountRes, errorsRes] =
     await Promise.all([
-      supabase.from('gyms').select('*, profiles!gyms_owner_id_fkey(name, email)').order('created_at', { ascending: false }),
       supabase.from('profiles').select('*, gyms(name)').neq('role', 'super_admin').order('created_at', { ascending: false }),
       supabase.from('ai_prompts').select('*').order('created_at', { ascending: true }),
       // Full plan content for the Plans tab (most recent first)
@@ -69,7 +89,7 @@ export default async function AdminPage() {
 
   return (
     <AdminClient
-      gyms={gymsRes.data || []}
+      gyms={gyms}
       members={members}
       prompts={promptsRes.data || []}
       plans={(recentPlansRes.data as any) || []}

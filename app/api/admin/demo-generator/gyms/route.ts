@@ -16,9 +16,15 @@ export async function GET() {
   if (!caller) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const supabase = createServiceClient()
+
+  // gyms.owner_id references auth.users(id), not public.profiles — there is
+  // no direct foreign key `profiles!gyms_owner_id_fkey` can embed through
+  // (that names gyms' constraint to auth.users, a table PostgREST doesn't
+  // expose). Two flat queries + an in-memory merge, same fix and same
+  // reasoning as app/admin/page.tsx's identical gyms query.
   const { data, error } = await supabase
     .from('gyms')
-    .select('id, name, type, is_demo, created_at, profiles!gyms_owner_id_fkey(name, email)')
+    .select('id, name, type, is_demo, created_at, owner_id')
     .order('is_demo', { ascending: false })
     .order('created_at', { ascending: false })
     .limit(500)
@@ -28,12 +34,20 @@ export async function GET() {
     return NextResponse.json({ error: 'Could not load gyms' }, { status: 500 })
   }
 
+  const gymsRaw = data ?? []
+  const ownerIds = Array.from(new Set(gymsRaw.map(g => g.owner_id).filter(Boolean)))
+  const { data: ownerProfiles } = ownerIds.length
+    ? await supabase.from('profiles').select('user_id, name, email').in('user_id', ownerIds)
+    : { data: [] as { user_id: string; name: string; email: string }[] }
+  const ownerByUserId = new Map((ownerProfiles || []).map(p => [p.user_id, { name: p.name, email: p.email }]))
+  const gyms = gymsRaw.map(({ owner_id, ...g }) => ({ ...g, profiles: ownerByUserId.get(owner_id) || null }))
+
   const { count: demoMemberCountAll } = await supabase
     .from('profiles')
     .select('*', { count: 'exact', head: true })
     .eq('is_demo', true)
 
-  return NextResponse.json({ gyms: data ?? [], totalDemoMembers: demoMemberCountAll ?? 0 })
+  return NextResponse.json({ gyms, totalDemoMembers: demoMemberCountAll ?? 0 })
 }
 
 export async function POST(req: NextRequest) {
