@@ -76,7 +76,203 @@ const DEMO_NUTRITION = JSON.stringify({
   notes: 'Peanut allergy — all peanut sources excluded.',
 })
 
+// Advisor Demo Gym v2 polish — every one of the 30 advisor-demo members was
+// previously getting the exact same DEMO_ASSESSMENT/DEMO_WORKOUT/
+// DEMO_NUTRITION text above (a fat-loss member and a strength member had
+// byte-identical plans, and the assessment's hardcoded "79 / 34.5kg / 18.2%"
+// numbers didn't match the actual inbody_reports row for any member with a
+// currentInbody override). This block is additive and ADVISOR-DEMO-ONLY —
+// DEMO_ASSESSMENT/DEMO_WORKOUT/DEMO_NUTRITION above are untouched and still
+// used exactly as before by seedMemberData/seedIntelligenceScenarios for the
+// other three demo orgs. Every exercise_id below is a real, existing catalog
+// entry (lib/individual/exerciseLibrary.ts) — no invented ids.
+type AdvisorGoal = 'fat_loss' | 'muscle_gain' | 'strength' | 'fitness'
+
+const ADVISOR_WORKOUT_BY_GOAL: Record<AdvisorGoal, unknown> = {
+  fat_loss: {
+    format: 'gym_v1', plan_name: 'Metabolic Strength & Conditioning — 4 Day',
+    overview: 'Full-body strength circuits paired with conditioning finishers to maximize calorie burn while preserving lean mass.',
+    days: [
+      { day: 'Monday', focus: 'Full Body — Strength Circuit', warmup: '5 min bike, dynamic hips',
+        exercises: [
+          { exercise_id: 'back_squat', name: 'Barbell Back Squat', sets: 3, reps: '10', rest_seconds: 60, cue: 'Chest up, drive through heels', muscle_group: 'Quads/Glutes' },
+          { exercise_id: 'db_row', name: 'Dumbbell Row', sets: 3, reps: '12', rest_seconds: 45, cue: 'Squeeze shoulder blade', muscle_group: 'Back' },
+          { exercise_id: 'db_bench_press', name: 'Dumbbell Bench Press', sets: 3, reps: '10', rest_seconds: 60, cue: 'Controlled descent', muscle_group: 'Chest' },
+          { exercise_id: 'kettlebell_swing', name: 'Kettlebell Swing', sets: 4, reps: '15', rest_seconds: 45, cue: 'Hip snap, not a squat', muscle_group: 'Posterior chain' },
+        ], cooldown: 'Hip flexor stretch', notes: 'Keep rest short to hold heart rate up.' },
+      { day: 'Wednesday', focus: 'Lower Body + Core + Conditioning', warmup: '5 min row, leg swings',
+        exercises: [
+          { exercise_id: 'db_rdl', name: 'Dumbbell Romanian Deadlift', sets: 3, reps: '10', rest_seconds: 60, cue: 'Hinge, soft knees', muscle_group: 'Hamstrings' },
+          { exercise_id: 'bulgarian_split_squat', name: 'Bulgarian Split Squat', sets: 3, reps: '8/leg', rest_seconds: 60, cue: 'Vertical shin', muscle_group: 'Quads/Glutes' },
+          { exercise_id: 'plank', name: 'Plank', sets: 3, reps: '45 sec', rest_seconds: 30, cue: 'Ribs down, glutes tight', muscle_group: 'Core' },
+          { exercise_id: 'bw_intervals', name: 'Bodyweight Interval Circuit', sets: 1, reps: '12 min', rest_seconds: 0, cue: 'Sustainable pace, not all-out', muscle_group: 'Conditioning' },
+        ], cooldown: 'Full-body stretch', notes: 'Finisher intensity should feel challenging but repeatable.' },
+    ],
+    weekly_notes: 'Two more sessions (Fri full body, Sat conditioning-focused) follow the same structure.',
+    progression: 'Add a rep or a small load increase weekly; deload every 5th week.',
+  },
+  muscle_gain: {
+    format: 'gym_v1', plan_name: 'Hypertrophy Push/Pull/Legs — 4 Day',
+    overview: 'Higher-volume push/pull/legs split targeting progressive muscle growth across all major groups.',
+    days: [
+      { day: 'Monday', focus: 'Push — Chest, Shoulders, Triceps', warmup: '5 min bike, band pull-aparts',
+        exercises: [
+          { exercise_id: 'barbell_bench_press', name: 'Barbell Bench Press', sets: 4, reps: '8', rest_seconds: 120, cue: 'Tuck elbows, full ROM', muscle_group: 'Chest' },
+          { exercise_id: 'db_shoulder_press', name: 'Dumbbell Shoulder Press', sets: 3, reps: '10', rest_seconds: 90, cue: 'Ribs down', muscle_group: 'Shoulders' },
+          { exercise_id: 'db_chest_fly', name: 'Dumbbell Chest Fly', sets: 3, reps: '12', rest_seconds: 60, cue: 'Slight elbow bend', muscle_group: 'Chest' },
+          { exercise_id: 'triceps_pushdown', name: 'Cable Triceps Pushdown', sets: 3, reps: '12', rest_seconds: 60, cue: 'Elbows pinned to sides', muscle_group: 'Triceps' },
+        ], cooldown: 'Chest + shoulder stretch', notes: 'Push close to failure on the last set of each exercise.' },
+      { day: 'Wednesday', focus: 'Pull — Back, Biceps', warmup: '5 min row',
+        exercises: [
+          { exercise_id: 'barbell_row', name: 'Barbell Row', sets: 4, reps: '8', rest_seconds: 120, cue: 'Flat back, pull to lower ribs', muscle_group: 'Back' },
+          { exercise_id: 'lat_pulldown', name: 'Lat Pulldown', sets: 3, reps: '10', rest_seconds: 90, cue: 'Drive elbows down', muscle_group: 'Back' },
+          { exercise_id: 'db_biceps_curl', name: 'Dumbbell Biceps Curl', sets: 3, reps: '12', rest_seconds: 60, cue: 'No swinging', muscle_group: 'Biceps' },
+        ], cooldown: 'Lat stretch', notes: 'Strict form over heavier weight.' },
+    ],
+    weekly_notes: 'Two more sessions (Fri legs, Sat push/pull accessories) follow the same structure.',
+    progression: 'Progressive overload weekly on compounds; deload every 5th week.',
+  },
+  strength: {
+    format: 'gym_v1', plan_name: 'Power & Strength — 4 Day',
+    overview: 'Blends explosive plyometrics with heavy compound strength work to raise power output.',
+    days: [
+      { day: 'Monday', focus: 'Lower — Power', warmup: '5 min bike, hips + ankles',
+        exercises: [
+          { exercise_id: 'trap_bar_deadlift', name: 'Trap-Bar Deadlift', sets: 4, reps: '5', rest_seconds: 150, cue: 'Drive floor away, flat back', muscle_group: 'Posterior chain' },
+          { exercise_id: 'box_jump', name: 'Box Jump', sets: 5, reps: '3', rest_seconds: 90, cue: 'Land soft, full hip extension', muscle_group: 'Power' },
+          { exercise_id: 'bulgarian_split_squat', name: 'Bulgarian Split Squat', sets: 3, reps: '8/leg', rest_seconds: 90, cue: 'Vertical shin', muscle_group: 'Quads/Glutes' },
+        ], cooldown: 'Hip flexor + calf stretch', notes: 'Jumps before fatigue.' },
+      { day: 'Wednesday', focus: 'Upper — Strength', warmup: 'Band pull-aparts',
+        exercises: [
+          { exercise_id: 'barbell_bench_press', name: 'Barbell Bench Press', sets: 4, reps: '6', rest_seconds: 150, cue: 'Tuck elbows', muscle_group: 'Chest' },
+          { exercise_id: 'weighted_pull_up', name: 'Weighted Pull-Up', sets: 4, reps: '6', rest_seconds: 120, cue: 'Full hang to chin over bar', muscle_group: 'Back' },
+          { exercise_id: 'db_shoulder_press', name: 'Dumbbell Shoulder Press', sets: 3, reps: '10', rest_seconds: 90, cue: 'Ribs down', muscle_group: 'Shoulders' },
+        ], cooldown: 'Lat + pec stretch', notes: 'Add load when top reps hit.' },
+    ],
+    weekly_notes: 'Two more sessions (Fri lower hypertrophy, Sat upper) follow the same structure.',
+    progression: 'Progressive overload weekly; deload every 5th week.',
+  },
+  fitness: {
+    format: 'gym_v1', plan_name: 'Balanced Full-Body — 4 Day',
+    overview: 'Balanced, sustainable full-body training for general fitness — approachable movements, steady progression.',
+    days: [
+      { day: 'Monday', focus: 'Full Body A', warmup: '5 min bike, dynamic stretching',
+        exercises: [
+          { exercise_id: 'goblet_squat', name: 'Goblet Squat', sets: 3, reps: '10', rest_seconds: 75, cue: 'Elbows inside knees at bottom', muscle_group: 'Quads/Glutes' },
+          { exercise_id: 'inverted_row', name: 'Inverted Row', sets: 3, reps: '10', rest_seconds: 75, cue: 'Straight body line', muscle_group: 'Back' },
+          { exercise_id: 'pushup', name: 'Push-Up', sets: 3, reps: '10', rest_seconds: 60, cue: 'Full range, controlled', muscle_group: 'Chest' },
+          { exercise_id: 'plank', name: 'Plank', sets: 3, reps: '30 sec', rest_seconds: 30, cue: 'Ribs down', muscle_group: 'Core' },
+        ], cooldown: 'Full-body stretch', notes: 'Focus on consistent form over load.' },
+      { day: 'Wednesday', focus: 'Full Body B', warmup: '5 min row, leg swings',
+        exercises: [
+          { exercise_id: 'db_lunge', name: 'Dumbbell Walking Lunge', sets: 3, reps: '10/leg', rest_seconds: 75, cue: 'Upright torso', muscle_group: 'Quads/Glutes' },
+          { exercise_id: 'glute_bridge', name: 'Glute Bridge', sets: 3, reps: '15', rest_seconds: 60, cue: 'Squeeze at top', muscle_group: 'Glutes' },
+          { exercise_id: 'db_shoulder_press', name: 'Dumbbell Shoulder Press', sets: 3, reps: '10', rest_seconds: 75, cue: 'Ribs down', muscle_group: 'Shoulders' },
+          { exercise_id: 'dead_bug', name: 'Dead Bug', sets: 3, reps: '10/side', rest_seconds: 45, cue: 'Low back flat on floor', muscle_group: 'Core' },
+        ], cooldown: 'Hip + shoulder stretch', notes: 'Sustainable pace — this is a for-life routine, not a sprint.' },
+    ],
+    weekly_notes: 'Two more sessions (Fri full body, Sat light cardio + mobility) follow the same structure.',
+    progression: 'Add a rep or light load increase every 1-2 weeks; deload if energy is consistently low.',
+  },
+}
+
+const ADVISOR_NUTRITION_BY_GOAL: Record<AdvisorGoal, unknown> = {
+  fat_loss: {
+    daily_calories: 1850, protein_g: 150, carbs_g: 150, fats_g: 62,
+    overview: 'A moderate calorie deficit with high protein to preserve lean mass while losing fat.',
+    meal_plan: [
+      { meal: 'Breakfast', time: '8:00 AM', calories: 420, protein_g: 35, carbs_g: 35, fats_g: 15, foods: ['Egg whites', 'Oats', 'Berries'], description: 'Egg whites with oats and berries.' },
+      { meal: 'Lunch', time: '1:00 PM', calories: 560, protein_g: 45, carbs_g: 55, fats_g: 18, foods: ['Grilled chicken', 'Quinoa', 'Salad'], description: 'Grilled chicken with quinoa and salad.' },
+      { meal: 'Dinner', time: '8:00 PM', calories: 520, protein_g: 45, carbs_g: 40, fats_g: 20, foods: ['Fish', 'Steamed vegetables'], description: 'Fish with steamed vegetables.' },
+    ],
+    foods_to_eat: ['Lean protein', 'Leafy greens', 'Berries', 'Oats', 'Greek yogurt'],
+    foods_to_avoid: ['Sugary drinks', 'Fried foods', 'Refined carbs'],
+    hydration: 'Aim for 3 litres of water per day.',
+    supplements: ['Whey protein'],
+    notes: 'Prioritize protein and fiber at every meal to manage hunger through the deficit.',
+  },
+  muscle_gain: {
+    daily_calories: 2800, protein_g: 170, carbs_g: 320, fats_g: 80,
+    overview: 'A steady calorie surplus with high protein to support consistent lean-mass gain.',
+    meal_plan: [
+      { meal: 'Breakfast', time: '8:00 AM', calories: 650, protein_g: 42, carbs_g: 75, fats_g: 20, foods: ['Oats', 'Whey', 'Peanut butter', 'Banana'], description: 'Oats with whey, peanut butter and banana.' },
+      { meal: 'Lunch', time: '1:00 PM', calories: 820, protein_g: 55, carbs_g: 90, fats_g: 24, foods: ['Chicken', 'Rice', 'Vegetables'], description: 'Chicken, rice and vegetables.' },
+      { meal: 'Dinner', time: '8:00 PM', calories: 760, protein_g: 50, carbs_g: 80, fats_g: 22, foods: ['Salmon', 'Sweet potato', 'Salad'], description: 'Salmon with sweet potato and salad.' },
+    ],
+    foods_to_eat: ['Lean meats', 'Eggs', 'Rice', 'Oats', 'Nuts'],
+    foods_to_avoid: ['Excess alcohol', 'Empty-calorie snacking that crowds out protein'],
+    hydration: 'Aim for 3-4 litres of water per day, more on training days.',
+    supplements: ['Whey protein', 'Creatine 5g/day'],
+    notes: 'Consistency in hitting the surplus matters more than any single meal.',
+  },
+  strength: {
+    daily_calories: 2650, protein_g: 165, carbs_g: 300, fats_g: 78,
+    overview: 'A slight surplus for power and lean-mass gain, high protein.',
+    meal_plan: [
+      { meal: 'Breakfast', time: '8:00 AM', calories: 620, protein_g: 40, carbs_g: 70, fats_g: 18, foods: ['Oats', 'Whey', 'Banana'], description: 'Oats with whey and fruit.' },
+      { meal: 'Lunch', time: '1:00 PM', calories: 780, protein_g: 50, carbs_g: 85, fats_g: 22, foods: ['Chicken', 'Rice', 'Vegetables'], description: 'Chicken, rice and vegetables.' },
+      { meal: 'Dinner', time: '8:00 PM', calories: 720, protein_g: 48, carbs_g: 75, fats_g: 20, foods: ['Salmon', 'Potato', 'Salad'], description: 'Salmon with potato and salad.' },
+    ],
+    foods_to_eat: ['Lean meats', 'Eggs', 'Rice', 'Oats', 'Leafy greens'],
+    foods_to_avoid: ['Late-night heavy meals before training days'],
+    hydration: 'Aim for 3 litres of water per day.',
+    supplements: ['Whey protein', 'Creatine 5g/day'],
+    notes: 'Time carbohydrates around training sessions for performance.',
+  },
+  fitness: {
+    daily_calories: 2100, protein_g: 130, carbs_g: 220, fats_g: 65,
+    overview: 'A balanced, maintenance-level plan supporting general fitness and energy through the day.',
+    meal_plan: [
+      { meal: 'Breakfast', time: '8:00 AM', calories: 480, protein_g: 30, carbs_g: 55, fats_g: 15, foods: ['Greek yogurt', 'Granola', 'Fruit'], description: 'Greek yogurt with granola and fruit.' },
+      { meal: 'Lunch', time: '1:00 PM', calories: 650, protein_g: 40, carbs_g: 70, fats_g: 20, foods: ['Turkey wrap', 'Side salad'], description: 'Turkey wrap with a side salad.' },
+      { meal: 'Dinner', time: '8:00 PM', calories: 620, protein_g: 40, carbs_g: 65, fats_g: 20, foods: ['Stir-fry vegetables', 'Tofu or chicken', 'Rice'], description: 'Stir-fry with rice.' },
+    ],
+    foods_to_eat: ['Whole grains', 'Vegetables', 'Lean protein', 'Fruit'],
+    foods_to_avoid: ['Excess processed snacks'],
+    hydration: 'Aim for 2.5-3 litres of water per day.',
+    supplements: [],
+    notes: 'This plan supports consistent training without a strict deficit or surplus.',
+  },
+}
+
+const ADVISOR_GOAL_FOCUS: Record<AdvisorGoal, string> = {
+  fat_loss: 'Sustainable fat loss through a moderate deficit, higher training frequency and protein-forward nutrition, while preserving lean muscle mass.',
+  muscle_gain: 'Progressive hypertrophy across all major muscle groups, supported by a consistent calorie surplus and high protein intake.',
+  strength: 'Explosive lower-body power, posterior-chain strength, and progressive load on the main compound lifts.',
+  fitness: 'Building a sustainable, well-rounded training habit — balanced strength and conditioning without an aggressive body-composition target.',
+}
+
+// Assessment is built from the member's ACTUAL seeded InBody numbers (not a
+// hardcoded figure) so the text on their profile always matches the report
+// data shown elsewhere — the exact contradiction this replaces.
+function buildAdvisorAssessment(goal: AdvisorGoal, experience: string, current: { inbodyScore: number; smmKg: number; bodyFatPercentage: number; visceralFat: number }): string {
+  return `## Fitness Status Overview
+A ${experience} base — BCA score ${current.inbodyScore}, ${current.smmKg.toFixed(1)} kg skeletal muscle mass, ${current.bodyFatPercentage.toFixed(1)}% body fat.
+
+## Key Red Flags & Concerns
+${current.visceralFat <= 9 ? `No major red flags. Visceral fat (${current.visceralFat}) is in the healthy range.` : `Visceral fat (${current.visceralFat}) is elevated — worth monitoring alongside the training and nutrition plan below.`}
+
+## Primary Focus Areas
+${ADVISOR_GOAL_FOCUS[goal]}
+
+## Goal Feasibility
+A realistic outcome over the next 8-12 weeks with consistent training and nutrition adherence.`
+}
+
 type SB = ReturnType<typeof createServiceClient>
+
+// A minimal, real (not fabricated-signal) workout_sessions row — status
+// 'completed' is what evaluateWorkoutAdherenceDeclining's window query reads
+// (lib/services/signals.ts). Only used for the one advisor-demo member
+// scripted with a workoutSessions spec (see AdvisorMember).
+function workoutSessionRow(memberId: string, gymId: string, daysAgo: number) {
+  const at = daysAgoIso(daysAgo)
+  return {
+    member_id: memberId, gym_id: gymId, audience: 'gym' as const,
+    source_day_label: 'Workout', status: 'completed' as const,
+    started_at: at, completed_at: at, last_activity_at: at,
+  }
+}
 
 async function ensureUser(supabase: SB, email: string, name: string, role: string): Promise<{ userId: string; profileId: string }> {
   const { data: existing } = await supabase.from('profiles').select('id, user_id').eq('email', email).maybeSingle()
@@ -201,10 +397,14 @@ async function seedAdvisorDemo(supabase: SB) {
     trainerEmails.push(email)
   }
 
-  // No member->trainer assignment column exists anywhere in the schema
-  // (profiles/trainer_signal_actions/etc. only carry gym_id) — trainers get
-  // gym-wide access via RLS role checks, not a per-member link. Distribution
-  // across trainers is therefore reported, not persisted (see final report).
+  // profiles.assigned_trainer_id now exists (supabase/trainer-assignment.sql,
+  // lib/services/permissions.ts) but is deliberately left unset here — this
+  // change is data-only (Advisor Demo Gym v2 blueprint) and explicitly out
+  // of scope for wiring up trainer assignment. Every member currently falls
+  // into the "assigned_trainer_id IS NULL" general pool, so all 4 trainers
+  // see an identical, gym-wide Action Centre. Assigning members across
+  // ADVISOR_TRAINERS is a ready, separate follow-up once that feature is
+  // approved for this demo — nothing here blocks it.
 
   const memberEmails: string[] = []
   for (const m of ADVISOR_MEMBERS) {
@@ -222,15 +422,21 @@ async function seedAdvisorDemo(supabase: SB) {
         await supabase.from('inbody_reports').insert({
           member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
           weight_kg: m.priorInbody.weightKg, smm_kg: m.priorInbody.smmKg, body_fat_percentage: m.priorInbody.bodyFatPercentage,
-          bmi: 23.0, bmr_kcal: 1600, visceral_fat: 9, inbody_score: m.priorInbody.inbodyScore, created_at: daysAgoIso(m.priorInbody.daysAgo),
+          bmi: m.priorInbody.bmi, bmr_kcal: m.priorInbody.bmrKcal, visceral_fat: m.priorInbody.visceralFat, inbody_score: m.priorInbody.inbodyScore, created_at: daysAgoIso(m.priorInbody.daysAgo),
         })
       }
     }
+    // currentInbody lets a persona's CURRENT body composition differ (a
+    // weight-loss member shouldn't share numbers with a muscle-gain member)
+    // — falls back to the original flat default when a member has no story
+    // that needs one.
+    const current = m.currentInbody ?? { weightKg: 74, smmKg: 32.8, bodyFatPercentage: 17.5, bmi: 23.4, bmrKcal: 1650, visceralFat: 7, inbodyScore: 76 }
     const { count: ibCount } = await supabase.from('inbody_reports').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId).eq('created_at', daysAgoIso(m.inbodyDaysAgo))
     if (!ibCount) {
       await supabase.from('inbody_reports').insert({
         member_id: user.profileId, image_url: 'https://placehold.co/600x800/0b0b0b/3B82F6?text=Demo+BCA',
-        weight_kg: 74, smm_kg: 32.8, body_fat_percentage: 17.5, bmi: 23.4, bmr_kcal: 1650, visceral_fat: 7, inbody_score: 76,
+        weight_kg: current.weightKg, smm_kg: current.smmKg, body_fat_percentage: current.bodyFatPercentage,
+        bmi: current.bmi, bmr_kcal: current.bmrKcal, visceral_fat: current.visceralFat, inbody_score: current.inbodyScore,
         created_at: daysAgoIso(m.inbodyDaysAgo),
       })
     }
@@ -239,7 +445,10 @@ async function seedAdvisorDemo(supabase: SB) {
     if (!planCount) {
       const generatedDaysAgo = m.category === 'new' ? Math.max(m.inbodyDaysAgo, 2) : 60
       await supabase.from('plans').insert({
-        member_id: user.profileId, trainer_assessment: DEMO_ASSESSMENT, workout_plan: DEMO_WORKOUT, nutrition_plan: DEMO_NUTRITION,
+        member_id: user.profileId,
+        trainer_assessment: buildAdvisorAssessment(m.goal, m.experience, current),
+        workout_plan: JSON.stringify(ADVISOR_WORKOUT_BY_GOAL[m.goal]),
+        nutrition_plan: JSON.stringify(ADVISOR_NUTRITION_BY_GOAL[m.goal]),
         generated_at: daysAgoIso(generatedDaysAgo), is_current: true,
       })
     }
@@ -254,6 +463,18 @@ async function seedAdvisorDemo(supabase: SB) {
       const { count: attCount } = await supabase.from('attendance_logs').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
       if (!attCount) {
         await supabase.from('attendance_logs').insert(m.attendanceDaysAgo.map(d => attendanceRow(user.profileId, gymId, d)))
+      }
+    }
+
+    // workout.adherence_declining reads real completed workout_sessions —
+    // the only signal type that needs this table, and only one advisor-demo
+    // member (m10) is scripted to exercise it. Everyone else is untouched
+    // (no workout_sessions rows), same as before this change.
+    if (m.workoutSessions) {
+      const { count: sessionCount } = await supabase.from('workout_sessions').select('*', { count: 'exact', head: true }).eq('member_id', user.profileId)
+      if (!sessionCount) {
+        const allDaysAgo = [...m.workoutSessions.previousDaysAgo, ...m.workoutSessions.recentDaysAgo]
+        await supabase.from('workout_sessions').insert(allDaysAgo.map(d => workoutSessionRow(user.profileId, gymId, d)))
       }
     }
 
