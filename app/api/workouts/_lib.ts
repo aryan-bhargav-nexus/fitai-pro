@@ -5,6 +5,7 @@
 // this is just wiring).
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { logError } from '@/lib/error-logger'
 import type { WorkoutErrorCode, WorkoutContext } from '@/lib/services/workout'
 
 export async function requireUser() {
@@ -25,9 +26,23 @@ export function resolveContextParam(raw: unknown): WorkoutContext {
   return raw === 'gym' ? 'gym' : 'individual'
 }
 
-// Part 20 — never expose internal database details. Every WorkoutError
-// message below is already a safe, hand-written string from the service
-// layer (never a raw Postgres error), so it's fine to pass straight through.
+// Part 20 — never expose internal database details. Most WorkoutError
+// messages below are already safe, hand-written strings from the service
+// layer (never a raw Postgres error) and pass straight through. INVALID_EXERCISE
+// is the one deliberate exception (Phase 5, Workout Reliability Part 8): its
+// service-layer message names the internal catalog concept directly (`Exercise
+// "x" is not in the exercise catalog`) — accurate for logs/tests, but a
+// confusing, unactionable string for a member mid-workout. The technical
+// detail is preserved server-side (logError below); the member gets a plain,
+// actionable message instead. This should be rare in practice — generation-time
+// validation (validateGymWorkoutPlan / validateIndividualWorkoutPlan) already
+// rejects an invented exercise_id before a plan is ever stored — so reaching
+// this path at workout-start means a plan predating that validation, which is
+// exactly the "existing/legacy plan" case Part 3 asks to handle gracefully.
+const USER_SAFE_MESSAGE_BY_CODE: Partial<Record<WorkoutErrorCode, string>> = {
+  INVALID_EXERCISE: "We couldn't prepare this workout. Please refresh your plan, or regenerate it if the issue continues.",
+}
+
 const STATUS_BY_CODE: Record<WorkoutErrorCode, number> = {
   UNAUTHORIZED: 403,
   NO_WORKOUT_PLAN: 400,
@@ -44,5 +59,12 @@ const STATUS_BY_CODE: Record<WorkoutErrorCode, number> = {
 }
 
 export function workoutErrorResponse(result: { code: WorkoutErrorCode; message: string }) {
-  return NextResponse.json({ error: result.message, code: result.code }, { status: STATUS_BY_CODE[result.code] ?? 500 })
+  const safeMessage = USER_SAFE_MESSAGE_BY_CODE[result.code]
+  if (safeMessage) {
+    // Fire-and-forget — the detailed reason (which exercise_id, which plan)
+    // is genuinely useful for debugging a stale/legacy plan, but must never
+    // block or fail the response the member is waiting on.
+    logError('workouts:userSafeError', new Error(result.message), { severity: 'warning', context: { code: result.code } }).catch(() => {})
+  }
+  return NextResponse.json({ error: safeMessage ?? result.message, code: result.code }, { status: STATUS_BY_CODE[result.code] ?? 500 })
 }

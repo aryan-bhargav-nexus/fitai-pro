@@ -2,23 +2,29 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
 import { evaluateMemberSignals } from '@/lib/services/signals'
+import { isAuthorizedCronRequest } from '@/lib/individual/cronAuth'
 
-// Same shared-secret pattern as /api/inactivity-check and
-// /api/cron/chat-retention — reuses CRON_SECRET.
-//
-// DEPLOYMENT REQUIREMENT (not met by this repository, same gap the other
-// two cron routes already have): nothing here schedules this route to run.
-// A Vercel Cron job or equivalent must POST here periodically (daily is
-// enough — attendance.inactive/bca.reassessment_overdue are both measured
-// in whole days) for the two time-based signals to actually stay current
-// for members who take no action. Event-triggered evaluation (checkin/
-// attendance/BCA routes) already covers everything else without this.
-export async function POST(req: NextRequest) {
-  const cronSecret = req.headers.get('x-cron-secret')
-  if (!cronSecret || cronSecret !== process.env.CRON_SECRET) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+// Phase 5 (Workout Reliability / Trainer Intelligence foundation) — this
+// route was fully built (Phase 8/9's signal engine) but never actually
+// invoked: it only accepted POST + a custom x-cron-secret header, and
+// vercel.json never listed it. Vercel Cron always sends a GET request with
+// `Authorization: Bearer <CRON_SECRET>` (see lib/individual/cronAuth.ts's
+// header comment, and the identical fix already applied to
+// /api/cron/trial-reminders in Phase 7 Part 4) — so even adding this to
+// vercel.json would have kept 401ing. Both GET (Vercel's real invocation)
+// and POST (manual/external-scheduler invocation) are now supported, same
+// as trial-reminders, and it is now listed in vercel.json. Without this,
+// attendance.inactive/bca.reassessment_overdue — two of the Attention feed's
+// most commercially important signals — could only ever fire for a member
+// who happened to trigger some OTHER event-driven re-evaluation first.
+function authorized(req: NextRequest): boolean {
+  return isAuthorizedCronRequest(
+    { authorization: req.headers.get('authorization'), xCronSecret: req.headers.get('x-cron-secret') },
+    process.env.CRON_SECRET,
+  )
+}
 
+async function runEvaluateSignals() {
   const supabase = createServiceClient()
 
   // Only members with lifecycle_status='active' are ever candidates for
@@ -46,4 +52,14 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ candidateCount: activeMembers?.length ?? 0, evaluated, errors: errors.length ? errors : undefined })
+}
+
+export async function GET(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  return runEvaluateSignals()
+}
+
+export async function POST(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  return runEvaluateSignals()
 }

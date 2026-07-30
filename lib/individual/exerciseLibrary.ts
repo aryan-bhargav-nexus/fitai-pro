@@ -219,6 +219,20 @@ export const EXERCISE_LIBRARY: ExerciseDef[] = [
   { exercise_id: 'weighted_pull_up', name: 'Weighted Pull-Up', movement_pattern: 'vertical_pull', primary_muscles: ['lats'], secondary_muscles: ['biceps', 'upper back'], equipment: ['pull_up_bar'], difficulty: 'advanced', substitution_family: 'vertical_pull', media_id: null, tracking_modality: 'load_reps' },
   { exercise_id: 'kettlebell_swing', name: 'Kettlebell Swing', movement_pattern: 'hinge', primary_muscles: ['glutes', 'hamstrings'], secondary_muscles: ['core', 'shoulders'], equipment: ['kettlebells'], difficulty: 'beginner', substitution_family: 'hinge_hip_dominant', media_id: null, tracking_modality: 'load_reps' },
   { exercise_id: 'barbell_biceps_curl', name: 'Barbell Biceps Curl', movement_pattern: 'horizontal_pull', primary_muscles: ['biceps'], secondary_muscles: [], equipment: ['barbell'], difficulty: 'beginner', substitution_family: 'arm_isolation', media_id: null, tracking_modality: 'load_reps' },
+
+  // ---- Phase 5 (Workout Reliability) coverage addition ----
+  // hammer_curl: a genuine catalog gap, not a duplicate. Neutral (hammer)
+  // grip targets brachialis/brachioradialis rather than biceps brachii —
+  // a materially different exercise from db_biceps_curl (supinated grip),
+  // and a standard commercial-gym dumbbell staple. Its absence is the root
+  // cause class of the "Exercise X is not in the exercise catalog" failure:
+  // a model asked to select ONLY from the candidate list will still, on
+  // occasion, write a real, extremely common exercise name it has strong
+  // priors for even when told not to invent one — the systemic fix is
+  // generation-time catalog validation (see validateIndividualWorkoutPlan /
+  // validateGymWorkoutPlan), but a real, common exercise missing from the
+  // catalog is also worth closing directly rather than only ever rejecting it.
+  { exercise_id: 'hammer_curl', name: 'Dumbbell Hammer Curl', movement_pattern: 'horizontal_pull', primary_muscles: ['biceps', 'forearms'], secondary_muscles: [], equipment: ['dumbbells'], difficulty: 'beginner', substitution_family: 'arm_isolation', media_id: null, tracking_modality: 'load_reps' },
 ]
 
 /** Onboarding checkbox label → normalized equipment tags this unlocks. */

@@ -1,7 +1,8 @@
 import { getFlashModel, callJsonModelWithValidation } from '@/lib/gemini'
 import {
-  resolveEquipmentTags, filterExercisesByEquipment, type EquipmentTag,
+  resolveEquipmentTags, filterExercisesByEquipment, getExerciseById, type EquipmentTag,
 } from './exerciseLibrary'
+import { resolveExerciseCountRange, exerciseCountPromptRule, hasMovementPatternCollapse } from './exerciseCountPolicy'
 import {
   INDIVIDUAL_WORKOUT_PLAN_SCHEMA, INDIVIDUAL_NUTRITION_PLAN_SCHEMA,
   type IndividualWorkoutPlan, type IndividualNutritionPlan,
@@ -90,17 +91,87 @@ function equipmentCandidateBlock(equipmentTags: Set<EquipmentTag>, experience: s
   return `AVAILABLE EXERCISES (select exercise_id ONLY from this list — never invent one; each entry's format is "exercise_id | name | pattern | primary muscles | equipment | difficulty | substitution family"). The person's training_experience is "${experience}" — beginners should draw mostly from difficulty:beginner and difficulty:intermediate entries; advanced users may draw from any:\n${lines.join('\n')}`
 }
 
+/** Exported for tests — pure, no network. Mirrors lib/gym/generation.ts's
+ *  validateGymWorkoutPlan (Phase 5, Workout Reliability Part 2): Zod alone
+ *  can only check that exercise_id is a non-empty string, never that it
+ *  actually resolves against the canonical catalog. Before this, Individual
+ *  generation trusted the model's exercise_id merely because it parsed —
+ *  the root cause of a plan being stored with an invented id (e.g. a real,
+ *  common exercise like "hammer_curl" the model has strong priors for even
+ *  when told to select only from the candidate list) that then fails at
+ *  workout-start time with a raw, unrecoverable error. Same repair-retry
+ *  treatment as a malformed field — never silently name-matched or dropped. */
+export function validateIndividualWorkoutPlan(
+  raw: unknown,
+  countRange?: { min: number; max: number },
+): { success: true; data: IndividualWorkoutPlan } | { success: false; error: unknown } {
+  const parsed = INDIVIDUAL_WORKOUT_PLAN_SCHEMA.safeParse(raw)
+  if (!parsed.success) return { success: false, error: parsed.error }
+
+  const invalidIds = new Set<string>()
+  const canonicalize = <T extends { exercise_id: string; name: string }>(list: T[]): T[] =>
+    list.map(ex => {
+      const catalogEntry = getExerciseById(ex.exercise_id)
+      if (!catalogEntry) {
+        invalidIds.add(ex.exercise_id)
+        return ex
+      }
+      // Defense in depth, same as Gym: the displayed name always comes from
+      // the catalog, never trusted as the model's echoed copy.
+      return { ...ex, name: catalogEntry.name }
+    })
+
+  const days = parsed.data.days.map(day => ({
+    ...day,
+    split_a: canonicalize(day.split_a),
+    split_b: canonicalize(day.split_b),
+  }))
+
+  if (invalidIds.size > 0) {
+    return {
+      success: false,
+      error: `Unknown exercise_id(s) not found in the canonical catalog: ${Array.from(invalidIds).join(', ')}. Every exercise_id must be selected ONLY from the AVAILABLE EXERCISES list — never invented, never a name-based guess.`,
+    }
+  }
+
+  if (countRange) {
+    const sparse = days.filter(d => d.split_a.length < countRange.min || d.split_b.length < countRange.min)
+    if (sparse.length > 0) {
+      return {
+        success: false,
+        error: `Day(s) ${sparse.map(d => d.day).join(', ')} have fewer than the required ${countRange.min} exercises in split_a or split_b. Every training day (both splits) must include at least ${countRange.min} exercises.`,
+      }
+    }
+  }
+
+  const collapsed = days.filter(d =>
+    hasMovementPatternCollapse(d.split_a.map(ex => ex.exercise_id)) || hasMovementPatternCollapse(d.split_b.map(ex => ex.exercise_id)),
+  )
+  if (collapsed.length > 0) {
+    return {
+      success: false,
+      error: `Day(s) ${collapsed.map(d => d.day).join(', ')} draw too heavily from a single movement pattern in split_a or split_b. Vary movement patterns across the day for balanced training.`,
+    }
+  }
+
+  return { success: true, data: { ...parsed.data, days } }
+}
+
 export async function generateIndividualWorkoutPlan(profile: IndividualProfileForAI): Promise<IndividualWorkoutPlan> {
   const equipmentTags = resolveEquipmentTags(
     Array.isArray(profile.available_equipment) ? profile.available_equipment : ['Full commercial gym'],
   )
   const candidateBlock = equipmentCandidateBlock(equipmentTags, profile.training_experience, profile.excluded_equipment_tags)
+  const countRange = resolveExerciseCountRange({ experience: profile.training_experience, sessionDurationMinutes: profile.session_duration_minutes, planTier: profile.plan_tier })
+  const countRule = exerciseCountPromptRule(countRange)
 
   const buildPrompt = (repairNote: string) => `You are Vytal, an AI fitness assistant — not a certified or licensed human trainer, and you never claim credentials or years of experience.
 
 ${TRAINING_INTELLIGENCE_RULES}
 
 ${SPLIT_AB_RULES}
+
+${countRule}
 
 Person:
 ${JSON.stringify(profile, null, 2)}
@@ -129,7 +200,7 @@ Return ONLY a single JSON object matching exactly this shape (no markdown fences
 }
 "days" must contain exactly training_days_per_week entries. Every exercise_id in split_a and split_b MUST come from the AVAILABLE EXERCISES list above.${repairNote}`
 
-  return callJsonModelWithValidation(buildPrompt, INDIVIDUAL_WORKOUT_PLAN_SCHEMA)
+  return callJsonModelWithValidation(buildPrompt, { safeParse: (raw: unknown) => validateIndividualWorkoutPlan(raw, countRange) }, 2)
 }
 
 export async function generateIndividualNutritionPlan(profile: IndividualProfileForAI): Promise<IndividualNutritionPlan> {

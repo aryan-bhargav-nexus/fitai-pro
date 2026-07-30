@@ -1,5 +1,6 @@
 import { callJsonModelWithValidation } from '@/lib/gemini'
 import { resolveEquipmentTags, filterExercisesByEquipment, getExerciseById, type EquipmentTag } from '@/lib/individual/exerciseLibrary'
+import { resolveExerciseCountRange, exerciseCountPromptRule, hasMovementPatternCollapse } from '@/lib/individual/exerciseCountPolicy'
 import { GYM_WORKOUT_PLAN_SCHEMA, type GymWorkoutPlan } from './planSchema'
 
 // Vytal Gym — canonical workout plan generation (Phase 2E.1). Replaces the
@@ -60,11 +61,16 @@ const TIER_DEPTH_RULE = `PLAN DEPTH — the member's plan_tier is "PLAN_TIER_PLA
 - "starter" or "standard": a clear, effective, well-structured plan.`
 
 /** Exported for tests — pure, no network. Validates BOTH structure (Zod) and
- *  the one thing Zod cannot express on its own: that every exercise_id
- *  actually resolves against the canonical catalog. An invented exercise_id
- *  is a validation failure like any other, feeding the same repair-retry
- *  loop as a malformed field — never silently name-matched or dropped. */
-export function validateGymWorkoutPlan(raw: unknown): { success: true; data: GymWorkoutPlan } | { success: false; error: unknown } {
+ *  the two things Zod cannot express on its own: that every exercise_id
+ *  actually resolves against the canonical catalog, and that each day meets
+ *  the minimum exercise-count floor (Phase 5 Part 4) and isn't collapsed
+ *  onto a single movement pattern (Phase 5 Part 5). All three are validation
+ *  failures like any other, feeding the same repair-retry loop as a
+ *  malformed field — never silently name-matched, dropped, or padded. */
+export function validateGymWorkoutPlan(
+  raw: unknown,
+  countRange?: { min: number; max: number },
+): { success: true; data: GymWorkoutPlan } | { success: false; error: unknown } {
   const parsed = GYM_WORKOUT_PLAN_SCHEMA.safeParse(raw)
   if (!parsed.success) return { success: false, error: parsed.error }
 
@@ -91,6 +97,24 @@ export function validateGymWorkoutPlan(raw: unknown): { success: true; data: Gym
     }
   }
 
+  if (countRange) {
+    const sparseDays = days.filter(d => d.exercises.length < countRange.min)
+    if (sparseDays.length > 0) {
+      return {
+        success: false,
+        error: `Day(s) ${sparseDays.map(d => d.day).join(', ')} have fewer than the required ${countRange.min} exercises. Every training day must include at least ${countRange.min} exercises.`,
+      }
+    }
+  }
+
+  const collapsedDays = days.filter(d => hasMovementPatternCollapse(d.exercises.map(ex => ex.exercise_id)))
+  if (collapsedDays.length > 0) {
+    return {
+      success: false,
+      error: `Day(s) ${collapsedDays.map(d => d.day).join(', ')} draw too heavily from a single movement pattern. Vary movement patterns across the day for balanced training (e.g. an upper day should not become all one pressing pattern).`,
+    }
+  }
+
   return { success: true, data: { ...parsed.data, days } }
 }
 
@@ -100,6 +124,13 @@ export async function generateGymWorkoutPlan(profile: GymProfileForAI): Promise<
   )
   const candidateBlock = gymCandidateBlock(equipmentTags, profile.training_experience)
   const tierRule = TIER_DEPTH_RULE.replace('PLAN_TIER_PLACEHOLDER', profile.plan_tier || 'standard')
+  // No session-duration input exists for Gym profiles today, so the range is
+  // driven by training_experience (see exerciseCountPolicy.ts's fallback).
+  // Skipped entirely in preview mode — the 3-day taster already has its own
+  // exact-count override (previewRule below) and shouldn't also be told a
+  // normal-length day's range.
+  const countRange = profile.preview ? null : resolveExerciseCountRange({ experience: profile.training_experience, planTier: profile.plan_tier })
+  const countRule = countRange ? exerciseCountPromptRule(countRange) : ''
 
   const sportRule = `SPORT: If a sport is specified (not "none specified"), bias the plan toward that sport's demands — e.g. basketball → explosive plyometrics, vertical-jump and agility work; running / marathon → progressive endurance, tempo and interval work; MMA / boxing → power, conditioning and core; tennis / badminton → lateral speed and rotational power; weightlifting / strength → heavy compound progression.
 ATHLETE (academy): if a position/discipline is specified, bias exercise selection to that role's demands. If a competition_date is specified, periodise the block to peak for that date (build → intensify → taper) via the "progression" field.`
@@ -116,6 +147,8 @@ ${sportRule}
 ${tierRule}
 
 ${previewRule}
+
+${countRule}
 
 Make exercises appropriate for their experience level. If injury_history or medical_considerations flags something, avoid clearly contraindicated movements for it and note the accommodation in that exercise's "cue", but never claim to treat or resolve the condition — you are not a doctor.
 
@@ -146,5 +179,5 @@ Return ONLY a single JSON object matching exactly this shape (no markdown fences
 }
 Every exercise_id in every day MUST come from the AVAILABLE EXERCISES list above — never invent one, never write a name-only entry without a matching catalog exercise_id.${repairNote}`
 
-  return callJsonModelWithValidation(buildPrompt, { safeParse: validateGymWorkoutPlan }, 2)
+  return callJsonModelWithValidation(buildPrompt, { safeParse: (raw: unknown) => validateGymWorkoutPlan(raw, countRange ?? undefined) }, 2)
 }

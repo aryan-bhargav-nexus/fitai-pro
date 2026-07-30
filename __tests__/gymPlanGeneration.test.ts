@@ -125,6 +125,71 @@ describe('free-tier taster uses the same canonical validation as paid plans (Pha
   })
 })
 
+describe('validateGymWorkoutPlan — exercise-count floor (Phase 5 Part 4)', () => {
+  it('rejects a day below the supplied minimum', () => {
+    // validPlan() has 2 exercises on Monday.
+    const result = validateGymWorkoutPlan(validPlan(), { min: 5, max: 7 })
+    expect(result.success).toBe(false)
+    if (result.success) return
+    expect(String(result.error)).toContain('Monday')
+  })
+
+  it('passes when the day meets the minimum', () => {
+    const plan = validPlan({
+      days: [{
+        day: 'Monday', focus: 'Full Body',
+        exercises: [
+          { exercise_id: 'back_squat', name: 'x', sets: 4, reps: '6', rest_seconds: 120, cue: 'x', muscle_group: 'Legs' },
+          { exercise_id: 'barbell_bench_press', name: 'x', sets: 4, reps: '6', rest_seconds: 120, cue: 'x', muscle_group: 'Chest' },
+          { exercise_id: 'barbell_row', name: 'x', sets: 4, reps: '6', rest_seconds: 90, cue: 'x', muscle_group: 'Back' },
+          { exercise_id: 'barbell_ohp', name: 'x', sets: 3, reps: '8', rest_seconds: 90, cue: 'x', muscle_group: 'Shoulders' },
+          { exercise_id: 'plank', name: 'x', sets: 3, reps: '45 sec', rest_seconds: 60, cue: 'x', muscle_group: 'Core' },
+        ],
+      }],
+    })
+    expect(validateGymWorkoutPlan(plan, { min: 5, max: 7 }).success).toBe(true)
+  })
+
+  it('skips the count check when no range is supplied (backward compatible)', () => {
+    expect(validateGymWorkoutPlan(validPlan()).success).toBe(true)
+  })
+})
+
+describe('validateGymWorkoutPlan — movement-pattern collapse guard (Phase 5 Part 5)', () => {
+  it('rejects a day where an "upper" session accidentally becomes four chest exercises', () => {
+    const plan = validPlan({
+      days: [{
+        day: 'Monday', focus: 'Upper',
+        exercises: [
+          { exercise_id: 'db_bench_press', name: 'x', sets: 3, reps: '8-10', rest_seconds: 90, cue: 'x', muscle_group: 'Chest' },
+          { exercise_id: 'barbell_bench_press', name: 'x', sets: 3, reps: '8-10', rest_seconds: 90, cue: 'x', muscle_group: 'Chest' },
+          { exercise_id: 'cable_chest_press', name: 'x', sets: 3, reps: '8-10', rest_seconds: 90, cue: 'x', muscle_group: 'Chest' },
+          { exercise_id: 'db_chest_fly', name: 'x', sets: 3, reps: '8-10', rest_seconds: 90, cue: 'x', muscle_group: 'Chest' },
+        ],
+      }],
+    })
+    const result = validateGymWorkoutPlan(plan)
+    expect(result.success).toBe(false)
+    if (result.success) return
+    expect(String(result.error)).toContain('movement pattern')
+  })
+
+  it('passes a genuinely balanced full-body day', () => {
+    const plan = validPlan({
+      days: [{
+        day: 'Monday', focus: 'Full Body',
+        exercises: [
+          { exercise_id: 'back_squat', name: 'x', sets: 4, reps: '6', rest_seconds: 120, cue: 'x', muscle_group: 'Legs' },
+          { exercise_id: 'barbell_bench_press', name: 'x', sets: 4, reps: '6', rest_seconds: 120, cue: 'x', muscle_group: 'Chest' },
+          { exercise_id: 'barbell_row', name: 'x', sets: 4, reps: '8', rest_seconds: 90, cue: 'x', muscle_group: 'Back' },
+          { exercise_id: 'plank', name: 'x', sets: 3, reps: '45 sec', rest_seconds: 60, cue: 'x', muscle_group: 'Core' },
+        ],
+      }],
+    })
+    expect(validateGymWorkoutPlan(plan).success).toBe(true)
+  })
+})
+
 describe('legacy Gym plan compatibility (Part 9 — do not touch, must remain readable)', () => {
   const legacyPlan = JSON.stringify({
     plan_name: 'Old Plan',
