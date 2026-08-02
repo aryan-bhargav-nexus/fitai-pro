@@ -1,18 +1,18 @@
-import Link from 'next/link'
+﻿import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import WorkoutTab from '@/components/member/WorkoutTab'
 import WorkoutBlockView from '@/components/individual-app/WorkoutBlockView'
-import EmptyState from '@/components/individual-app/EmptyState'
+import EmptyState from '@/components/ui/EmptyState'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { safeParseIndividualWorkoutPlan } from '@/lib/individual/planSchema'
 import { getActiveWorkout } from '@/lib/services/workout'
 
-// Training — "What should I train, and why?" (Phase 0.3, Section 4). Phase 3
+// Training â€” "What should I train, and why?" (Phase 0.3, Section 4). Phase 3
 // upgrades this from a shared-format viewer to Vytal Individual's own
 // Split A/B Training Intelligence view (WorkoutBlockView) whenever the
 // stored plan carries `format: "individual_v1"`. Any plan without that
-// discriminator — every existing Gym plan, every free-tier Individual
-// 3-day-taster, and every pre-Phase-3 Individual plan — falls back to the
+// discriminator â€” every existing Gym plan, every free-tier Individual
+// 3-day-taster, and every pre-Phase-3 Individual plan â€” falls back to the
 // original, unmodified WorkoutTab exactly as before. No plan is ever left
 // unrenderable by this upgrade.
 export default async function IndividualTrainingPage() {
@@ -20,7 +20,7 @@ export default async function IndividualTrainingPage() {
   const { data: { user } } = await supabase.auth.getUser()
 
   // Phase 1B: profile + current plan in ONE round trip (same proven
-  // `.eq('plans.is_current', true)` mechanism as Home — see that file's
+  // `.eq('plans.is_current', true)` mechanism as Home â€” see that file's
   // comment for the full proof). The VYRA-edits query below stays
   // sequential: it genuinely needs `plan.id` as a WHERE-clause value, which
   // only exists once this query resolves.
@@ -47,7 +47,7 @@ export default async function IndividualTrainingPage() {
     vyraEditedExerciseIds = new Set((edits || []).map(e => (e.new_value as { exercise_id?: string })?.exercise_id).filter((id): id is string => !!id))
   }
 
-  // Phase 2D Part 2 — Start Workout / Resume Workout. Only meaningful for
+  // Phase 2D Part 2 â€” Start Workout / Resume Workout. Only meaningful for
   // the individual_v1 view (WorkoutBlockView); the legacy WorkoutTab
   // fallback below has no exercise_id/tracking_modality to snapshot from,
   // so Phase 2C's startWorkout doesn't support it.

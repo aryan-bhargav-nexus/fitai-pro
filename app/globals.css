@@ -39,6 +39,33 @@ body {
   color: #fff;
 }
 
+/* Foundation Phase 1 — one global keyboard-focus ring, so every
+   interactive element (including ones that predate the shared UI
+   primitives) gets a visible, consistent focus indicator instead of
+   the browser default or nothing at all. Only fires for keyboard/
+   programmatic focus (:focus-visible), never on mouse click. */
+:focus-visible {
+  outline: 2px solid rgba(59,130,246,0.6);
+  outline-offset: 2px;
+}
+
+/* Foundation Phase 1 — global reduced-motion compatibility. Framer
+   Motion call sites already branch on useReducedMotion() individually;
+   this catches everything else (CSS keyframes/transitions/scroll
+   behavior) in one place so "prefers-reduced-motion" is honored even by
+   components that don't opt in explicitly. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer utilities {
   .text-balance { text-wrap: balance; }
   .no-scrollbar::-webkit-scrollbar { display: none; }

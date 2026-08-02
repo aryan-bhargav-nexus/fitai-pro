@@ -1,11 +1,11 @@
-import { createClient } from '@/lib/supabase/server'
+﻿import { createClient } from '@/lib/supabase/server'
 import NutritionTab from '@/components/member/NutritionTab'
 import NutritionPlanView from '@/components/individual-app/NutritionPlanView'
-import EmptyState from '@/components/individual-app/EmptyState'
+import EmptyState from '@/components/ui/EmptyState'
 import SectionHeader from '@/components/ui/SectionHeader'
 import { safeParseIndividualNutritionPlan } from '@/lib/individual/planSchema'
 
-// Nutrition — "What should I eat, and why?" (Phase 0.3, Section 4). Phase 3
+// Nutrition â€” "What should I eat, and why?" (Phase 0.3, Section 4). Phase 3
 // upgrades this to Vytal Individual's own NutritionPlanView whenever the
 // stored plan carries `format: "individual_v1"`; anything else (Gym plans,
 // free-tier locked nutrition, pre-Phase-3 plans) falls back to the original
@@ -14,7 +14,7 @@ export default async function IndividualNutritionPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Phase 1B: profile + current plan in ONE round trip — same proven
+  // Phase 1B: profile + current plan in ONE round trip â€” same proven
   // mechanism as Home/Training. VYRA-edits stays sequential (needs plan.id).
   const { data: profile } = await supabase
     .from('profiles')

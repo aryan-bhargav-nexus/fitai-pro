@@ -13,14 +13,9 @@ const config: Config = {
         surface: '#0a0a0a',
         card: '#111111',
         border: '#1a1a1a',
-        // Renamed from a leftover "gold" naming (an earlier brand direction)
-        // to the actual brand colors — Phase 1 website work. Verified zero
-        // live usage before renaming (only reference was in now-deleted dead
-        // code); values are unchanged, so nothing visually regresses.
         accent: {
           DEFAULT: '#3B82F6',
           light: '#22D3EE',
-          dark: '#A07830',
         },
       },
       fontFamily: {
@@ -28,14 +23,40 @@ const config: Config = {
         inter: ['var(--font-inter)', 'sans-serif'],
         mono: ['var(--font-dm-mono)', 'monospace'],
       },
-      backgroundImage: {
-        'accent-gradient': 'linear-gradient(135deg, #3B82F6 0%, #22D3EE 50%, #3B82F6 100%)',
-        'accent-radial': 'radial-gradient(ellipse at center, rgba(59,130,246,0.15) 0%, transparent 70%)',
+      // Foundation Phase 1 — semantic radius aliases. Values match the
+      // existing hand-picked radii already in use (Sheet's rounded-3xl,
+      // Card's rounded-2xl, Input/Button's rounded-xl, Chip's rounded-full)
+      // so this is purely additive naming, not a value change.
+      borderRadius: {
+        input: '0.75rem',
+        card: '1rem',
+        sheet: '1.5rem',
+        pill: '9999px',
       },
+      // Elevation scale — neutral, shadow-only (no color/glow) surfaces for
+      // lifted UI (dropdowns, tooltips, popovers, modals). Kept separate
+      // from the existing `accent`/`accent-lg`/`accent-sm` glow shadows,
+      // which stay as-is for the marketing site's decorative use. New
+      // shared primitives (DropdownMenu, Tooltip) should reach for these,
+      // not the accent glows — Objective 5's "reduce unnecessary glow."
       boxShadow: {
         accent: '0 0 20px rgba(59,130,246,0.3)',
         'accent-lg': '0 0 40px rgba(59,130,246,0.4)',
         'accent-sm': '0 0 10px rgba(59,130,246,0.2)',
+        'elevation-1': '0 1px 2px rgba(0,0,0,0.4)',
+        'elevation-2': '0 4px 16px rgba(0,0,0,0.45)',
+        'elevation-3': '0 12px 32px rgba(0,0,0,0.55)',
+      },
+      // Motion timing scale mirroring lib/motion.ts's MOTION_FAST/STANDARD,
+      // exposed as Tailwind utilities (duration-fast, duration-standard) for
+      // components that use CSS transitions instead of Framer Motion.
+      transitionDuration: {
+        fast: '150ms',
+        standard: '200ms',
+      },
+      backgroundImage: {
+        'accent-gradient': 'linear-gradient(135deg, #3B82F6 0%, #22D3EE 50%, #3B82F6 100%)',
+        'accent-radial': 'radial-gradient(ellipse at center, rgba(59,130,246,0.15) 0%, transparent 70%)',
       },
       animation: {
         'pulse-accent': 'pulse-accent 2s ease-in-out infinite',
