@@ -14,7 +14,7 @@ import Act10FinalCta from '@/components/individual/marketing/Act10FinalCta'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 
 const TITLE = 'Vytal Individual | Personal Fitness Intelligence, Powered by VYRA'
-const DESCRIPTION = 'Training and nutrition plans built around your equipment, goals and body — plus VYRA, an AI companion that explains every recommendation and never changes your plan without asking.'
+const DESCRIPTION = 'Training and nutrition plans built around your equipment, goals and body — plus VYRA, your companion throughout, explaining every recommendation and never changing your plan without asking.'
 const PAGE_URL = 'https://getvytal.in/individual'
 
 // Phase 5 Part 3 — the full Vytal Individual marketing experience, replacing

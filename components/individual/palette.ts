@@ -1,14 +1,24 @@
-// Vytal Individual's own color system — deliberately distinct from the
-// gym platform's black/cyan palette (see the project brief) while keeping
-// the same brand blue, so the page feels different but unmistakably Vytal.
+// Vytal Individual's color system — unified onto the single Vytal brand
+// accent (brand decision, Phase 5): the shared blue -> cyan gradient,
+// matching Gyms/Trainers exactly instead of the earlier deliberately-distinct
+// blue->emerald treatment. Export names are unchanged so nothing importing
+// this module breaks; `emerald` is kept as a name for backwards
+// compatibility but now points at the brand cyan (#22D3EE) rather than a
+// separate green accent. `bg` stays a near-black (not pure #000000) rather
+// than matching GYM_COLORS.bg exactly — this file is also the shared source
+// of truth for the Individual vs Gym *product* dashboards
+// (lib/design/memberTokens.ts, components/workout/palette.ts), which rely on
+// the two contexts resolving to visibly distinct backgrounds (see
+// __tests__/workoutPalette.test.ts, __tests__/uiPrimitives.test.ts) — that
+// product-level distinction is out of scope for this marketing pass.
 export const INDIVIDUAL_COLORS = {
   bg: '#071018',
   card: '#111827',
   cardBorder: 'rgba(255,255,255,0.08)',
   cardBorderHover: 'rgba(59,130,246,0.35)',
   blue: '#3B82F6',
-  emerald: '#10B981',
-  gradient: 'linear-gradient(135deg, #3B82F6, #10B981)',
+  emerald: '#22D3EE',
+  gradient: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
   textMuted: '#9CA3AF',
   textFaint: '#5B6472',
 } as const

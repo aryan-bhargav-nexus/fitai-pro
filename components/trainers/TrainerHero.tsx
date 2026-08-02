@@ -13,11 +13,11 @@ export default function TrainerHero() {
     : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay, ease: 'easeOut' as const } }
 
   return (
-    <section className="relative w-full pt-32 pb-20 px-4 sm:px-6 overflow-hidden">
+    <section className="relative w-full pt-32 pb-24 sm:pb-28 lg:pb-32 px-4 sm:px-6 overflow-hidden">
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10"
-        style={{ background: `radial-gradient(ellipse 70% 50% at 50% -10%, ${TRAINER_COLORS.accentSoft} 0%, transparent 60%)` }}
+        className="absolute left-1/2 -translate-x-1/2 -top-24 w-[560px] h-[560px] max-w-full rounded-full -z-10"
+        style={{ background: TRAINER_COLORS.accentSoft, filter: 'blur(120px)' }}
       />
       <div className="max-w-3xl mx-auto text-center">
         <motion.div
@@ -32,7 +32,7 @@ export default function TrainerHero() {
           {...fadeUp(0.08)}
           className="font-syne font-black text-white text-4xl sm:text-5xl md:text-6xl leading-[1.08] mb-6"
         >
-          Your coaching.<br />Powered by intelligence.
+          Your coaching.<br />Scaled, not diluted.
         </motion.h1>
 
         <motion.p {...fadeUp(0.16)} className="text-white/55 text-base sm:text-lg leading-relaxed max-w-xl mx-auto mb-10">
@@ -45,7 +45,7 @@ export default function TrainerHero() {
           <Link
             href="/get-started?audience=trainer"
             className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-black text-base text-center transition-opacity hover:opacity-90"
-            style={{ background: TRAINER_COLORS.gradient, boxShadow: '0 0 36px rgba(96,165,250,0.3)' }}
+            style={{ background: TRAINER_COLORS.gradient, boxShadow: '0 0 36px rgba(59,130,246,0.3)' }}
           >
             Get Started
           </Link>

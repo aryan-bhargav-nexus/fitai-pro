@@ -17,7 +17,7 @@ export default function TrainerProblem() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6">
+    <section className="w-full py-24 sm:py-28 lg:py-32 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto text-center mb-12">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}

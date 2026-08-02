@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import { INDIVIDUAL_COLORS, glassCard } from '../palette'
-import { VYRA_NAME, VYRA_POSITIONING } from '@/lib/individual/vyra'
+import { VYRA_NAME } from '@/lib/individual/vyra'
 
 const CAPABILITIES = [
   {
@@ -30,25 +30,23 @@ const NOT_LIST = [
   'Not a voice assistant, and it doesn’t analyse your exercise form on camera.',
 ]
 
-// Act 6 — VYRA, the major section. Every capability claim maps directly to
-// Phase 4 / Phase 4 Finalization: vyraContext.ts (context assembly),
-// vyraIntent.ts (understanding), vyraMutations.ts (controlled, confirmed
-// plan edits — replace_exercise, replace_meal_item, replace_meal,
-// add_recurring_dietary_constraint), vyraMemory.ts (durable memory),
-// checkinEligibility.ts / checkinPatterns.ts (adaptive check-ins and
-// pattern-triggered adaptation proposals). The "not" list exists because
-// Phase 5 explicitly forbids implying capabilities VYRA does not have.
+// Act 6 — VYRA, the major section. Introduced as a brand concept — a
+// fitness companion / presence that stays with you through the journey —
+// never as an AI feature. Deliberately no implementation language ("model",
+// "machine learning", "powered by [provider]") and no floating-chatbot
+// visual: the orb below is a calm, abstract presence (visually consistent
+// with components/individual-app/VyraOrb.tsx), with room reserved for
+// future animation rather than an interactive widget metaphor. Capability
+// claims below still map to the real product (vyraContext.ts, vyraIntent.ts,
+// vyraMutations.ts, vyraMemory.ts, checkinEligibility.ts /
+// checkinPatterns.ts) but are written in outcome language, not technical
+// language. The "not" list exists because Phase 5 explicitly forbids
+// implying capabilities VYRA does not have.
 export default function Act06Vyra() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section id="vyra" className="relative w-full py-28 px-4 sm:px-6 overflow-hidden scroll-mt-20">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10"
-        style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 30%, rgba(59,130,246,0.14) 0%, transparent 65%)' }}
-      />
-
+    <section id="vyra" className="relative w-full py-28 sm:py-36 px-4 sm:px-6 overflow-hidden scroll-mt-20">
       <div className="max-w-5xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -57,16 +55,17 @@ export default function Act06Vyra() {
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <motion.div
-            animate={reduceMotion ? undefined : { boxShadow: ['0 0 0px rgba(59,130,246,0.0)', '0 0 40px rgba(59,130,246,0.35)', '0 0 0px rgba(59,130,246,0.0)'] }}
-            transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+          {/* Calm, abstract presence — space reserved for a future gentle
+              animation. No chat-bubble or widget imagery on purpose. */}
+          <div
+            aria-hidden="true"
             className="w-16 h-16 rounded-full mx-auto mb-6"
-            style={{ background: INDIVIDUAL_COLORS.gradient }}
+            style={{ background: INDIVIDUAL_COLORS.gradient, boxShadow: '0 0 32px rgba(59,130,246,0.25)' }}
           />
           <h2 className="font-syne font-black text-4xl sm:text-5xl text-white mb-4">{VYRA_NAME}</h2>
-          <p className="text-sm font-semibold mb-5" style={{ color: INDIVIDUAL_COLORS.blue }}>{VYRA_POSITIONING}</p>
+          <p className="text-sm font-semibold mb-5" style={{ color: INDIVIDUAL_COLORS.blue }}>Your fitness companion, with you throughout</p>
           <p className="text-white/50 text-base leading-relaxed max-w-lg mx-auto">
-            Your AI companion inside Vytal Individual — grounded in your own data, transparent about
+            VYRA is always with you inside Vytal Individual — grounded in your own data, transparent about
             every recommendation, and never in control of your plan without your say-so.
           </p>
         </motion.div>

@@ -17,7 +17,7 @@ export default function TrainerPlans() {
   const plans = plansForAudience('trainer')
 
   return (
-    <section id="plans" className="w-full py-24 px-4 sm:px-6 scroll-mt-20">
+    <section id="plans" className="w-full py-24 sm:py-28 lg:py-32 px-4 sm:px-6 scroll-mt-20">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -44,7 +44,7 @@ export default function TrainerPlans() {
               style={p.highlight ? { ...glassCard, border: `1px solid ${TRAINER_COLORS.accent}66` } : glassCard}
             >
               {p.highlight && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-black" style={{ background: TRAINER_COLORS.gradient }}>
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-black" style={{ background: TRAINER_COLORS.accent }}>
                   Most popular
                 </div>
               )}
@@ -56,7 +56,7 @@ export default function TrainerPlans() {
               <Link
                 href={`/get-started?audience=trainer&tier=${p.key}`}
                 className="block text-center px-5 py-2.5 rounded-xl font-semibold text-sm"
-                style={{ background: TRAINER_COLORS.gradient, color: '#000' }}
+                style={{ background: TRAINER_COLORS.accent, color: '#000' }}
               >
                 Get Started
               </Link>

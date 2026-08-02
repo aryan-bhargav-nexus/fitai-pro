@@ -8,7 +8,7 @@ export default function TrainerFinalCta() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6">
+    <section className="w-full py-24 sm:py-28 lg:py-32 px-4 sm:px-6">
       <motion.div
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -26,7 +26,7 @@ export default function TrainerFinalCta() {
         <Link
           href="/get-started?audience=trainer"
           className="inline-block px-9 py-4 rounded-full font-bold text-black text-base transition-opacity hover:opacity-90"
-          style={{ background: TRAINER_COLORS.gradient, boxShadow: '0 0 30px rgba(96,165,250,0.25)' }}
+          style={{ background: TRAINER_COLORS.accent }}
         >
           Get Started →
         </Link>

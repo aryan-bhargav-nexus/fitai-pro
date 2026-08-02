@@ -16,7 +16,7 @@ export default function Act03PersonalIntelligence() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section id="product" className="w-full py-24 px-4 sm:px-6 scroll-mt-20">
+    <section id="product" className="w-full py-24 sm:py-32 px-4 sm:px-6 scroll-mt-20">
       <div className="max-w-5xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}

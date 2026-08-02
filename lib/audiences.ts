@@ -24,7 +24,7 @@ export const audiences: Record<AudienceKey, Audience> = {
     key: 'gyms',
     label: 'Gyms',
     navLabel: 'For Gyms',
-    path: '/gyms-legacy',
+    path: '/gyms',
     accent: '#3B82F6',
     badge: '✦ For Gyms & Studios',
     heroTitle: 'Know which members need attention — before they quit',

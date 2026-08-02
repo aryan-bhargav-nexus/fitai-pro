@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { TRAINER_COLORS, glassCard } from './palette'
 
 const WITHOUT = ['Manual client context, held in your own head or notes', 'Repeated plan creation from scratch for every client', 'Scattered progress data across tools', 'More admin as your roster grows', 'Harder to personalize at scale']
-const WITH = ['Structured client intelligence in one place', 'AI-assisted personalization for every client', 'Centralized progress context', 'Body-composition intelligence where you have the data', 'More of your time back for actual coaching']
+const WITH = ['Structured client intelligence in one place', 'Personalized plans for every client, generated in minutes', 'Centralized progress context', 'Body-composition intelligence where you have the data', 'More of your time back for actual coaching']
 
 // Phase 6.5 Section 8 — Before vs With Vytal. No exaggerated time-saving
 // claims (no fabricated "save 10 hours/week" figure — nothing in this
@@ -13,7 +13,7 @@ export default function TrainerComparison() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6">
+    <section className="w-full py-24 sm:py-28 lg:py-32 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}

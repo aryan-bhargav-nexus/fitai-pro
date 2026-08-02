@@ -19,7 +19,7 @@ export default function Act08Adaptation() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section id="how-it-works" className="w-full py-24 px-4 sm:px-6 scroll-mt-20">
+    <section id="how-it-works" className="w-full py-24 sm:py-32 px-4 sm:px-6 scroll-mt-20">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -40,12 +40,12 @@ export default function Act08Adaptation() {
           <div
             aria-hidden="true"
             className="hidden sm:block absolute top-4 left-0 right-0 h-px"
-            style={{ background: 'linear-gradient(90deg, rgba(59,130,246,0.35), rgba(16,185,129,0.35))' }}
+            style={{ background: 'rgba(59,130,246,0.3)' }}
           />
           <div
             aria-hidden="true"
             className="sm:hidden absolute top-0 bottom-0 left-4 w-px"
-            style={{ background: 'linear-gradient(180deg, rgba(59,130,246,0.35), rgba(16,185,129,0.35))' }}
+            style={{ background: 'rgba(59,130,246,0.3)' }}
           />
 
           {STEPS.map((step, i) => (
@@ -59,7 +59,7 @@ export default function Act08Adaptation() {
             >
               <div
                 className="relative z-10 w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-xs font-bold text-black"
-                style={{ background: INDIVIDUAL_COLORS.gradient }}
+                style={{ background: INDIVIDUAL_COLORS.blue }}
               >
                 {i + 1}
               </div>

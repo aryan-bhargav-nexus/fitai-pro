@@ -17,8 +17,8 @@ export default function TrainerIntelligenceSection() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="relative w-full py-28 px-4 sm:px-6 overflow-hidden">
-      <div aria-hidden="true" className="absolute inset-0 -z-10" style={{ background: `radial-gradient(ellipse 80% 60% at 50% 30%, ${TRAINER_COLORS.accentSoft} 0%, transparent 65%)` }} />
+    <section className="relative w-full py-28 lg:py-36 px-4 sm:px-6 overflow-hidden">
+      <div aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-[640px] h-[400px] max-w-full rounded-full -z-10" style={{ background: TRAINER_COLORS.accentSoft, filter: 'blur(140px)' }} />
 
       <div className="max-w-4xl mx-auto text-center">
         <motion.div

@@ -14,7 +14,7 @@ import { BOOK_DEMO_HREF } from '../navigation/HomeNav'
 // reads as a continuation of the atmosphere rather than an interruption.
 export default function ContextualCTA({ label, cta = 'Book a Demo' }: { label: string; cta?: string }) {
   return (
-    <section className="relative isolate w-full px-4 sm:px-6 py-10 md:py-14 overflow-hidden">
+    <section className="relative isolate w-full px-4 sm:px-6 py-14 md:py-20 overflow-hidden">
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none"

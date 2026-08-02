@@ -99,7 +99,7 @@ export default function BookDemoForm() {
         </div>
         <h3 className="font-syne font-black text-2xl text-white mb-2">You&rsquo;re on the list.</h3>
         <p className="text-white/50 text-sm leading-relaxed max-w-sm mx-auto">
-          We&rsquo;ve received your details and will reach out to arrange the conversation.
+          We&rsquo;ve received your details and will reach out shortly to schedule a time.
         </p>
       </motion.div>
     )
@@ -192,7 +192,11 @@ export default function BookDemoForm() {
         {status === 'submitting' ? 'Submitting…' : 'Request Demo'}
       </button>
 
-      <p className="text-white/25 text-[11px] leading-relaxed mt-4">
+      <p className="text-white/35 text-xs leading-relaxed mt-3">
+        We&rsquo;ll reach out shortly to schedule a time — no commitment either way.
+      </p>
+
+      <p className="text-white/25 text-[11px] leading-relaxed mt-3">
         By submitting, you agree that Vytal may contact you about your demo request. See our{' '}
         <a href="/privacy" className="underline hover:text-white/40">Privacy Policy</a>.
       </p>

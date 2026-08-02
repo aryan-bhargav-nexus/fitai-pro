@@ -1,16 +1,15 @@
-// Vytal for Personal Trainers — its own accent, distinct from Vytal
-// Individual's blue/emerald and the Gym product's blue/cyan, while staying
-// unmistakably Vytal (same near-black base, same font-syne headline system).
-// Matches the accent already established in lib/audience-labels.ts (#60A5FA)
-// and app/trainers/page.tsx (Phase 5) so nothing about the identity drifts
-// between the label system and the marketing page.
+// Vytal for Personal Trainers — unified with the single Vytal brand palette
+// used across all marketing sites (same accent, gradient, and near-black
+// base as the shared Tailwind tokens: accent.DEFAULT #3B82F6, accent.light
+// #22D3EE). Kept as its own module so trainers components don't need to
+// import Tailwind config directly, but the values now match exactly.
 export const TRAINER_COLORS = {
   bg: '#000000',
   card: '#0a0a0a',
   cardBorder: 'rgba(255,255,255,0.08)',
-  accent: '#60A5FA',
-  accentSoft: 'rgba(96,165,250,0.12)',
-  gradient: 'linear-gradient(135deg, #60A5FA, #22D3EE)',
+  accent: '#3B82F6',
+  accentSoft: 'rgba(59,130,246,0.12)',
+  gradient: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
   textMuted: 'rgba(255,255,255,0.5)',
   textFaint: 'rgba(255,255,255,0.3)',
 } as const

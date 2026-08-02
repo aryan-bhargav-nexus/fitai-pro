@@ -15,7 +15,7 @@ export default function TrainerHowItWorks() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section id="how-it-works" className="w-full py-24 px-4 sm:px-6 scroll-mt-20">
+    <section id="how-it-works" className="w-full py-24 sm:py-28 lg:py-32 px-4 sm:px-6 scroll-mt-20">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -31,8 +31,8 @@ export default function TrainerHowItWorks() {
         </motion.div>
 
         <div className="relative flex flex-col sm:flex-row sm:items-start sm:justify-between gap-10 sm:gap-4">
-          <div aria-hidden="true" className="hidden sm:block absolute top-4 left-0 right-0 h-px" style={{ background: `linear-gradient(90deg, ${TRAINER_COLORS.accent}55, transparent)` }} />
-          <div aria-hidden="true" className="sm:hidden absolute top-0 bottom-0 left-4 w-px" style={{ background: `linear-gradient(180deg, ${TRAINER_COLORS.accent}55, transparent)` }} />
+          <div aria-hidden="true" className="hidden sm:block absolute top-4 left-0 right-0 h-px bg-white/10" />
+          <div aria-hidden="true" className="sm:hidden absolute top-0 bottom-0 left-4 w-px bg-white/10" />
 
           {STEPS.map((step, i) => (
             <motion.div
@@ -43,7 +43,7 @@ export default function TrainerHowItWorks() {
               transition={{ duration: 0.5, delay: reduceMotion ? 0 : i * 0.12 }}
               className="relative flex sm:flex-col items-start gap-4 sm:gap-5 sm:flex-1"
             >
-              <div className="relative z-10 w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-xs font-bold text-black" style={{ background: TRAINER_COLORS.gradient }}>
+              <div className="relative z-10 w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-xs font-bold text-black" style={{ background: TRAINER_COLORS.accent }}>
                 {i + 1}
               </div>
               <div className="sm:pr-4">

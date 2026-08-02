@@ -17,7 +17,7 @@ export default function Act01Problem() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="relative w-full pt-32 pb-20 px-4 sm:px-6 overflow-hidden">
+    <section className="relative w-full pt-32 pb-24 sm:pb-32 px-4 sm:px-6 overflow-hidden">
       <div className="max-w-3xl mx-auto text-center">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}

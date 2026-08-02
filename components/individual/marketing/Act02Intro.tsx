@@ -11,16 +11,7 @@ export default function Act02Intro() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="relative w-full pt-16 pb-28 px-4 sm:px-6 overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10"
-        style={{
-          background: `radial-gradient(ellipse 70% 50% at 50% -10%, rgba(59,130,246,0.16) 0%, transparent 60%),
-                       radial-gradient(ellipse 60% 40% at 80% 10%, rgba(16,185,129,0.10) 0%, transparent 60%)`,
-        }}
-      />
-
+    <section className="relative w-full pt-20 sm:pt-24 pb-28 sm:pb-32 px-4 sm:px-6 overflow-hidden">
       <div className="max-w-3xl mx-auto text-center">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -52,8 +43,8 @@ export default function Act02Intro() {
           className="text-white/50 text-base sm:text-lg leading-relaxed max-w-xl mx-auto mb-10"
         >
           Training and nutrition plans that understand your equipment, your goals and your body —
-          plus VYRA, an AI companion that explains every recommendation and never changes your plan
-          without asking. Built on the same Vytal Intelligence platform trusted by gyms.
+          plus VYRA, with you throughout to explain every recommendation and never change your plan
+          without asking. Built on the same platform trusted by gyms.
         </motion.p>
 
         <motion.div
@@ -66,7 +57,7 @@ export default function Act02Intro() {
           <a
             href="#pricing"
             className="inline-block px-8 py-3.5 rounded-full font-semibold text-black text-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-            style={{ background: INDIVIDUAL_COLORS.gradient }}
+            style={{ background: INDIVIDUAL_COLORS.blue }}
           >
             See plans &amp; pricing
           </a>

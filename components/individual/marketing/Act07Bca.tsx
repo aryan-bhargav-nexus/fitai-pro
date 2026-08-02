@@ -10,7 +10,7 @@ export default function Act07Bca() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6">
+    <section className="w-full py-24 sm:py-32 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto grid sm:grid-cols-[1fr_1.3fr] gap-10 items-center">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}

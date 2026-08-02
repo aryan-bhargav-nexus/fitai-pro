@@ -5,7 +5,7 @@ import { TRAINER_COLORS, glassCard } from './palette'
 
 const CAPABILITIES = [
   { title: 'Client Intelligence', desc: 'Every client’s goals, history, equipment and constraints organized in one place — not scattered across notes, spreadsheets and memory.' },
-  { title: 'Training', desc: 'AI-assisted personalized training plans, built around each client’s own goals, experience and available equipment.' },
+  { title: 'Training', desc: 'Personalized training plans built around each client’s own goals, experience and available equipment.' },
   { title: 'Nutrition', desc: 'Personalized nutrition guidance generated alongside each client’s training plan, matched to their stated goal and dietary preferences.' },
   { title: 'Body Composition', desc: 'Add a client’s body composition (BCA) report and Vytal factors it into their assessment and progress view.' },
   { title: 'Progress', desc: 'A clear view of how each client’s body composition is trending over time, not just a single snapshot.' },
@@ -25,7 +25,7 @@ export default function TrainerCapabilities() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6">
+    <section className="w-full py-24 sm:py-28 lg:py-32 px-4 sm:px-6">
       <div className="max-w-5xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}

@@ -18,7 +18,7 @@ export default function Act04Training() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6">
+    <section className="w-full py-24 sm:py-32 px-4 sm:px-6">
       <div className="max-w-5xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -46,7 +46,7 @@ export default function Act04Training() {
               className="rounded-3xl p-6 sm:p-7"
               style={glassCard}
             >
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-4 text-xs font-bold text-black" style={{ background: INDIVIDUAL_COLORS.gradient }}>
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-4 text-xs font-bold text-black" style={{ background: INDIVIDUAL_COLORS.blue }}>
                 {i + 1}
               </div>
               <h3 className="font-syne font-bold text-lg text-white mb-2">{p.title}</h3>

@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import Footer from '@/components/landing/Footer'
+import HomeNav from '@/components/home-story/navigation/HomeNav'
+import HomeFooter from '@/components/home-story/footer/HomeFooter'
 
 const principles = [
   {
@@ -19,21 +20,22 @@ const principles = [
   },
 ]
 
+// About page polish (Phase 3 brand pass) — now shares HomeNav/HomeFooter
+// with the rest of the site instead of its own one-off nav and Footer, so
+// this reads as the same site rather than a bolted-on page. The blue→cyan
+// gradient is pulled back to two signature moments (the headline and the
+// closing CTA) instead of appearing on nearly every element; everything
+// else uses plain white/opacity text so those two moments still stand out.
 export default function AboutContent() {
   return (
     <main className="bg-black">
-      <nav className="fixed top-0 left-0 right-0 z-50 px-5 py-4 flex items-center justify-between" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(16px)' }}>
-        <Link href="/" className="font-syne font-black text-2xl sm:text-3xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          Vytal
-        </Link>
-        <Link href="/book-demo" className="text-sm text-white/60 hover:text-white transition-colors">Book a demo</Link>
-      </nav>
+      <HomeNav />
 
-      <section className="max-w-3xl mx-auto px-5 pt-36 pb-16 text-center">
+      <section className="max-w-3xl mx-auto px-5 pt-40 pb-20 text-center">
         <motion.span
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-          className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest mb-6"
-          style={{ background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.35)', color: '#22D3EE' }}
+          className="inline-block text-xs font-semibold uppercase tracking-widest mb-6"
+          style={{ color: '#22D3EE' }}
         >
           Our story
         </motion.span>
@@ -53,7 +55,7 @@ export default function AboutContent() {
         </motion.p>
       </section>
 
-      <section className="max-w-3xl mx-auto px-5 pb-16">
+      <section className="max-w-3xl mx-auto px-5 pb-20 md:pb-24">
         <div className="rounded-2xl p-7 sm:p-9 space-y-5" style={{ background: 'rgba(13,13,13,0.8)', border: '1px solid #1a1a1a' }}>
           <p className="text-white/65 text-base leading-relaxed">
             In most gyms, a member fills a form, gets a body composition report, and then receives a
@@ -74,11 +76,11 @@ export default function AboutContent() {
         </div>
       </section>
 
-      <section className="max-w-3xl mx-auto px-5 pb-16">
+      <section className="max-w-3xl mx-auto px-5 pb-20 md:pb-24">
         <div className="rounded-2xl p-7 sm:p-9 flex flex-col sm:flex-row items-start gap-6" style={{ background: 'rgba(13,13,13,0.8)', border: '1px solid #1a1a1a' }}>
           <div
-            className="w-16 h-16 rounded-2xl flex items-center justify-center font-syne font-black text-2xl text-black shrink-0"
-            style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+            className="w-16 h-16 rounded-2xl flex items-center justify-center font-syne font-black text-2xl text-white shrink-0"
+            style={{ background: '#111', border: '1px solid #262626' }}
           >
             AB
           </div>
@@ -95,8 +97,8 @@ export default function AboutContent() {
         </div>
       </section>
 
-      <section className="max-w-4xl mx-auto px-5 pb-16">
-        <h2 className="font-syne font-black text-2xl sm:text-3xl text-white text-center mb-8">What we believe</h2>
+      <section className="max-w-4xl mx-auto px-5 pb-24 md:pb-32">
+        <h2 className="font-syne font-black text-2xl sm:text-3xl text-white text-center mb-10">What we believe</h2>
         <div className="grid sm:grid-cols-3 gap-4">
           {principles.map((p) => (
             <div key={p.title} className="rounded-2xl p-6" style={{ background: 'rgba(13,13,13,0.8)', border: '1px solid #1a1a1a' }}>
@@ -107,13 +109,13 @@ export default function AboutContent() {
         </div>
       </section>
 
-      <section className="max-w-3xl mx-auto px-5 pb-24 text-center">
+      <section className="max-w-3xl mx-auto px-5 pb-24 md:pb-32 text-center">
         <Link href="/book-demo" className="inline-block px-8 py-4 rounded-full font-semibold text-black text-base" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 36px rgba(59,130,246,0.4)' }}>
           Book a live demo →
         </Link>
       </section>
 
-      <Footer />
+      <HomeFooter />
     </main>
   )
 }

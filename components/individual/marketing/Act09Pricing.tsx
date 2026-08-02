@@ -46,7 +46,7 @@ export default function Act09Pricing() {
   }
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6" id="pricing">
+    <section className="w-full py-24 sm:py-32 px-4 sm:px-6" id="pricing">
       <div className="max-w-4xl mx-auto">
         <motion.div
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
@@ -82,7 +82,7 @@ export default function Act09Pricing() {
               {t.highlight && (
                 <div
                   className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-black"
-                  style={{ background: INDIVIDUAL_COLORS.gradient }}
+                  style={{ background: INDIVIDUAL_COLORS.blue }}
                 >
                   Most popular
                 </div>
@@ -104,7 +104,7 @@ export default function Act09Pricing() {
                 href={`/individual/signup?tier=${t.key}`}
                 onClick={() => chooseTier(t.key)}
                 className="block w-full text-center px-5 py-3 rounded-xl font-semibold text-sm transition-opacity hover:opacity-90"
-                style={t.highlight ? { background: INDIVIDUAL_COLORS.gradient, color: '#000' } : { background: 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: '#fff' }}
+                style={t.highlight ? { background: INDIVIDUAL_COLORS.blue, color: '#000' } : { background: 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: '#fff' }}
               >
                 Choose {t.name}
               </Link>

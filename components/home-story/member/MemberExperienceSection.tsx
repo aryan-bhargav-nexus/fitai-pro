@@ -122,7 +122,7 @@ export default function MemberExperienceSection() {
   }, [])
 
   return (
-    <section ref={sectionRef} id="member-experience" className="relative isolate w-full py-16 md:py-24 px-4 sm:px-6" style={{ background: '#060606' }}>
+    <section ref={sectionRef} id="member-experience" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
       <StoryAtmosphere act={2} />
       <div className="max-w-6xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-16 md:mb-20">

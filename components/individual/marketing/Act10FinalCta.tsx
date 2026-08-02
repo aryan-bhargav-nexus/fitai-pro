@@ -11,7 +11,7 @@ export default function Act10FinalCta() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <section className="w-full py-24 px-4 sm:px-6">
+    <section className="w-full py-24 sm:py-32 px-4 sm:px-6">
       <motion.div
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -30,7 +30,7 @@ export default function Act10FinalCta() {
         <Link
           href="/individual/signup"
           className="inline-block px-9 py-4 rounded-full font-bold text-black text-base transition-opacity hover:opacity-90"
-          style={{ background: INDIVIDUAL_COLORS.gradient, boxShadow: '0 0 30px rgba(16,185,129,0.25)' }}
+          style={{ background: INDIVIDUAL_COLORS.gradient }}
         >
           Get Started →
         </Link>
