@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 interface PrivacyActionsProps {
   hasPendingDeletion: boolean
@@ -69,14 +71,14 @@ export default function PrivacyActions({ hasPendingDeletion }: PrivacyActionsPro
   }
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-      <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+      <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${tokens.border}` }}>
         <div>
-          <div className="text-white/80 text-sm font-medium">Export my data</div>
-          <div className="text-white/30 text-xs mt-0.5">A complete, usable copy of everything Vytal holds about you</div>
+          <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>Export my data</div>
+          <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>A complete, usable copy of everything Vytal holds about you</div>
         </div>
         <button type="button" onClick={exportData} disabled={exporting}
-          className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0 ml-4" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}>
+          className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0 ml-4" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
           {exporting ? 'Exporting...' : 'Export'}
         </button>
       </div>
@@ -84,26 +86,26 @@ export default function PrivacyActions({ hasPendingDeletion }: PrivacyActionsPro
       <div className="px-5 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-white/80 text-sm font-medium">Delete my account &amp; data</div>
-            <div className="text-white/30 text-xs mt-0.5">Permanent, subject only to disclosed legal retention</div>
+            <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>Delete my account &amp; data</div>
+            <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>Permanent, subject only to disclosed legal retention</div>
           </div>
           {pending ? (
-            <span className="text-xs px-4 py-2 rounded-xl shrink-0 ml-4" style={{ background: 'rgba(239,68,68,0.12)', color: '#F87171' }}>Request pending</span>
+            <span className="text-xs px-4 py-2 rounded-xl shrink-0 ml-4" style={{ background: `${tokens.danger}1F`, color: tokens.danger }}>Request pending</span>
           ) : (
             <button type="button" onClick={() => setConfirming(true)}
-              className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0 ml-4" style={{ background: 'rgba(239,68,68,0.12)', color: '#F87171' }}>
+              className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0 ml-4" style={{ background: `${tokens.danger}1F`, color: tokens.danger }}>
               Request deletion
             </button>
           )}
         </div>
         {confirming && (
-          <div className="mt-4 rounded-xl p-4" style={{ background: '#0a0a0a', border: '1px solid rgba(239,68,68,0.25)' }}>
-            <p className="text-white/60 text-xs leading-relaxed mb-3">
+          <div className="mt-4 rounded-xl p-4" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.danger}40` }}>
+            <p className="text-xs leading-relaxed mb-3" style={{ color: tokens.textSecondary }}>
               This submits a request to permanently delete your Vytal Individual account and data. It does not happen instantly — you&rsquo;ll be contacted to confirm before anything is removed.
             </p>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setConfirming(false)} className="text-xs px-4 py-2 rounded-xl" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}>Cancel</button>
-              <button type="button" onClick={requestDeletion} disabled={requesting} className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: '#F87171', color: '#000' }}>
+              <button type="button" onClick={() => setConfirming(false)} className="text-xs px-4 py-2 rounded-xl" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>Cancel</button>
+              <button type="button" onClick={requestDeletion} disabled={requesting} className="text-xs px-4 py-2 rounded-xl font-semibold text-black" style={{ background: tokens.danger }}>
                 {requesting ? 'Submitting...' : 'Confirm request'}
               </button>
             </div>

@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 export type BcaReminderKind = 'never' | 'due'
 
@@ -60,27 +62,27 @@ export default function BcaReminderBanner({ kind, remaining }: BcaReminderBanner
   return (
     <div
       className="rounded-2xl p-5 md:p-6 mb-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"
-      style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+      style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
     >
       <div className="flex-1">
-        <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: INDIVIDUAL_COLORS.emerald }}>
+        <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: tokens.accentSecondary }}>
           {copy.eyebrow}
         </div>
-        <div className="text-white font-semibold text-sm mb-1">{copy.title}</div>
-        <p className="text-white/40 text-xs leading-relaxed max-w-md">
+        <div className="font-semibold text-sm mb-1" style={{ color: tokens.textPrimary }}>{copy.title}</div>
+        <p className="text-xs leading-relaxed max-w-md" style={{ color: tokens.textMuted }}>
           {outOfScans
             ? "You've used your available analyses for this period. Upgrade to add another BCA and keep your progress tracking current."
             : copy.body}
         </p>
       </div>
       <div className="flex items-center gap-3 shrink-0">
-        <button type="button" onClick={dismiss} className="text-white/30 text-xs hover:text-white/60 transition-colors">
+        <button type="button" onClick={dismiss} className="text-xs transition-colors" style={{ color: tokens.textMuted }}>
           Maybe later
         </button>
         <Link
           href={outOfScans ? '/upgrade' : '/individual/app/bca'}
           className="px-4 py-2.5 rounded-xl font-semibold text-black text-xs whitespace-nowrap"
-          style={{ background: INDIVIDUAL_COLORS.gradient }}
+          style={{ background: tokens.accentGradient }}
         >
           {outOfScans ? 'Upgrade' : copy.cta}
         </Link>

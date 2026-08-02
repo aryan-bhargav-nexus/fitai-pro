@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { resolveBrandTokens } from '@/lib/design/theme'
 
 interface CheckinRow {
   id: string
@@ -28,6 +29,7 @@ const DIMENSIONS: { key: keyof CheckinRow; label: string }[] = [
 // their gym checkins" policy) is what actually enforces gym-scoping here.
 export default function MemberCheckinHistory({ memberId }: { memberId: string }) {
   const supabase = createClient()
+  const tokens = resolveBrandTokens('gym')
   const [loading, setLoading] = useState(true)
   const [checkins, setCheckins] = useState<CheckinRow[]>([])
 
@@ -49,28 +51,28 @@ export default function MemberCheckinHistory({ memberId }: { memberId: string })
 
   if (loading) return null
   if (checkins.length === 0) {
-    return <p className="text-white/30 text-xs mb-6">No completed weekly check-ins yet.</p>
+    return <p className="text-xs mb-6" style={{ color: tokens.textMuted }}>No completed weekly check-ins yet.</p>
   }
 
   const latest = checkins[0]
 
   return (
-    <div className="rounded-2xl p-4 mb-6" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="rounded-2xl p-4 mb-6" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-white/60 text-xs font-semibold uppercase tracking-wider">Weekly Check-Ins</h3>
-        <span className="text-white/30 text-xs">Latest: {new Date(latest.completed_at).toLocaleDateString('en-GB')}</span>
+        <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.textSecondary }}>Weekly Check-Ins</h3>
+        <span className="text-xs" style={{ color: tokens.textMuted }}>Latest: {new Date(latest.completed_at).toLocaleDateString('en-GB')}</span>
       </div>
       <div className="grid grid-cols-5 gap-2 mb-3">
         {DIMENSIONS.map(d => (
-          <div key={d.key} className="text-center rounded-xl p-2" style={{ background: '#0a0a0a' }}>
-            <div className="font-mono font-bold text-sm text-white">{latest[d.key]}</div>
-            <div className="text-white/30 text-[10px] leading-tight">{d.label}</div>
+          <div key={d.key} className="text-center rounded-xl p-2" style={{ background: tokens.surfaceSubtle }}>
+            <div className="font-mono font-bold text-sm" style={{ color: tokens.textPrimary }}>{latest[d.key]}</div>
+            <div className="text-[10px] leading-tight" style={{ color: tokens.textMuted }}>{d.label}</div>
           </div>
         ))}
       </div>
-      {latest.optional_note && <p className="text-white/40 text-xs italic mb-2">&ldquo;{latest.optional_note}&rdquo;</p>}
+      {latest.optional_note && <p className="text-xs italic mb-2" style={{ color: tokens.textMuted }}>&ldquo;{latest.optional_note}&rdquo;</p>}
       {checkins.length > 1 && (
-        <p className="text-white/20 text-xs">{checkins.length - 1} earlier check-in{checkins.length - 1 === 1 ? '' : 's'} on record.</p>
+        <p className="text-xs" style={{ color: tokens.textMuted }}>{checkins.length - 1} earlier check-in{checkins.length - 1 === 1 ? '' : 's'} on record.</p>
       )}
     </div>
   )

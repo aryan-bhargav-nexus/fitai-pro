@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 const SECONDARY_NAV = [
   { label: 'Settings', href: '/individual/app/settings', description: 'Account, notifications, automation preferences' },
@@ -49,52 +51,52 @@ export default async function IndividualProfilePage() {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center justify-between mb-1">
-        <h1 className="font-syne font-black text-2xl md:text-3xl text-white">Profile</h1>
+        <h1 className="font-syne font-black text-2xl md:text-3xl" style={{ color: tokens.textPrimary }}>Profile</h1>
         <Link
           href="/individual/app/profile/edit"
           className="text-xs px-4 py-2 rounded-xl font-semibold"
-          style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.7)' }}
+          style={{ background: tokens.surface, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}
         >
           Edit
         </Link>
       </div>
-      <p className="text-white/40 text-sm mb-8">Who you are, and what you&rsquo;re working toward.</p>
+      <p className="text-sm mb-8" style={{ color: tokens.textMuted }}>Who you are, and what you&rsquo;re working toward.</p>
 
-      <div className="rounded-2xl overflow-hidden mb-8" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="rounded-2xl overflow-hidden mb-8" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
         {rows.filter(([, v]) => v).map(([label, value]) => (
-          <div key={label} className="flex items-center justify-between gap-3 px-5 py-3.5" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-            <span className="text-white/40 text-xs uppercase tracking-wider shrink-0">{label}</span>
-            <span className="text-white/85 text-sm min-w-0 truncate text-right" title={String(value)}>{value}</span>
+          <div key={label} className="flex items-center justify-between gap-3 px-5 py-3.5" style={{ borderBottom: `1px solid ${tokens.border}` }}>
+            <span className="text-xs uppercase tracking-wider shrink-0" style={{ color: tokens.textMuted }}>{label}</span>
+            <span className="text-sm min-w-0 truncate text-right" style={{ color: tokens.textSecondary }} title={String(value)}>{value}</span>
           </div>
         ))}
       </div>
 
-      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>More</div>
-      <div className="rounded-2xl overflow-hidden mb-8" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: tokens.textMuted }}>More</div>
+      <div className="rounded-2xl overflow-hidden mb-8" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
         {SECONDARY_NAV.map((item, i, arr) => (
           <Link
             key={item.label}
             href={item.href}
             className="flex items-center justify-between px-5 py-4"
-            style={{ borderBottom: i < arr.length - 1 ? `1px solid ${INDIVIDUAL_COLORS.cardBorder}` : 'none' }}
+            style={{ borderBottom: i < arr.length - 1 ? `1px solid ${tokens.border}` : 'none' }}
           >
             <div>
-              <div className="text-white/80 text-sm font-medium">{item.label}</div>
-              <div className="text-white/30 text-xs mt-0.5">{item.description}</div>
+              <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>{item.label}</div>
+              <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>{item.description}</div>
             </div>
-            <span className="text-white/30 text-xs">→</span>
+            <span className="text-xs" style={{ color: tokens.textMuted }}>→</span>
           </Link>
         ))}
       </div>
 
       <div className="flex items-center justify-between">
-        <Link href="/gyms" className="text-xs" style={{ color: INDIVIDUAL_COLORS.textFaint }}>
+        <Link href="/gyms" className="text-xs" style={{ color: tokens.textMuted }}>
           For Gyms &amp; Trainers →
         </Link>
         <a
           href="/auth/signout?next=/individual/login"
           className="text-xs px-4 py-2 rounded-xl font-semibold"
-          style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.6)' }}
+          style={{ background: tokens.surface, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}
         >
           Sign out
         </a>

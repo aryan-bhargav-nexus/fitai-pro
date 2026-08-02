@@ -4,7 +4,9 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 // Phase 3 Part 5 — explicit, user-triggered next-block generation. Never
 // automatic: a finished block just sits there until the person clicks this.
@@ -51,8 +53,8 @@ export default function NextBlockButton() {
   if (exhausted) {
     return (
       <div className="mt-5 max-w-md mx-auto">
-        <p className="text-white/50 text-sm mb-4">{exhausted}</p>
-        <Link href="/upgrade" className="inline-block px-6 py-3 rounded-xl font-bold text-black text-sm" style={{ background: INDIVIDUAL_COLORS.gradient }}>
+        <p className="text-sm mb-4" style={{ color: tokens.textMuted }}>{exhausted}</p>
+        <Link href="/upgrade" className="inline-block px-6 py-3 rounded-xl font-bold text-black text-sm" style={{ background: tokens.accentGradient }}>
           View plans
         </Link>
       </div>
@@ -65,7 +67,7 @@ export default function NextBlockButton() {
       onClick={start}
       disabled={loading}
       className="inline-block mt-5 px-6 py-3 rounded-xl font-bold text-black text-sm"
-      style={{ background: loading ? 'rgba(59,130,246,0.4)' : INDIVIDUAL_COLORS.gradient }}
+      style={{ background: loading ? `${tokens.accent}66` : tokens.accentGradient }}
     >
       {loading ? 'Starting your next block...' : 'Start your next block'}
     </button>

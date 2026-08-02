@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 interface VyraProposalCardProps {
   title: string
@@ -36,35 +38,35 @@ export default function VyraProposalCard({ title, whatChanges, why, whatStaysThe
 
   if (applied) {
     return (
-      <div className="rounded-xl p-4 text-xs" style={{ background: 'rgba(16,185,129,0.1)', border: `1px solid ${INDIVIDUAL_COLORS.emerald}55`, color: INDIVIDUAL_COLORS.emerald }}>
+      <div className="rounded-xl p-4 text-xs" style={{ background: `${tokens.accentSecondary}1A`, border: `1px solid ${tokens.accentSecondary}55`, color: tokens.accentSecondary }}>
         Applied — {title.toLowerCase()} updated.
-        {note && <p className="mt-1.5" style={{ color: '#F59E0B' }}>{note}</p>}
+        {note && <p className="mt-1.5" style={{ color: tokens.warning }}>{note}</p>}
       </div>
     )
   }
 
   return (
-    <div className="rounded-xl p-4" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-      <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.blue }}>{title}</div>
+    <div className="rounded-xl p-4" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+      <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: tokens.accent }}>{title}</div>
       <dl className="space-y-2 text-xs mb-4">
         <div>
-          <dt className="text-white/40 mb-0.5">What will change</dt>
-          <dd className="text-white/85" style={{ whiteSpace: 'pre-line' }}>{whatChanges}</dd>
+          <dt className="mb-0.5" style={{ color: tokens.textMuted }}>What will change</dt>
+          <dd style={{ color: tokens.textSecondary, whiteSpace: 'pre-line' }}>{whatChanges}</dd>
         </div>
         <div>
-          <dt className="text-white/40 mb-0.5">Why</dt>
-          <dd className="text-white/70">{why}</dd>
+          <dt className="mb-0.5" style={{ color: tokens.textMuted }}>Why</dt>
+          <dd style={{ color: tokens.textSecondary }}>{why}</dd>
         </div>
         <div>
-          <dt className="text-white/40 mb-0.5">What stays the same</dt>
-          <dd className="text-white/70">{whatStaysTheSame}</dd>
+          <dt className="mb-0.5" style={{ color: tokens.textMuted }}>What stays the same</dt>
+          <dd style={{ color: tokens.textSecondary }}>{whatStaysTheSame}</dd>
         </div>
       </dl>
       <div className="flex gap-2">
-        <button type="button" onClick={onCancel} className="text-xs px-4 py-2 rounded-lg" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}>
+        <button type="button" onClick={onCancel} className="text-xs px-4 py-2 rounded-lg" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
           Cancel
         </button>
-        <button type="button" onClick={apply} disabled={applying} className="flex-1 text-xs font-semibold px-4 py-2 rounded-lg text-black" style={{ background: applying ? 'rgba(59,130,246,0.4)' : INDIVIDUAL_COLORS.gradient }}>
+        <button type="button" onClick={apply} disabled={applying} className="flex-1 text-xs font-semibold px-4 py-2 rounded-lg text-black" style={{ background: applying ? `${tokens.accent}66` : tokens.accentGradient }}>
           {applying ? 'Applying...' : 'Apply change'}
         </button>
       </div>

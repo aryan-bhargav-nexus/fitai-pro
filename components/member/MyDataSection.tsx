@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import { CURRENT_POLICY_VERSIONS } from '@/lib/privacy/policies'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+// Only ever rendered from /profile (Gym member/trainer/owner/super_admin) —
+// same fixed-context module-scope resolution as that page.
+const tokens = resolveBrandTokens('gym')
 
 type RequestType = 'correction' | 'deletion' | 'consent_withdrawal'
 type RequestStatus = 'pending' | 'in_progress' | 'completed' | 'rejected'
@@ -30,10 +35,11 @@ const STATUS_LABELS: Record<RequestStatus, string> = {
 }
 
 const cardCls = 'rounded-2xl p-6 mb-6'
-const cardStyle = { background: '#111', border: '1px solid #1a1a1a' } as const
-const labelCls = 'block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2'
-const fieldCls = 'w-full rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-[#3B82F6]'
-const fieldStyle = { background: '#0d0d0d', border: '1px solid #1e1e1e' } as const
+const cardStyle = { background: tokens.surface, border: `1px solid ${tokens.border}` } as const
+const labelCls = 'block text-xs font-semibold uppercase tracking-wider mb-2'
+const labelStyle = { color: tokens.textMuted }
+const fieldCls = 'w-full rounded-xl px-4 py-3 text-sm outline-none'
+const fieldStyle = { background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary } as const
 
 export default function MyDataSection() {
   const supabase = createClient()
@@ -87,47 +93,47 @@ export default function MyDataSection() {
 
   return (
     <div>
-      <h2 className="font-syne font-bold text-xl text-white mb-4 mt-2">My Data</h2>
+      <h2 className="font-syne font-bold text-xl mb-4 mt-2" style={{ color: tokens.textPrimary }}>My Data</h2>
 
       <div className={cardCls} style={cardStyle}>
-        <h3 className="text-white font-semibold mb-1">Your policy acceptance</h3>
-        <p className="text-white/40 text-sm mb-4">
+        <h3 className="font-semibold mb-1" style={{ color: tokens.textPrimary }}>Your policy acceptance</h3>
+        <p className="text-sm mb-4" style={{ color: tokens.textMuted }}>
           You&apos;ve accepted the current Privacy Policy (v{CURRENT_POLICY_VERSIONS.privacy.version}) and Terms (v{CURRENT_POLICY_VERSIONS.terms.version}).{' '}
-          <a href="/privacy" target="_blank" rel="noreferrer" className="underline hover:text-white">Review Privacy Policy</a>{' · '}
-          <a href="/terms" target="_blank" rel="noreferrer" className="underline hover:text-white">Review Terms</a>
+          <a href="/privacy" target="_blank" rel="noreferrer" className="underline" style={{ color: tokens.textSecondary }}>Review Privacy Policy</a>{' · '}
+          <a href="/terms" target="_blank" rel="noreferrer" className="underline" style={{ color: tokens.textSecondary }}>Review Terms</a>
         </p>
 
-        <h3 className="text-white font-semibold mb-1">Download your data</h3>
-        <p className="text-white/40 text-sm mb-3">A JSON file of everything Vytal holds about you — generated on the spot, nothing pre-stored.</p>
+        <h3 className="font-semibold mb-1" style={{ color: tokens.textPrimary }}>Download your data</h3>
+        <p className="text-sm mb-3" style={{ color: tokens.textMuted }}>A JSON file of everything Vytal holds about you — generated on the spot, nothing pre-stored.</p>
         <a
           href="/api/member/export"
-          className="inline-block px-5 py-2.5 rounded-xl text-sm font-semibold text-white transition-opacity"
-          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.15)' }}
+          className="inline-block px-5 py-2.5 rounded-xl text-sm font-semibold transition-opacity"
+          style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }}
         >
           Download my data (JSON)
         </a>
       </div>
 
       <div className={cardCls} style={cardStyle}>
-        <h3 className="text-white font-semibold mb-1">Submit a request</h3>
-        <p className="text-white/40 text-sm mb-4">
+        <h3 className="font-semibold mb-1" style={{ color: tokens.textPrimary }}>Submit a request</h3>
+        <p className="text-sm mb-4" style={{ color: tokens.textMuted }}>
           Correction, deletion or consent withdrawal requests are reviewed by our team — this doesn&apos;t happen instantly.
         </p>
         <div className="mb-4">
-          <label className={labelCls}>What do you need?</label>
+          <label className={labelCls} style={labelStyle}>What do you need?</label>
           <select value={requestType} onChange={e => setRequestType(e.target.value as RequestType)} className={fieldCls} style={fieldStyle}>
             {Object.entries(REQUEST_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>
         <div className="mb-4">
-          <label className={labelCls}>Details (optional)</label>
+          <label className={labelCls} style={labelStyle}>Details (optional)</label>
           <textarea value={note} onChange={e => setNote(e.target.value.slice(0, 1000))} rows={3} className={fieldCls} style={fieldStyle} placeholder="Tell us what you'd like us to do" />
         </div>
         <button
           onClick={submitRequest}
           disabled={submitting}
           className="px-5 py-2.5 rounded-xl text-sm font-semibold text-black transition-opacity disabled:opacity-60"
-          style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+          style={{ background: tokens.accentGradient }}
         >
           {submitting ? 'Submitting…' : 'Submit request'}
         </button>
@@ -135,15 +141,15 @@ export default function MyDataSection() {
 
       {requests && requests.length > 0 && (
         <div className={cardCls} style={cardStyle}>
-          <h3 className="text-white font-semibold mb-3">Your requests</h3>
+          <h3 className="font-semibold mb-3" style={{ color: tokens.textPrimary }}>Your requests</h3>
           <div className="flex flex-col gap-2">
             {requests.map(r => (
-              <div key={r.id} className="rounded-xl p-3 flex items-center justify-between gap-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+              <div key={r.id} className="rounded-xl p-3 flex items-center justify-between gap-3" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}` }}>
                 <div>
-                  <div className="text-white text-sm font-medium">{REQUEST_LABELS[r.request_type as RequestType] || r.request_type}</div>
-                  <div className="text-white/30 text-xs">{new Date(r.submitted_at).toLocaleDateString('en-GB')}</div>
+                  <div className="text-sm font-medium" style={{ color: tokens.textPrimary }}>{REQUEST_LABELS[r.request_type as RequestType] || r.request_type}</div>
+                  <div className="text-xs" style={{ color: tokens.textMuted }}>{new Date(r.submitted_at).toLocaleDateString('en-GB')}</div>
                 </div>
-                <span className="text-xs font-semibold" style={{ color: r.status === 'completed' ? '#4ADE80' : r.status === 'rejected' ? '#F87171' : '#60A5FA' }}>
+                <span className="text-xs font-semibold" style={{ color: r.status === 'completed' ? tokens.success : r.status === 'rejected' ? tokens.danger : tokens.accent }}>
                   {STATUS_LABELS[r.status]}
                 </span>
               </div>

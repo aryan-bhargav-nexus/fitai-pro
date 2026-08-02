@@ -1,7 +1,9 @@
 'use client'
 
 import { useProductTour } from './tour/ProductTourProvider'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 // Phase 5 Part 15 — Settings replay entry points. Replaying either
 // walkthrough never resets subscription/trial state: these buttons only
@@ -15,22 +17,22 @@ export default function ReplayWalkthroughButtons() {
   }
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-      <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+      <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${tokens.border}` }}>
         <div>
-          <div className="text-white/80 text-sm font-medium">Product walkthrough</div>
-          <div className="text-white/30 text-xs mt-0.5">Replay the guided tour of Home, Training, Nutrition and more</div>
+          <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>Product walkthrough</div>
+          <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>Replay the guided tour of Home, Training, Nutrition and more</div>
         </div>
-        <button type="button" onClick={startProductTour} className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.7)' }}>
+        <button type="button" onClick={startProductTour} className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
           Replay
         </button>
       </div>
       <div className="flex items-center justify-between px-5 py-4">
         <div>
-          <div className="text-white/80 text-sm font-medium">Add to Home Screen</div>
-          <div className="text-white/30 text-xs mt-0.5">See the install steps for your device again</div>
+          <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>Add to Home Screen</div>
+          <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>See the install steps for your device again</div>
         </div>
-        <button type="button" onClick={replayPwaWalkthrough} className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.7)' }}>
+        <button type="button" onClick={replayPwaWalkthrough} className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
           Replay
         </button>
       </div>

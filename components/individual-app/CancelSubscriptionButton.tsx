@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 // Phase 6 Part 8/9 — no dark patterns (Phase 0.6 Section 9): one button, one
 // clear confirmation, immediately respected. No "are you sure you want to
@@ -41,7 +43,7 @@ export default function CancelSubscriptionButton({ isTrialing, trialEndsAt }: { 
         type="button"
         onClick={() => setConfirming(true)}
         className="text-xs px-4 py-2 rounded-xl font-semibold"
-        style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}
+        style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}
       >
         {isTrialing ? 'Cancel trial' : 'Cancel subscription'}
       </button>
@@ -50,7 +52,7 @@ export default function CancelSubscriptionButton({ isTrialing, trialEndsAt }: { 
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-white/50">
+      <span className="text-xs" style={{ color: tokens.textMuted }}>
         {isTrialing ? "You won't be charged." : 'This takes effect at the end of your current billing period.'}
       </span>
       <button
@@ -58,11 +60,11 @@ export default function CancelSubscriptionButton({ isTrialing, trialEndsAt }: { 
         onClick={cancel}
         disabled={loading}
         className="text-xs px-4 py-2 rounded-xl font-semibold text-black"
-        style={{ background: loading ? 'rgba(239,68,68,0.5)' : '#EF4444' }}
+        style={{ background: loading ? `${tokens.danger}80` : tokens.danger }}
       >
         {loading ? 'Cancelling…' : 'Confirm cancel'}
       </button>
-      <button type="button" onClick={() => setConfirming(false)} className="text-xs px-3 py-2 rounded-xl" style={{ color: INDIVIDUAL_COLORS.textFaint }}>
+      <button type="button" onClick={() => setConfirming(false)} className="text-xs px-3 py-2 rounded-xl" style={{ color: tokens.textMuted }}>
         Never mind
       </button>
     </div>

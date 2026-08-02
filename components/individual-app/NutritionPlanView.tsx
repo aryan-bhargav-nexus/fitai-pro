@@ -1,10 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import type { IndividualNutritionPlan, IndividualMeal, IndividualMealItem } from '@/lib/individual/planSchema'
 import { VYRA_NAME } from '@/lib/individual/vyra'
 import VyraTrigger from './VyraTrigger'
+
+// Individual-only component — safe to resolve once at module scope.
+const tokens = resolveBrandTokens('individual')
 
 interface NutritionPlanViewProps {
   plan: IndividualNutritionPlan
@@ -26,23 +29,23 @@ export default function NutritionPlanView({ plan, vyraEditedFoods }: NutritionPl
 
   return (
     <div>
-      <div className="rounded-2xl p-5 mb-6" style={{ background: 'rgba(16,185,129,0.08)', border: `1px solid ${INDIVIDUAL_COLORS.emerald}55` }}>
+      <div className="rounded-2xl p-5 mb-6" style={{ background: `${tokens.accentSecondary}14`, border: `1px solid ${tokens.accentSecondary}55` }}>
         <div className="flex items-center justify-between gap-3 flex-wrap mb-1">
-          <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: INDIVIDUAL_COLORS.emerald }}>Your target</div>
+          <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: tokens.accentSecondary }}>Your target</div>
           <VyraTrigger prefill={`Explain why my current nutrition plan aligns with my goal.`} label={`Ask ${VYRA_NAME} about this plan`} />
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-white text-sm mb-2">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm mb-2" style={{ color: tokens.textPrimary }}>
           <span>{plan.daily_calories_target.toLocaleString('en-IN')} kcal</span>
-          <span className="text-white/40">P {plan.protein_g_target}g · C {plan.carbs_g_target}g · F {plan.fats_g_target}g</span>
+          <span style={{ color: tokens.textMuted }}>P {plan.protein_g_target}g · C {plan.carbs_g_target}g · F {plan.fats_g_target}g</span>
         </div>
-        <p className="text-white/50 text-xs leading-relaxed">{plan.overview}</p>
-        <p className="text-white/25 text-[11px] mt-2">Estimated values — not lab-precise. {VYRA_NAME} is not a licensed dietitian.</p>
+        <p className="text-xs leading-relaxed" style={{ color: tokens.textSecondary }}>{plan.overview}</p>
+        <p className="text-[11px] mt-2" style={{ color: tokens.textMuted }}>Estimated values — not lab-precise. {VYRA_NAME} is not a licensed dietitian.</p>
       </div>
 
       {overrideDays.length > 0 && (
-        <div className="rounded-xl p-4 mb-6 text-xs" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-          <span className="text-white/50 font-medium">Day-specific notes: </span>
-          <span className="text-white/35">
+        <div className="rounded-xl p-4 mb-6 text-xs" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+          <span className="font-medium" style={{ color: tokens.textSecondary }}>Day-specific notes: </span>
+          <span style={{ color: tokens.textMuted }}>
             {overrideDays.map(d => `${capitalize(d.day)}${d.day_constraint_note ? ` — ${d.day_constraint_note}` : ''}`).join(' · ')}
           </span>
         </div>
@@ -57,15 +60,15 @@ export default function NutritionPlanView({ plan, vyraEditedFoods }: NutritionPl
       {(plan.hydration || (plan.supplements && plan.supplements.length > 0)) && (
         <div className="grid sm:grid-cols-2 gap-4 mt-6">
           {plan.hydration && (
-            <div className="rounded-xl p-4" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-              <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Hydration</div>
-              <p className="text-white/60 text-xs">{plan.hydration}</p>
+            <div className="rounded-xl p-4" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+              <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: tokens.textMuted }}>Hydration</div>
+              <p className="text-xs" style={{ color: tokens.textSecondary }}>{plan.hydration}</p>
             </div>
           )}
           {plan.supplements && plan.supplements.length > 0 && (
-            <div className="rounded-xl p-4" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-              <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Supplements</div>
-              <ul className="text-white/60 text-xs space-y-0.5">
+            <div className="rounded-xl p-4" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+              <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: tokens.textMuted }}>Supplements</div>
+              <ul className="text-xs space-y-0.5" style={{ color: tokens.textSecondary }}>
                 {plan.supplements.map(s => <li key={s}>{s}</li>)}
               </ul>
             </div>
@@ -81,15 +84,15 @@ function MealCard({ meal, vyraEditedFoods }: { meal: IndividualMeal; vyraEditedF
   const activeItems = altIndex === null ? meal.items : meal.alternatives?.[altIndex] || meal.items
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-      <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+      <div className="flex items-center justify-between px-5 py-3.5" style={{ borderBottom: `1px solid ${tokens.border}` }}>
         <div>
-          <span className="text-white text-sm font-semibold">{meal.meal}</span>
-          {meal.time && <span className="text-white/30 text-xs ml-2">{meal.time}</span>}
+          <span className="text-sm font-semibold" style={{ color: tokens.textPrimary }}>{meal.meal}</span>
+          {meal.time && <span className="text-xs ml-2" style={{ color: tokens.textMuted }}>{meal.time}</span>}
         </div>
         <div className="flex items-center gap-2">
           {meal.dietary_tags.length > 0 && (
-            <span className="text-white/25 text-[10px] uppercase tracking-wider">{meal.dietary_tags.join(' · ')}</span>
+            <span className="text-[10px] uppercase tracking-wider" style={{ color: tokens.textMuted }}>{meal.dietary_tags.join(' · ')}</span>
           )}
           <VyraTrigger prefill={`Suggest a substitution for something in my ${meal.meal}.`} label={`Ask ${VYRA_NAME}`} />
         </div>
@@ -101,13 +104,13 @@ function MealCard({ meal, vyraEditedFoods }: { meal: IndividualMeal; vyraEditedF
         <div className="px-5 pb-4 flex gap-2 flex-wrap">
           <button type="button" onClick={() => setAltIndex(null)}
             className="text-[11px] px-3 py-1.5 rounded-full"
-            style={{ background: altIndex === null ? 'rgba(16,185,129,0.15)' : 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: altIndex === null ? '#fff' : 'rgba(255,255,255,0.4)' }}>
+            style={{ background: altIndex === null ? `${tokens.accentSecondary}26` : 'transparent', border: `1px solid ${tokens.border}`, color: altIndex === null ? tokens.textPrimary : tokens.textMuted }}>
             Original
           </button>
           {meal.alternatives.map((_, i) => (
             <button key={i} type="button" onClick={() => setAltIndex(i)}
               className="text-[11px] px-3 py-1.5 rounded-full"
-              style={{ background: altIndex === i ? 'rgba(16,185,129,0.15)' : 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: altIndex === i ? '#fff' : 'rgba(255,255,255,0.4)' }}>
+              style={{ background: altIndex === i ? `${tokens.accentSecondary}26` : 'transparent', border: `1px solid ${tokens.border}`, color: altIndex === i ? tokens.textPrimary : tokens.textMuted }}>
               Alternative {i + 1}
             </button>
           ))}
@@ -126,14 +129,14 @@ function MealItemRow({ item, edited }: { item: IndividualMealItem; edited?: bool
   return (
     <div className="flex items-center justify-between gap-3 text-xs">
       <span className="flex items-center gap-2 min-w-0 flex-1">
-        <span className="text-white/70 truncate">{item.food}{item.quantity ? ` — ${item.quantity}` : ''}</span>
+        <span className="truncate" style={{ color: tokens.textSecondary }}>{item.food}{item.quantity ? ` — ${item.quantity}` : ''}</span>
         {edited && (
-          <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,0.12)', color: '#F59E0B' }}>
+          <span className="shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full" style={{ background: `${tokens.warning}1F`, color: tokens.warning }}>
             Updated with {VYRA_NAME}
           </span>
         )}
       </span>
-      <span className="text-white/30 shrink-0 whitespace-nowrap">
+      <span className="shrink-0 whitespace-nowrap" style={{ color: tokens.textMuted }}>
         {[item.calories != null ? `${item.calories} kcal` : null, item.approx_cost].filter(Boolean).join(' · ')}
       </span>
     </div>

@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import { VYRA_NAME, VYRA_POSITIONING, type VyraVisualState } from '@/lib/individual/vyra'
+
+const tokens = resolveBrandTokens('individual')
 import { MOTION_SHEET_SPRING } from '@/lib/motion'
 import VyraOrb from './VyraOrb'
 import VyraProposalCard from './VyraProposalCard'
@@ -33,7 +35,7 @@ function capitalize(s: string) {
 // mobile, a right-side panel on desktop, both via the same responsive
 // classes rather than two separate components. Built for Vytal Individual
 // specifically: this is not the Gym AIChat widget's blue/cyan neon styling
-// reused, it's a fresh surface on INDIVIDUAL_COLORS.
+// reused, it's a fresh surface on Individual's own resolved tokens.
 export default function VyraOverlay({ initialPrefill, activeContext, onClose }: { initialPrefill?: string; activeContext?: WorkoutAssistantActiveContext; onClose: () => void }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState(initialPrefill || '')
@@ -225,22 +227,22 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
       <motion.div
         initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={MOTION_SHEET_SPRING}
         className="relative w-full sm:w-[420px] sm:h-full max-h-[85dvh] sm:max-h-full rounded-t-3xl sm:rounded-none flex flex-col"
-        style={{ background: INDIVIDUAL_COLORS.bg, borderLeft: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+        style={{ background: tokens.background, borderLeft: `1px solid ${tokens.border}` }}
       >
-        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${tokens.border}` }}>
           <div className="flex items-center gap-3">
             <VyraOrb state={orbState} size={32} />
             <div>
-              <div className="text-white font-syne font-bold text-sm">{VYRA_NAME}</div>
-              <div className="text-white/30 text-[10px]">{VYRA_POSITIONING}</div>
+              <div className="font-syne font-bold text-sm" style={{ color: tokens.textPrimary }}>{VYRA_NAME}</div>
+              <div className="text-[10px]" style={{ color: tokens.textMuted }}>{VYRA_POSITIONING}</div>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-white/40 hover:text-white text-lg leading-none">×</button>
+          <button type="button" onClick={onClose} aria-label="Close" className="text-lg leading-none transition-colors" style={{ color: tokens.textMuted }}>×</button>
         </div>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {messages.length === 0 && (
-            <p className="text-white/30 text-xs leading-relaxed">
+            <p className="text-xs leading-relaxed" style={{ color: tokens.textMuted }}>
               Ask about your plan, request a change, or just check in. {VYRA_NAME} only reasons over your own data — nothing invented, nothing silently changed.
             </p>
           )}
@@ -249,8 +251,8 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
               <div
                 className="rounded-2xl px-4 py-2.5 text-sm max-w-[85%]"
                 style={m.role === 'user'
-                  ? { background: INDIVIDUAL_COLORS.gradient, color: '#000', marginLeft: 'auto' }
-                  : { background: INDIVIDUAL_COLORS.card, color: 'rgba(255,255,255,0.85)', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+                  ? { background: tokens.accentGradient, color: '#000', marginLeft: 'auto' }
+                  : { background: tokens.surface, color: tokens.textSecondary, border: `1px solid ${tokens.border}` }}
               >
                 {m.content}
               </div>
@@ -281,7 +283,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
                 </div>
               )}
               {m.nutritionProposal && 'rejected' in m.nutritionProposal && (
-                <p className="mt-2 text-xs text-white/40 rounded-xl p-3" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+                <p className="mt-2 text-xs rounded-xl p-3" style={{ color: tokens.textMuted, background: `${tokens.danger}14`, border: `1px solid ${tokens.danger}40` }}>
                   {m.nutritionProposal.reason}
                 </p>
               )}
@@ -299,7 +301,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
                 </div>
               )}
               {m.mealProposal && 'rejected' in m.mealProposal && (
-                <p className="mt-2 text-xs text-white/40 rounded-xl p-3" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+                <p className="mt-2 text-xs rounded-xl p-3" style={{ color: tokens.textMuted, background: `${tokens.danger}14`, border: `1px solid ${tokens.danger}40` }}>
                   {m.mealProposal.reason}
                 </p>
               )}
@@ -322,17 +324,17 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
                 )
               })()}
               {m.recurringConstraintProposal && 'rejected' in m.recurringConstraintProposal && (
-                <p className="mt-2 text-xs text-white/40 rounded-xl p-3" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+                <p className="mt-2 text-xs rounded-xl p-3" style={{ color: tokens.textMuted, background: `${tokens.danger}14`, border: `1px solid ${tokens.danger}40` }}>
                   {m.recurringConstraintProposal.reason}
                 </p>
               )}
 
               {m.memoryProposal && (
-                <div className="mt-2 rounded-xl p-3 flex items-center justify-between gap-3" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-                  <span className="text-white/60 text-xs">Remember: {m.memoryProposal.memoryValue}?</span>
+                <div className="mt-2 rounded-xl p-3 flex items-center justify-between gap-3" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+                  <span className="text-xs" style={{ color: tokens.textSecondary }}>Remember: {m.memoryProposal.memoryValue}?</span>
                   <div className="flex gap-2 shrink-0">
-                    <button type="button" onClick={() => setMessages(prev => prev.map(mm => mm.id === m.id ? { ...mm, memoryProposal: null } : mm))} className="text-[11px] px-3 py-1.5 rounded-lg" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.5)' }}>No thanks</button>
-                    <button type="button" onClick={() => confirmMemory(m.id, m.memoryProposal!)} className="text-[11px] font-semibold px-3 py-1.5 rounded-lg text-black" style={{ background: INDIVIDUAL_COLORS.gradient }}>Remember this</button>
+                    <button type="button" onClick={() => setMessages(prev => prev.map(mm => mm.id === m.id ? { ...mm, memoryProposal: null } : mm))} className="text-[11px] px-3 py-1.5 rounded-lg" style={{ background: tokens.surfaceSubtle, color: tokens.textMuted }}>No thanks</button>
+                    <button type="button" onClick={() => confirmMemory(m.id, m.memoryProposal!)} className="text-[11px] font-semibold px-3 py-1.5 rounded-lg text-black" style={{ background: tokens.accentGradient }}>Remember this</button>
                   </div>
                 </div>
               )}
@@ -340,14 +342,14 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
           ))}
         </div>
 
-        <form onSubmit={e => { e.preventDefault(); send() }} className="p-4 flex gap-2" style={{ borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+        <form onSubmit={e => { e.preventDefault(); send() }} className="p-4 flex gap-2" style={{ borderTop: `1px solid ${tokens.border}` }}>
           <input
             type="text" value={input} onChange={e => setInput(e.target.value)}
             placeholder={`Ask ${VYRA_NAME} anything...`}
-            className="flex-1 px-4 py-2.5 rounded-xl text-white text-sm"
-            style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, outline: 'none' }}
+            className="flex-1 px-4 py-2.5 rounded-xl text-sm"
+            style={{ background: tokens.surface, border: `1px solid ${tokens.border}`, outline: 'none', color: tokens.textPrimary }}
           />
-          <button type="submit" className="px-4 py-2.5 rounded-xl font-semibold text-black text-sm" style={{ background: INDIVIDUAL_COLORS.gradient }}>
+          <button type="submit" className="px-4 py-2.5 rounded-xl font-semibold text-black text-sm" style={{ background: tokens.accentGradient }}>
             Send
           </button>
         </form>

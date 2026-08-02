@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 type Goal = 'fat_loss' | 'muscle_gain' | 'strength' | 'fitness'
 type Experience = 'beginner' | 'intermediate' | 'advanced'
@@ -46,7 +48,7 @@ const bodyTypeOptions: { id: BodyType; label: string }[] = [
   { id: 'fuller', label: 'Fuller build' }, { id: 'prefer_not_to_say', label: 'Prefer not to say' },
 ]
 
-const inputStyle = { background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, outline: 'none' } as const
+const inputStyle = { background: tokens.surface, border: `1px solid ${tokens.border}`, outline: 'none', color: tokens.textPrimary } as const
 
 // Phase 2 Part 10. Reuses the exact same /api/complete-profile endpoint
 // onboarding uses — no parallel write path, no divergence in validation.
@@ -118,30 +120,30 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Age</label>
-          <input type="number" value={age} onChange={e => setAge(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Age</label>
+          <input type="number" value={age} onChange={e => setAge(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Height (cm)</label>
-          <input type="number" value={heightCm} onChange={e => setHeightCm(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Height (cm)</label>
+          <input type="number" value={heightCm} onChange={e => setHeightCm(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Weight (kg)</label>
-          <input type="number" value={weightKg} onChange={e => setWeightKg(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Weight (kg)</label>
+          <input type="number" value={weightKg} onChange={e => setWeightKg(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Days available / week</label>
-          <input type="number" min={1} max={7} value={daysAvailable} onChange={e => setDaysAvailable(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Days available / week</label>
+          <input type="number" min={1} max={7} value={daysAvailable} onChange={e => setDaysAvailable(Number(e.target.value))} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Goal</label>
+        <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Goal</label>
         <div className="flex flex-wrap gap-2">
           {goalOptions.map(o => (
             <button key={o.id} type="button" onClick={() => setGoal(o.id)}
               className="px-4 py-2 rounded-full text-xs font-medium"
-              style={{ background: goal === o.id ? 'rgba(59,130,246,0.15)' : INDIVIDUAL_COLORS.card, border: `1px solid ${goal === o.id ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`, color: goal === o.id ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              style={{ background: goal === o.id ? `${tokens.accent}26` : tokens.surface, border: `1px solid ${goal === o.id ? tokens.accent : tokens.border}`, color: goal === o.id ? tokens.textPrimary : tokens.textSecondary }}>
               {o.label}
             </button>
           ))}
@@ -150,22 +152,22 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Specific target</label>
-          <input type="text" value={targetGoal} onChange={e => setTargetGoal(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Specific target</label>
+          <input type="text" value={targetGoal} onChange={e => setTargetGoal(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Timeframe</label>
-          <input type="text" value={goalTimeframe} onChange={e => setGoalTimeframe(e.target.value)} className="w-full px-4 py-3 rounded-xl text-white text-sm" style={inputStyle} />
+          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Timeframe</label>
+          <input type="text" value={goalTimeframe} onChange={e => setGoalTimeframe(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Training experience</label>
+        <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Training experience</label>
         <div className="flex flex-wrap gap-2">
           {experienceOptions.map(o => (
             <button key={o.id} type="button" onClick={() => setExperience(o.id)}
               className="px-4 py-2 rounded-full text-xs font-medium"
-              style={{ background: experience === o.id ? 'rgba(59,130,246,0.15)' : INDIVIDUAL_COLORS.card, border: `1px solid ${experience === o.id ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`, color: experience === o.id ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              style={{ background: experience === o.id ? `${tokens.accent}26` : tokens.surface, border: `1px solid ${experience === o.id ? tokens.accent : tokens.border}`, color: experience === o.id ? tokens.textPrimary : tokens.textSecondary }}>
               {o.label}
             </button>
           ))}
@@ -173,12 +175,12 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Dietary preference</label>
+        <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Dietary preference</label>
         <div className="flex flex-wrap gap-2">
           {dietOptions.map(o => (
             <button key={o.id} type="button" onClick={() => setDiet(o.id)}
               className="px-4 py-2 rounded-full text-xs font-medium"
-              style={{ background: diet === o.id ? 'rgba(16,185,129,0.15)' : INDIVIDUAL_COLORS.card, border: `1px solid ${diet === o.id ? INDIVIDUAL_COLORS.emerald : INDIVIDUAL_COLORS.cardBorder}`, color: diet === o.id ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              style={{ background: diet === o.id ? `${tokens.accentSecondary}26` : tokens.surface, border: `1px solid ${diet === o.id ? tokens.accentSecondary : tokens.border}`, color: diet === o.id ? tokens.textPrimary : tokens.textSecondary }}>
               {o.label}
             </button>
           ))}
@@ -186,19 +188,19 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">
-          Monthly food budget: <span className="text-white">₹{dietBudget.toLocaleString('en-IN')}</span>
+        <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>
+          Monthly food budget: <span style={{ color: tokens.textPrimary }}>₹{dietBudget.toLocaleString('en-IN')}</span>
         </label>
-        <input type="range" min={1000} max={20000} step={500} value={dietBudget} onChange={e => setDietBudget(Number(e.target.value))} className="w-full" style={{ accentColor: INDIVIDUAL_COLORS.emerald }} />
+        <input type="range" min={1000} max={20000} step={500} value={dietBudget} onChange={e => setDietBudget(Number(e.target.value))} className="w-full" style={{ accentColor: tokens.accentSecondary }} />
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Open to supplements?</label>
+        <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Open to supplements?</label>
         <div className="flex gap-2">
           {[{ v: true, l: 'Yes' }, { v: false, l: 'No' }].map(o => (
             <button key={String(o.v)} type="button" onClick={() => setSupplementsOk(o.v)}
               className="px-5 py-2 rounded-xl text-sm font-medium"
-              style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${supplementsOk === o.v ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`, color: supplementsOk === o.v ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+              style={{ background: tokens.surface, border: `1px solid ${supplementsOk === o.v ? tokens.accent : tokens.border}`, color: supplementsOk === o.v ? tokens.textPrimary : tokens.textSecondary }}>
               {o.l}
             </button>
           ))}
@@ -207,13 +209,13 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
 
       {!hasBca && (
         <div>
-          <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Self-described build</label>
-          <p className="text-white/30 text-[11px] mb-2">A respectful visual starting point only — never a substitute for a measured BCA.</p>
+          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Self-described build</label>
+          <p className="text-[11px] mb-2" style={{ color: tokens.textMuted }}>A respectful visual starting point only — never a substitute for a measured BCA.</p>
           <div className="grid grid-cols-2 gap-2">
             {bodyTypeOptions.map(o => (
               <button key={o.id} type="button" onClick={() => setBodyType(o.id)}
                 className="px-4 py-2.5 rounded-xl text-xs font-medium text-left"
-                style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${bodyType === o.id ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}`, color: bodyType === o.id ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+                style={{ background: tokens.surface, border: `1px solid ${bodyType === o.id ? tokens.accent : tokens.border}`, color: bodyType === o.id ? tokens.textPrimary : tokens.textSecondary }}>
                 {o.label}
               </button>
             ))}
@@ -222,18 +224,18 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
       )}
 
       <div>
-        <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Injuries or physical limitations</label>
-        <textarea value={injuries} onChange={e => setInjuries(e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl text-white text-sm resize-none" style={inputStyle} />
+        <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Injuries or physical limitations</label>
+        <textarea value={injuries} onChange={e => setInjuries(e.target.value)} rows={3} className="w-full px-4 py-3 rounded-xl text-sm resize-none" style={inputStyle} />
       </div>
 
       <div className="flex gap-3 pt-2">
         <button type="button" onClick={() => router.push('/individual/app/profile')}
-          className="px-6 py-3.5 rounded-xl font-semibold text-sm" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.6)' }}>
+          className="px-6 py-3.5 rounded-xl font-semibold text-sm" style={{ background: tokens.surface, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}>
           Cancel
         </button>
         <button type="button" disabled={saving} onClick={save}
           className="flex-1 py-3.5 rounded-xl font-bold text-black text-sm"
-          style={{ background: saving ? 'rgba(59,130,246,0.4)' : INDIVIDUAL_COLORS.gradient }}>
+          style={{ background: saving ? `${tokens.accent}66` : tokens.accentGradient }}>
           {saving ? 'Saving...' : 'Save changes'}
         </button>
       </div>

@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 // Standalone post-onboarding BCA upload — reached from the Home reminders
 // (Phase 2 Part 7/8) or directly from Progress. Same shared upload/extract/
@@ -79,9 +81,9 @@ export default function BcaUploadForm() {
 
   if (submitting) {
     return (
-      <div className="rounded-2xl p-10 text-center" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="rounded-2xl p-10 text-center" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
         <LoadingSpinner size={32} />
-        <p className="text-white/50 text-sm mt-4">Reading your report and refreshing your plan...</p>
+        <p className="text-sm mt-4" style={{ color: tokens.textMuted }}>Reading your report and refreshing your plan...</p>
       </div>
     )
   }
@@ -93,15 +95,15 @@ export default function BcaUploadForm() {
         onDragLeave={() => setDragging(false)}
         onDrop={e => { e.preventDefault(); setDragging(false); handleFile(e.dataTransfer.files?.[0] || null) }}
         className="rounded-2xl p-8 text-center transition-all"
-        style={{ background: INDIVIDUAL_COLORS.card, border: `1.5px dashed ${dragging ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}` }}
+        style={{ background: tokens.surface, border: `1.5px dashed ${dragging ? tokens.accent : tokens.border}` }}
       >
         {imagePreview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imagePreview} alt="BCA report preview" className="max-h-64 mx-auto rounded-lg mb-3" />
         ) : (
-          <p className="text-white/40 text-sm mb-3">Drag &amp; drop your BCA report photo, or</p>
+          <p className="text-sm mb-3" style={{ color: tokens.textMuted }}>Drag &amp; drop your BCA report photo, or</p>
         )}
-        <label className="inline-block px-5 py-2.5 rounded-xl font-semibold text-black text-sm cursor-pointer" style={{ background: INDIVIDUAL_COLORS.gradient }}>
+        <label className="inline-block px-5 py-2.5 rounded-xl font-semibold text-black text-sm cursor-pointer" style={{ background: tokens.accentGradient }}>
           {imagePreview ? 'Choose a different photo' : 'Choose a photo'}
           <input type="file" accept="image/*" className="hidden" onChange={e => handleFile(e.target.files?.[0] || null)} />
         </label>
@@ -112,7 +114,7 @@ export default function BcaUploadForm() {
         disabled={!imageFile}
         onClick={submit}
         className="w-full py-4 rounded-xl font-bold text-black text-base mt-4 transition-all"
-        style={{ background: imageFile ? INDIVIDUAL_COLORS.gradient : 'rgba(59,130,246,0.3)', cursor: imageFile ? 'pointer' : 'not-allowed' }}
+        style={{ background: imageFile ? tokens.accentGradient : `${tokens.accent}4D`, cursor: imageFile ? 'pointer' : 'not-allowed' }}
       >
         Analyze my BCA →
       </button>

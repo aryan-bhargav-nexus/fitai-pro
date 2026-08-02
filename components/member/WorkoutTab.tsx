@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import ResumeWorkoutBanner from '@/components/workout/ResumeWorkoutBanner'
 import StartDayWorkoutButton from '@/components/workout/StartDayWorkoutButton'
+import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
 
 interface Exercise {
   name: string
@@ -56,11 +57,16 @@ interface WorkoutTabProps {
   hasActiveWorkout?: boolean
   activeWorkoutDayLabel?: string | null
   workoutTrackingEnabled?: boolean
+  /** Which product's palette to render with — defaults to 'gym', matching
+   *  every existing call site except Individual's free-tier taster
+   *  fallback, which now passes 'individual' explicitly. */
+  context?: BrandContext
 }
 
-export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorkout, activeWorkoutDayLabel, workoutTrackingEnabled }: WorkoutTabProps) {
+export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorkout, activeWorkoutDayLabel, workoutTrackingEnabled, context = 'gym' }: WorkoutTabProps) {
   const [completedDays, setCompletedDays] = useState<Set<string>>(new Set())
   const [expandedDay, setExpandedDay] = useState<string | null>(null)
+  const tokens = resolveBrandTokens(context)
 
   let plan: WorkoutPlan | null = null
   try {
@@ -69,15 +75,15 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
     return (
       <div
         className="rounded-2xl p-6"
-        style={{ background: '#111', border: '1px solid #1a1a1a' }}
+        style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
       >
-        <pre className="text-white/60 text-sm whitespace-pre-wrap leading-relaxed">{workoutPlan}</pre>
+        <pre className="text-sm whitespace-pre-wrap leading-relaxed" style={{ color: tokens.textSecondary }}>{workoutPlan}</pre>
       </div>
     )
   }
 
   if (!plan || !plan.days) {
-    return <div className="text-white/30 py-20 text-center">No workout plan available.</div>
+    return <div className="py-20 text-center" style={{ color: tokens.textMuted }}>No workout plan available.</div>
   }
 
   const toggleDay = (day: string) => {
@@ -100,10 +106,10 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
           // rescan/profile-update flow — Part 6's "reuse the EXISTING safe
           // Gym regeneration mechanism", never a new one-click "regenerate
           // workout only" action, which doesn't exist yet).
-          <div className="rounded-2xl p-5 mb-2" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)' }}>
-            <div className="text-white font-syne font-bold text-base mb-1">Workout tracking isn&rsquo;t available yet</div>
-            <p className="text-white/50 text-sm mb-4">Update your workout plan to enable workout tracking — set logging, timers and resume all need your plan in the new format first.</p>
-            <a href="/onboard?rescan=1" className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Update my plan →</a>
+          <div className="rounded-2xl p-5 mb-2" style={{ background: `${tokens.warning}14`, border: `1px solid ${tokens.warning}40` }}>
+            <div className="font-syne font-bold text-base mb-1" style={{ color: tokens.textPrimary }}>Workout tracking isn&rsquo;t available yet</div>
+            <p className="text-sm mb-4" style={{ color: tokens.textSecondary }}>Update your workout plan to enable workout tracking — set logging, timers and resume all need your plan in the new format first.</p>
+            <a href="/onboard?rescan=1" className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: tokens.accentGradient }}>Update my plan →</a>
           </div>
         ) : null
       )}
@@ -114,7 +120,7 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
           (which points nowhere near /member-dashboard). */}
       {showGymEntryPoint && workoutTrackingEnabled && (
         <div className="flex justify-end -mt-2 mb-2">
-          <a href="/member-dashboard/history" className="text-xs font-medium px-3 py-1.5 rounded-full" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.4)', color: '#3B82F6' }}>
+          <a href="/member-dashboard/history" className="text-xs font-medium px-3 py-1.5 rounded-full" style={{ background: `${tokens.accent}1A`, border: `1px solid ${tokens.accent}66`, color: tokens.accent }}>
             History
           </a>
         </div>
@@ -123,10 +129,10 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
       {plan.plan_name && (
         <div
           className="rounded-2xl p-5 mb-6"
-          style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.2)' }}
+          style={{ background: `${tokens.accent}0F`, border: `1px solid ${tokens.accent}33` }}
         >
-          <div className="text-white font-syne font-bold text-lg mb-1">{plan.plan_name}</div>
-          {plan.overview && <p className="text-white/50 text-sm leading-relaxed">{plan.overview}</p>}
+          <div className="font-syne font-bold text-lg mb-1" style={{ color: tokens.textPrimary }}>{plan.plan_name}</div>
+          {plan.overview && <p className="text-sm leading-relaxed" style={{ color: tokens.textSecondary }}>{plan.overview}</p>}
         </div>
       )}
 
@@ -139,9 +145,9 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
             key={i}
             className="rounded-2xl overflow-hidden transition-all duration-300"
             style={{
-              background: '#111',
-              border: `1px solid ${isComplete ? 'rgba(34,197,94,0.3)' : '#1a1a1a'}`,
-              boxShadow: isComplete ? '0 0 20px rgba(34,197,94,0.05)' : 'none',
+              background: tokens.surface,
+              border: `1px solid ${isComplete ? `${tokens.success}4D` : tokens.border}`,
+              boxShadow: isComplete ? `0 0 20px ${tokens.success}0D` : 'none',
             }}
           >
             <div
@@ -153,22 +159,22 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
                   onClick={e => { e.stopPropagation(); toggleDay(day.day) }}
                   className="w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all duration-200"
                   style={{
-                    borderColor: isComplete ? '#4ade80' : '#333',
-                    background: isComplete ? '#4ade80' : 'transparent',
+                    borderColor: isComplete ? tokens.success : tokens.textMuted,
+                    background: isComplete ? tokens.success : 'transparent',
                   }}
                 >
                   {isComplete && <span className="text-black text-xs font-bold">✓</span>}
                 </button>
                 <div>
-                  <div className="font-syne font-bold text-white">{day.day}</div>
-                  <div className="text-white/40 text-sm">{day.focus}</div>
+                  <div className="font-syne font-bold" style={{ color: tokens.textPrimary }}>{day.day}</div>
+                  <div className="text-sm" style={{ color: tokens.textMuted }}>{day.focus}</div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-white/30 text-xs">{day.exercises.length} exercises</span>
+                <span className="text-xs" style={{ color: tokens.textMuted }}>{day.exercises.length} exercises</span>
                 <span
-                  className="text-white/30 transition-transform duration-200"
-                  style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                  className="transition-transform duration-200"
+                  style={{ color: tokens.textMuted, transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
                 >
                   ▼
                 </span>
@@ -176,39 +182,39 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
             </div>
 
             {isExpanded && (
-              <div className="px-5 pb-5" style={{ borderTop: '1px solid #1a1a1a' }}>
+              <div className="px-5 pb-5" style={{ borderTop: `1px solid ${tokens.border}` }}>
                 {day.warmup && (
                   <div className="py-3">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-white/30 mb-1">Warm Up</div>
-                    <p className="text-white/60 text-sm">{day.warmup}</p>
+                    <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: tokens.textMuted }}>Warm Up</div>
+                    <p className="text-sm" style={{ color: tokens.textSecondary }}>{day.warmup}</p>
                   </div>
                 )}
 
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
-                        <th className="text-left pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider pr-4">Exercise</th>
-                        <th className="text-center pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider px-3">Sets</th>
-                        <th className="text-center pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider px-3">Reps</th>
-                        <th className="text-center pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider px-3">Rest</th>
-                        <th className="text-left pb-3 font-semibold text-white/30 text-xs uppercase tracking-wider pl-3">Coaching Cue</th>
+                      <tr style={{ borderBottom: `1px solid ${tokens.border}` }}>
+                        <th className="text-left pb-3 font-semibold text-xs uppercase tracking-wider pr-4" style={{ color: tokens.textMuted }}>Exercise</th>
+                        <th className="text-center pb-3 font-semibold text-xs uppercase tracking-wider px-3" style={{ color: tokens.textMuted }}>Sets</th>
+                        <th className="text-center pb-3 font-semibold text-xs uppercase tracking-wider px-3" style={{ color: tokens.textMuted }}>Reps</th>
+                        <th className="text-center pb-3 font-semibold text-xs uppercase tracking-wider px-3" style={{ color: tokens.textMuted }}>Rest</th>
+                        <th className="text-left pb-3 font-semibold text-xs uppercase tracking-wider pl-3" style={{ color: tokens.textMuted }}>Coaching Cue</th>
                       </tr>
                     </thead>
                     <tbody>
                       {day.exercises.map((ex, j) => (
                         <tr
                           key={j}
-                          style={{ borderBottom: j < day.exercises.length - 1 ? '1px solid #1a1a1a' : 'none' }}
+                          style={{ borderBottom: j < day.exercises.length - 1 ? `1px solid ${tokens.border}` : 'none' }}
                         >
                           <td className="py-3 pr-4">
-                            <div className="text-white font-medium">{ex.name}</div>
-                            {ex.muscle_group && <div className="text-white/30 text-xs mt-0.5">{ex.muscle_group}</div>}
+                            <div className="font-medium" style={{ color: tokens.textPrimary }}>{ex.name}</div>
+                            {ex.muscle_group && <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>{ex.muscle_group}</div>}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-bold" style={{ color: '#3B82F6' }}>{ex.sets}</td>
-                          <td className="py-3 px-3 text-center text-white/70">{ex.reps}</td>
-                          <td className="py-3 px-3 text-center text-white/40 text-xs">{formatRest(ex)}</td>
-                          <td className="py-3 pl-3 text-white/50 text-xs leading-relaxed max-w-xs">{ex.cue}</td>
+                          <td className="py-3 px-3 text-center font-mono font-bold" style={{ color: tokens.accent }}>{ex.sets}</td>
+                          <td className="py-3 px-3 text-center" style={{ color: tokens.textSecondary }}>{ex.reps}</td>
+                          <td className="py-3 px-3 text-center text-xs" style={{ color: tokens.textMuted }}>{formatRest(ex)}</td>
+                          <td className="py-3 pl-3 text-xs leading-relaxed max-w-xs" style={{ color: tokens.textMuted }}>{ex.cue}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -216,13 +222,13 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
                 </div>
 
                 {day.cooldown && (
-                  <div className="pt-3 mt-3" style={{ borderTop: '1px solid #1a1a1a' }}>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-white/30 mb-1">Cool Down</div>
-                    <p className="text-white/60 text-sm">{day.cooldown}</p>
+                  <div className="pt-3 mt-3" style={{ borderTop: `1px solid ${tokens.border}` }}>
+                    <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: tokens.textMuted }}>Cool Down</div>
+                    <p className="text-sm" style={{ color: tokens.textSecondary }}>{day.cooldown}</p>
                   </div>
                 )}
                 {day.notes && (
-                  <div className="mt-3 p-3 rounded-xl text-xs text-white/40 italic" style={{ background: '#0a0a0a' }}>
+                  <div className="mt-3 p-3 rounded-xl text-xs italic" style={{ background: tokens.surfaceSubtle, color: tokens.textMuted }}>
                     📝 {day.notes}
                   </div>
                 )}
@@ -236,29 +242,29 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
       })}
 
       {isFree && (
-        <a href="/upgrade" className="block rounded-2xl p-6 text-center mt-2" style={{ background: '#0d0d0d', border: '1px dashed rgba(59,130,246,0.35)' }}>
+        <a href="/upgrade" className="block rounded-2xl p-6 text-center mt-2" style={{ background: tokens.surfaceSubtle, border: `1px dashed ${tokens.accent}59` }}>
           <div className="text-2xl mb-2">🔒</div>
-          <div className="text-white font-semibold mb-1">The rest of your week is locked</div>
-          <div className="text-white/50 text-sm mb-4">This is a 3-day free preview. Subscribe to unlock your full weekly split, progression and personalised nutrition.</div>
-          <span className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Subscribe to unlock →</span>
+          <div className="font-semibold mb-1" style={{ color: tokens.textPrimary }}>The rest of your week is locked</div>
+          <div className="text-sm mb-4" style={{ color: tokens.textSecondary }}>This is a 3-day free preview. Subscribe to unlock your full weekly split, progression and personalised nutrition.</div>
+          <span className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: tokens.accentGradient }}>Subscribe to unlock →</span>
         </a>
       )}
 
       {!isFree && (plan.weekly_notes || plan.progression) && (
         <div
           className="rounded-2xl p-5 mt-4"
-          style={{ background: 'rgba(59,130,246,0.05)', border: '1px solid rgba(59,130,246,0.15)' }}
+          style={{ background: `${tokens.accent}0D`, border: `1px solid ${tokens.accent}26` }}
         >
           {plan.weekly_notes && (
             <div className="mb-3">
-              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#3B82F6' }}>Weekly Notes</div>
-              <p className="text-white/60 text-sm">{plan.weekly_notes}</p>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: tokens.accent }}>Weekly Notes</div>
+              <p className="text-sm" style={{ color: tokens.textSecondary }}>{plan.weekly_notes}</p>
             </div>
           )}
           {plan.progression && (
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#3B82F6' }}>Progression</div>
-              <p className="text-white/60 text-sm">{plan.progression}</p>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: tokens.accent }}>Progression</div>
+              <p className="text-sm" style={{ color: tokens.textSecondary }}>{plan.progression}</p>
             </div>
           )}
         </div>

@@ -9,6 +9,11 @@ import type { VyraChatMessage } from '@/lib/vyra/types'
 import { readVyraStream, createStreamRequestGuard } from '@/lib/vyra/stream'
 import { VYRA_NAME, VYRA_POSITIONING } from '@/lib/individual/vyra'
 import VyraOrb from '@/components/individual-app/VyraOrb'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+// This widget only ever renders on the Gym member surface (Individual has
+// its own VyraOverlay) — safe to resolve once at module scope.
+const tokens = resolveBrandTokens('gym')
 
 // Phase 3A Part 11 — shared internal message shape with Individual's VYRA
 // (VyraOverlay.tsx). Gym's usage never populates the proposal fields since
@@ -138,12 +143,12 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
         className="fixed right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl"
         style={{
           bottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
-          background: open ? '#111' : 'transparent',
-          border: open ? '1px solid rgba(59,130,246,0.3)' : 'none',
-          boxShadow: open ? 'none' : '0 0 30px rgba(59,130,246,0.4)',
+          background: open ? tokens.surface : 'transparent',
+          border: open ? `1px solid ${tokens.accent}4D` : 'none',
+          boxShadow: open ? 'none' : `0 0 30px ${tokens.accent}66`,
         }}
       >
-        {open ? <X size={20} color="#3B82F6" aria-hidden="true" /> : <VyraOrb state={streaming ? 'thinking' : 'idle'} size={56} context="gym" />}
+        {open ? <X size={20} color={tokens.accent} aria-hidden="true" /> : <VyraOrb state={streaming ? 'thinking' : 'idle'} size={56} context="gym" />}
       </button>
 
       <AnimatePresence>
@@ -156,25 +161,26 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
             className="fixed right-6 z-50 w-[380px] max-w-[calc(100vw-24px)] h-[min(520px,calc(100dvh-8rem))] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
             style={{
               bottom: 'calc(6rem + env(safe-area-inset-bottom))',
-              background: '#0a0a0a',
-              border: '1px solid #1a1a1a',
-              boxShadow: '0 20px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(59,130,246,0.1)',
+              background: tokens.background,
+              border: `1px solid ${tokens.border}`,
+              boxShadow: `0 20px 60px rgba(0,0,0,0.8), 0 0 0 1px ${tokens.accent}1A`,
             }}
           >
             <div
               className="flex items-center gap-3 px-4 py-3.5"
-              style={{ borderBottom: '1px solid #1a1a1a', background: '#111' }}
+              style={{ borderBottom: `1px solid ${tokens.border}`, background: tokens.surface }}
             >
               <VyraOrb state={streaming ? 'thinking' : 'idle'} size={32} context="gym" />
               <div>
-                <div className="text-white font-semibold text-sm">{VYRA_NAME}</div>
-                <div className="text-white/30 text-xs">{VYRA_POSITIONING}</div>
+                <div className="font-semibold text-sm" style={{ color: tokens.textPrimary }}>{VYRA_NAME}</div>
+                <div className="text-xs" style={{ color: tokens.textMuted }}>{VYRA_POSITIONING}</div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={`Close ${VYRA_NAME}`}
-                className="ml-auto w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-white transition-colors"
+                className="ml-auto w-7 h-7 rounded-full flex items-center justify-center transition-colors"
+                style={{ color: tokens.textMuted }}
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -190,10 +196,10 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
                     className="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed"
                     style={{
                       background: msg.role === 'user'
-                        ? 'linear-gradient(135deg, #3B82F6, #22D3EE)'
-                        : '#111',
-                      color: msg.role === 'user' ? '#000' : 'rgba(255,255,255,0.85)',
-                      border: msg.role === 'assistant' ? '1px solid #1a1a1a' : 'none',
+                        ? tokens.accentGradient
+                        : tokens.surface,
+                      color: msg.role === 'user' ? '#000' : tokens.textSecondary,
+                      border: msg.role === 'assistant' ? `1px solid ${tokens.border}` : 'none',
                       borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
                     }}
                   >
@@ -204,7 +210,7 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
                             key={i}
                             className="w-1.5 h-1.5 rounded-full inline-block"
                             style={{
-                              background: '#3B82F6',
+                              background: tokens.accent,
                               animation: `bounce 1.4s ease-in-out ${i * 0.2}s infinite`,
                             }}
                           />
@@ -225,11 +231,11 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
 
             <div
               className="p-3"
-              style={{ borderTop: '1px solid #1a1a1a', background: '#111' }}
+              style={{ borderTop: `1px solid ${tokens.border}`, background: tokens.surface }}
             >
               <div
                 className="flex items-end gap-2 rounded-xl px-3 py-2"
-                style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}
+                style={{ background: tokens.background, border: `1px solid ${tokens.border}` }}
               >
                 <textarea
                   ref={inputRef}
@@ -239,8 +245,8 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
                   placeholder={`Ask ${VYRA_NAME}...`}
                   rows={1}
                   disabled={streaming}
-                  className="flex-1 bg-transparent text-white text-sm resize-none outline-none placeholder:text-white/25 max-h-24"
-                  style={{ lineHeight: 1.5, padding: '4px 0' }}
+                  className="flex-1 bg-transparent text-sm resize-none outline-none max-h-24"
+                  style={{ lineHeight: 1.5, padding: '4px 0', color: tokens.textPrimary }}
                 />
                 <button
                   onClick={sendMessage}
@@ -249,14 +255,14 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
                   className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-200 motion-safe:active:scale-[0.94]"
                   style={{
                     background: input.trim() && !streaming
-                      ? 'linear-gradient(135deg, #3B82F6, #22D3EE)'
-                      : '#1a1a1a',
+                      ? tokens.accentGradient
+                      : tokens.border,
                   }}
                 >
-                  <Send size={14} color={input.trim() && !streaming ? '#000' : '#333'} aria-hidden="true" />
+                  <Send size={14} color={input.trim() && !streaming ? '#000' : tokens.textMuted} aria-hidden="true" />
                 </button>
               </div>
-              <p className="text-white/20 text-[10px] text-center mt-2">Enter to send</p>
+              <p className="text-[10px] text-center mt-2" style={{ color: tokens.textMuted }}>Enter to send</p>
             </div>
           </motion.div>
         )}

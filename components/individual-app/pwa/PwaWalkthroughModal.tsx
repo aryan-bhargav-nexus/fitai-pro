@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import { type Platform, usesManualAddToHomeScreenInstructions } from '@/lib/individual/platformDetect'
+
+const tokens = resolveBrandTokens('individual')
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -74,24 +76,24 @@ export default function PwaWalkthroughModal({ platform, installPromptEvent, onCl
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35 }}
         className="w-full max-w-sm rounded-3xl p-7"
-        style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+        style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
       >
-        <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5 text-2xl" style={{ background: INDIVIDUAL_COLORS.gradient }}>
+        <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5 text-2xl" style={{ background: tokens.accentGradient }}>
           📲
         </div>
-        <h2 id="pwa-walkthrough-title" className="font-syne font-black text-xl text-white mb-2">
+        <h2 id="pwa-walkthrough-title" className="font-syne font-black text-xl mb-2" style={{ color: tokens.textPrimary }}>
           Add Vytal to your Home Screen
         </h2>
-        <p className="text-white/50 text-sm leading-relaxed mb-5">
+        <p className="text-sm leading-relaxed mb-5" style={{ color: tokens.textMuted }}>
           Get to your training, nutrition and VYRA in one tap — no browser tabs, no typing in a URL.
         </p>
 
         <ol className="space-y-2.5 mb-6">
           {steps.map((step, i) => (
-            <li key={step} className="flex items-start gap-3 text-sm text-white/70 leading-relaxed">
+            <li key={step} className="flex items-start gap-3 text-sm leading-relaxed" style={{ color: tokens.textSecondary }}>
               <span
                 className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold text-black shrink-0 mt-0.5"
-                style={{ background: INDIVIDUAL_COLORS.gradient }}
+                style={{ background: tokens.accentGradient }}
               >
                 {i + 1}
               </span>
@@ -107,7 +109,7 @@ export default function PwaWalkthroughModal({ platform, installPromptEvent, onCl
               onClick={handleInstall}
               disabled={installing}
               className="w-full py-3 rounded-xl font-semibold text-black text-sm"
-              style={{ background: installing ? 'rgba(16,185,129,0.4)' : INDIVIDUAL_COLORS.gradient }}
+              style={{ background: installing ? `${tokens.accentSecondary}66` : tokens.accentGradient }}
             >
               {installing ? 'Opening install…' : 'Install now'}
             </button>
@@ -116,7 +118,7 @@ export default function PwaWalkthroughModal({ platform, installPromptEvent, onCl
             type="button"
             onClick={onClose}
             className="w-full py-3 rounded-xl font-semibold text-sm"
-            style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}
+            style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}
           >
             {canNativeInstall ? 'Not now' : 'Got it'}
           </button>

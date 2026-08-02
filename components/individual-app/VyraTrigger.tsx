@@ -3,8 +3,10 @@
 import { useVyra } from './VyraProvider'
 import VyraOrb from './VyraOrb'
 import { VYRA_NAME } from '@/lib/individual/vyra'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import type { WorkoutAssistantActiveContext } from '@/lib/individual/workoutUi'
+
+const tokens = resolveBrandTokens('individual')
 
 interface VyraTriggerProps {
   /** What to pre-fill the conversation with — makes this a contextual entry point (Phase 4 Part 4). */
@@ -29,12 +31,12 @@ export default function VyraTrigger({ prefill, activeContext, label = `Ask ${VYR
         data-tour="vyra-trigger"
         onClick={() => openVyra(prefill, activeContext)}
         className="w-full rounded-2xl p-5 flex items-center gap-4 text-left transition-colors"
-        style={{ background: 'rgba(59,130,246,0.08)', border: `1px solid ${INDIVIDUAL_COLORS.blue}55` }}
+        style={{ background: `${tokens.accent}14`, border: `1px solid ${tokens.accent}55` }}
       >
         <VyraOrb state="idle" size={36} />
         <div>
-          <div className="text-white font-semibold text-sm">{label}</div>
-          <div className="text-white/40 text-xs mt-0.5">Ask about your plan, request a change, or just check in.</div>
+          <div className="font-semibold text-sm" style={{ color: tokens.textPrimary }}>{label}</div>
+          <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>Ask about your plan, request a change, or just check in.</div>
         </div>
       </button>
     )
@@ -45,7 +47,7 @@ export default function VyraTrigger({ prefill, activeContext, label = `Ask ${VYR
       type="button"
       onClick={() => openVyra(prefill, activeContext)}
       className="text-xs px-3 py-1.5 rounded-full font-medium"
-      style={{ background: 'rgba(59,130,246,0.1)', border: `1px solid ${INDIVIDUAL_COLORS.blue}40`, color: INDIVIDUAL_COLORS.blue }}
+      style={{ background: `${tokens.accent}1A`, border: `1px solid ${tokens.accent}66`, color: tokens.accent }}
     >
       {label}
     </button>

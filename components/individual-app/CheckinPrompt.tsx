@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 interface CheckinQuestion {
   domain: string
@@ -51,15 +53,15 @@ export default function CheckinPrompt() {
   if (!question || dismissed) return null
 
   return (
-    <div className="rounded-2xl p-5 mb-6" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-      <div className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Quick check-in</div>
-      <p className="text-white text-sm mb-4">{question.text}</p>
+    <div className="rounded-2xl p-5 mb-6" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+      <div className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: tokens.textMuted }}>Quick check-in</div>
+      <p className="text-sm mb-4" style={{ color: tokens.textPrimary }}>{question.text}</p>
       {question.type === 'scale_1_5' && (
         <div className="flex gap-2">
           {[1, 2, 3, 4, 5].map(n => (
             <button key={n} type="button" disabled={submitting} onClick={() => submit(String(n))}
               className="flex-1 py-2.5 rounded-xl text-sm font-semibold"
-              style={{ background: '#0a0a0a', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.7)' }}>
+              style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}>
               {n}
             </button>
           ))}
@@ -67,11 +69,11 @@ export default function CheckinPrompt() {
       )}
       {question.type === 'yes_no' && (
         <div className="flex gap-2">
-          <button type="button" disabled={submitting} onClick={() => submit('yes')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: '#0a0a0a', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.7)' }}>Yes</button>
-          <button type="button" disabled={submitting} onClick={() => submit('no')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: '#0a0a0a', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgba(255,255,255,0.7)' }}>No</button>
+          <button type="button" disabled={submitting} onClick={() => submit('yes')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}>Yes</button>
+          <button type="button" disabled={submitting} onClick={() => submit('no')} className="flex-1 py-2.5 rounded-xl text-sm font-semibold" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}>No</button>
         </div>
       )}
-      <button type="button" onClick={() => setDismissed(true)} className="text-white/25 text-xs mt-3">Skip for now</button>
+      <button type="button" onClick={() => setDismissed(true)} className="text-xs mt-3" style={{ color: tokens.textMuted }}>Skip for now</button>
     </div>
   )
 }

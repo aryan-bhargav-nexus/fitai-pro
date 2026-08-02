@@ -3,8 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import type { ProductTourStep } from '@/lib/individual/productTourSteps'
+
+const tokens = resolveBrandTokens('individual')
 
 interface ProductTourOverlayProps {
   step: ProductTourStep
@@ -153,7 +155,7 @@ export default function ProductTourOverlay({ step, stepIndex, total, onNext, onB
             transition={{ duration: reduceMotion ? 0 : 0.35 }}
             style={{
               boxShadow: '0 0 0 9999px rgba(0,0,0,0.65)',
-              border: `2px solid ${INDIVIDUAL_COLORS.blue}`,
+              border: `2px solid ${tokens.accent}`,
             }}
           />
         )}
@@ -169,34 +171,34 @@ export default function ProductTourOverlay({ step, stepIndex, total, onNext, onB
         transition={{ duration: reduceMotion ? 0 : 0.3 }}
         className="fixed left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-5"
         style={{
-          background: INDIVIDUAL_COLORS.card,
-          border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`,
+          background: tokens.surface,
+          border: `1px solid ${tokens.border}`,
         }}
       >
-        <div className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.blue }}>
+        <div className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: tokens.accent }}>
           Step {stepIndex + 1} of {total}
         </div>
-        <h3 className="font-syne font-bold text-white text-lg mb-1.5">{step.title}</h3>
-        <p className="text-white/60 text-sm leading-relaxed mb-5">{step.body}</p>
+        <h3 className="font-syne font-bold text-lg mb-1.5" style={{ color: tokens.textPrimary }}>{step.title}</h3>
+        <p className="text-sm leading-relaxed mb-5" style={{ color: tokens.textSecondary }}>{step.body}</p>
 
-        <div className="w-full h-1 rounded-full mb-5 overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
+        <div className="w-full h-1 rounded-full mb-5 overflow-hidden" style={{ background: tokens.surfaceSubtle }}>
           <div
             className="h-full rounded-full transition-all duration-300"
-            style={{ width: `${((stepIndex + 1) / total) * 100}%`, background: INDIVIDUAL_COLORS.gradient }}
+            style={{ width: `${((stepIndex + 1) / total) * 100}%`, background: tokens.accentGradient }}
           />
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={onSkip} className="text-xs text-white/40 hover:text-white/70 transition-colors">
+          <button type="button" onClick={onSkip} className="text-xs transition-colors" style={{ color: tokens.textMuted }}>
             Skip tour
           </button>
           <div className="flex items-center gap-2">
             {stepIndex > 0 && (
-              <button type="button" onClick={onBack} className="text-xs px-4 py-2 rounded-lg font-semibold" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.7)' }}>
+              <button type="button" onClick={onBack} className="text-xs px-4 py-2 rounded-lg font-semibold" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
                 Back
               </button>
             )}
-            <button type="button" onClick={onNext} className="text-xs px-4 py-2 rounded-lg font-semibold text-black" style={{ background: INDIVIDUAL_COLORS.gradient }}>
+            <button type="button" onClick={onNext} className="text-xs px-4 py-2 rounded-lg font-semibold text-black" style={{ background: tokens.accentGradient }}>
               {stepIndex === total - 1 ? 'Finish' : 'Next'}
             </button>
           </div>

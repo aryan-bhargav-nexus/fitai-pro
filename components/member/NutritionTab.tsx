@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
 
 interface MealOption {
   name?: string
@@ -47,9 +48,13 @@ interface NutritionPlan {
 
 interface NutritionTabProps {
   nutritionPlan: string
+  /** Which product's palette to render with — defaults to 'gym', matching
+   *  every existing call site except Individual's free-tier taster
+   *  fallback, which now passes 'individual' explicitly. */
+  context?: BrandContext
 }
 
-function CalorieRing({ calories, goal = 2200 }: { calories: number; goal?: number }) {
+function CalorieRing({ calories, goal = 2200, tokens }: { calories: number; goal?: number; tokens: ReturnType<typeof resolveBrandTokens> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pct = Math.min(calories / goal, 1)
 
@@ -60,7 +65,7 @@ function CalorieRing({ calories, goal = 2200 }: { calories: number; goal?: numbe
     const cx = 80, cy = 80, r = 65, lineWidth = 10
 
     ctx.clearRect(0, 0, 160, 160)
-    ctx.strokeStyle = '#1a1a1a'
+    ctx.strokeStyle = tokens.border
     ctx.lineWidth = lineWidth
     ctx.beginPath()
     ctx.arc(cx, cy, r, 0, Math.PI * 2)
@@ -69,48 +74,55 @@ function CalorieRing({ calories, goal = 2200 }: { calories: number; goal?: numbe
     const start = -Math.PI / 2
     const end = start + Math.PI * 2 * pct
     const grad = ctx.createLinearGradient(0, 0, 160, 160)
-    grad.addColorStop(0, '#3B82F6')
-    grad.addColorStop(1, '#22D3EE')
+    grad.addColorStop(0, tokens.accent)
+    grad.addColorStop(1, tokens.accentSecondary)
     ctx.strokeStyle = grad
     ctx.lineWidth = lineWidth
     ctx.lineCap = 'round'
     ctx.beginPath()
     ctx.arc(cx, cy, r, start, end)
     ctx.stroke()
-  }, [pct, calories])
+  }, [pct, calories, tokens])
 
   return (
     <div className="relative inline-block">
       <canvas ref={canvasRef} width={160} height={160} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono font-black text-2xl" style={{ color: '#3B82F6' }}>{calories.toLocaleString()}</span>
-        <span className="text-white/40 text-xs">kcal / day</span>
+        <span className="font-mono font-black text-2xl" style={{ color: tokens.accent }}>{calories.toLocaleString()}</span>
+        <span className="text-xs" style={{ color: tokens.textMuted }}>kcal / day</span>
       </div>
     </div>
   )
 }
 
-function MacroCard({ label, grams, color, icon }: { label: string; grams: number; color: string; icon: string }) {
+// Macro identity colors (protein/carbs/fats) are deliberately fixed
+// semantic data colors, not brand tokens — same convention as a chart
+// legend: they need to stay visually distinct from the brand accent and
+// consistent regardless of which product surface is rendering them.
+const MACRO_COLOR = { protein: '#4ade80', carbs: '#60a5fa', fats: '#f59e0b' } as const
+
+function MacroCard({ label, grams, color, icon, tokens }: { label: string; grams: number; color: string; icon: string; tokens: ReturnType<typeof resolveBrandTokens> }) {
   return (
     <div
       className="flex-1 rounded-2xl p-4 text-center"
-      style={{ background: '#111', border: '1px solid #1a1a1a' }}
+      style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
     >
       <div className="text-xl mb-2">{icon}</div>
       <div className="font-mono font-black text-xl" style={{ color }}>{grams}g</div>
-      <div className="text-white/40 text-xs mt-1">{label}</div>
+      <div className="text-xs mt-1" style={{ color: tokens.textMuted }}>{label}</div>
     </div>
   )
 }
 
-export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
+export default function NutritionTab({ nutritionPlan, context = 'gym' }: NutritionTabProps) {
+  const tokens = resolveBrandTokens(context)
   let plan: NutritionPlan | null = null
   try {
     plan = JSON.parse(nutritionPlan)
   } catch {
     return (
-      <div className="rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-        <pre className="text-white/60 text-sm whitespace-pre-wrap leading-relaxed">{nutritionPlan}</pre>
+      <div className="rounded-2xl p-6" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+        <pre className="text-sm whitespace-pre-wrap leading-relaxed" style={{ color: tokens.textSecondary }}>{nutritionPlan}</pre>
       </div>
     )
   }
@@ -122,29 +134,29 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
       {(plan.daily_calories || plan.protein_g) && (
         <div
           className="rounded-2xl p-6"
-          style={{ background: '#111', border: '1px solid #1a1a1a' }}
+          style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
         >
-          <h3 className="font-syne font-bold text-white mb-6">Daily Targets</h3>
+          <h3 className="font-syne font-bold mb-6" style={{ color: tokens.textPrimary }}>Daily Targets</h3>
           <div className="flex flex-col md:flex-row items-center gap-8">
             {plan.daily_calories && (
               <div className="flex-shrink-0">
-                <CalorieRing calories={plan.daily_calories} goal={plan.daily_calories} />
+                <CalorieRing calories={plan.daily_calories} goal={plan.daily_calories} tokens={tokens} />
               </div>
             )}
             <div className="flex gap-3 flex-1 w-full">
               {plan.protein_g !== undefined && (
-                <MacroCard label="Protein" grams={plan.protein_g} color="#4ade80" icon="🥩" />
+                <MacroCard label="Protein" grams={plan.protein_g} color={MACRO_COLOR.protein} icon="🥩" tokens={tokens} />
               )}
               {plan.carbs_g !== undefined && (
-                <MacroCard label="Carbs" grams={plan.carbs_g} color="#60a5fa" icon="🌾" />
+                <MacroCard label="Carbs" grams={plan.carbs_g} color={MACRO_COLOR.carbs} icon="🌾" tokens={tokens} />
               )}
               {plan.fats_g !== undefined && (
-                <MacroCard label="Fats" grams={plan.fats_g} color="#f59e0b" icon="🥑" />
+                <MacroCard label="Fats" grams={plan.fats_g} color={MACRO_COLOR.fats} icon="🥑" tokens={tokens} />
               )}
             </div>
           </div>
           {plan.overview && (
-            <p className="text-white/50 text-sm leading-relaxed mt-5 pt-5" style={{ borderTop: '1px solid #1a1a1a' }}>
+            <p className="text-sm leading-relaxed mt-5 pt-5" style={{ color: tokens.textSecondary, borderTop: `1px solid ${tokens.border}` }}>
               {plan.overview}
             </p>
           )}
@@ -153,29 +165,29 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
 
       {plan.meal_plan && plan.meal_plan.length > 0 && (
         <div>
-          <h3 className="font-syne font-bold text-white mb-4">Daily Meal Plan</h3>
+          <h3 className="font-syne font-bold mb-4" style={{ color: tokens.textPrimary }}>Daily Meal Plan</h3>
           <div className="space-y-3">
             {plan.meal_plan.map((meal, i) => (
               <div
                 key={i}
                 className="rounded-2xl p-5"
-                style={{ background: '#111', border: '1px solid #1a1a1a' }}
+                style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
                     <div
                       className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold text-black"
-                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+                      style={{ background: tokens.accentGradient }}
                     >
                       {i + 1}
                     </div>
                     <div>
-                      <div className="font-semibold text-white">{meal.meal}</div>
-                      {meal.time && <div className="text-white/30 text-xs">{meal.time}</div>}
+                      <div className="font-semibold" style={{ color: tokens.textPrimary }}>{meal.meal}</div>
+                      {meal.time && <div className="text-xs" style={{ color: tokens.textMuted }}>{meal.time}</div>}
                     </div>
                   </div>
                   {meal.calories && (
-                    <span className="font-mono font-bold text-sm" style={{ color: '#3B82F6' }}>
+                    <span className="font-mono font-bold text-sm" style={{ color: tokens.accent }}>
                       {meal.calories} kcal
                     </span>
                   )}
@@ -183,28 +195,28 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
 
                 {meal.options && meal.options.length > 0 ? (
                   <div className="space-y-2">
-                    <div className="text-[11px] uppercase tracking-wider text-white/30">Pick any one option</div>
+                    <div className="text-[11px] uppercase tracking-wider" style={{ color: tokens.textMuted }}>Pick any one option</div>
                     {meal.options.map((opt, oi) => (
-                      <div key={oi} className="rounded-xl p-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                      <div key={oi} className="rounded-xl p-3" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}` }}>
                         <div className="flex items-center justify-between mb-1.5 gap-2">
-                          <span className="text-sm font-medium text-white/80">{opt.name || `Option ${oi + 1}`}</span>
+                          <span className="text-sm font-medium" style={{ color: tokens.textSecondary }}>{opt.name || `Option ${oi + 1}`}</span>
                           <span className="flex items-center gap-2 text-xs whitespace-nowrap">
-                            {opt.calories ? <span style={{ color: '#3B82F6' }}>{opt.calories} kcal</span> : null}
-                            {opt.approx_cost ? <span className="text-white/40">{opt.approx_cost}</span> : null}
+                            {opt.calories ? <span style={{ color: tokens.accent }}>{opt.calories} kcal</span> : null}
+                            {opt.approx_cost ? <span style={{ color: tokens.textMuted }}>{opt.approx_cost}</span> : null}
                           </span>
                         </div>
                         {opt.foods && opt.foods.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 mb-1.5">
                             {opt.foods.map((f, fj) => (
-                              <span key={fj} className="px-2 py-0.5 rounded-full text-[11px]" style={{ background: '#111', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.55)' }}>{f}</span>
+                              <span key={fj} className="px-2 py-0.5 rounded-full text-[11px]" style={{ background: tokens.surface, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}>{f}</span>
                             ))}
                           </div>
                         )}
                         {(opt.protein_g || opt.carbs_g || opt.fats_g) && (
                           <div className="flex gap-3 text-[11px]">
-                            {opt.protein_g ? <span className="text-green-400">{opt.protein_g}g P</span> : null}
-                            {opt.carbs_g ? <span className="text-blue-400">{opt.carbs_g}g C</span> : null}
-                            {opt.fats_g ? <span className="text-yellow-400">{opt.fats_g}g F</span> : null}
+                            {opt.protein_g ? <span style={{ color: MACRO_COLOR.protein }}>{opt.protein_g}g P</span> : null}
+                            {opt.carbs_g ? <span style={{ color: MACRO_COLOR.carbs }}>{opt.carbs_g}g C</span> : null}
+                            {opt.fats_g ? <span style={{ color: MACRO_COLOR.fats }}>{opt.fats_g}g F</span> : null}
                           </div>
                         )}
                       </div>
@@ -218,7 +230,7 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
                           <span
                             key={j}
                             className="px-2.5 py-1 rounded-full text-xs"
-                            style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.6)' }}
+                            style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}
                           >
                             {food}
                           </span>
@@ -227,16 +239,16 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
                     )}
                     {(meal.protein_g || meal.carbs_g || meal.fats_g) && (
                       <div className="flex gap-4 text-xs">
-                        {meal.protein_g && <span className="text-green-400">{meal.protein_g}g protein</span>}
-                        {meal.carbs_g && <span className="text-blue-400">{meal.carbs_g}g carbs</span>}
-                        {meal.fats_g && <span className="text-yellow-400">{meal.fats_g}g fats</span>}
+                        {meal.protein_g && <span style={{ color: MACRO_COLOR.protein }}>{meal.protein_g}g protein</span>}
+                        {meal.carbs_g && <span style={{ color: MACRO_COLOR.carbs }}>{meal.carbs_g}g carbs</span>}
+                        {meal.fats_g && <span style={{ color: MACRO_COLOR.fats }}>{meal.fats_g}g fats</span>}
                       </div>
                     )}
                   </>
                 )}
 
                 {meal.description && (
-                  <p className="text-white/40 text-xs mt-2 leading-relaxed">{meal.description}</p>
+                  <p className="text-xs mt-2 leading-relaxed" style={{ color: tokens.textMuted }}>{meal.description}</p>
                 )}
               </div>
             ))}
@@ -246,14 +258,14 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
 
       <div className="grid md:grid-cols-2 gap-4">
         {plan.foods_to_eat && plan.foods_to_eat.length > 0 && (
-          <div className="rounded-2xl p-5" style={{ background: '#111', border: '1px solid rgba(34,197,94,0.2)' }}>
-            <h3 className="font-semibold text-green-400 mb-3 flex items-center gap-2">
+          <div className="rounded-2xl p-5" style={{ background: tokens.surface, border: `1px solid ${tokens.success}33` }}>
+            <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: tokens.success }}>
               <span>✓</span> Foods to Eat
             </h3>
             <div className="space-y-1.5">
               {plan.foods_to_eat.map((f, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm text-white/60">
-                  <span className="text-green-400 text-xs">•</span> {f}
+                <div key={i} className="flex items-center gap-2 text-sm" style={{ color: tokens.textSecondary }}>
+                  <span className="text-xs" style={{ color: tokens.success }}>•</span> {f}
                 </div>
               ))}
             </div>
@@ -261,14 +273,14 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
         )}
 
         {plan.foods_to_avoid && plan.foods_to_avoid.length > 0 && (
-          <div className="rounded-2xl p-5" style={{ background: '#111', border: '1px solid rgba(239,68,68,0.2)' }}>
-            <h3 className="font-semibold text-red-400 mb-3 flex items-center gap-2">
+          <div className="rounded-2xl p-5" style={{ background: tokens.surface, border: `1px solid ${tokens.danger}33` }}>
+            <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: tokens.danger }}>
               <span>✕</span> Foods to Avoid
             </h3>
             <div className="space-y-1.5">
               {plan.foods_to_avoid.map((f, i) => (
-                <div key={i} className="flex items-center gap-2 text-sm text-white/60">
-                  <span className="text-red-400 text-xs">•</span> {f}
+                <div key={i} className="flex items-center gap-2 text-sm" style={{ color: tokens.textSecondary }}>
+                  <span className="text-xs" style={{ color: tokens.danger }}>•</span> {f}
                 </div>
               ))}
             </div>
@@ -277,22 +289,22 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
       </div>
 
       {(plan.hydration || plan.supplements || plan.notes) && (
-        <div className="rounded-2xl p-5" style={{ background: 'rgba(59,130,246,0.05)', border: '1px solid rgba(59,130,246,0.15)' }}>
+        <div className="rounded-2xl p-5" style={{ background: `${tokens.accent}0D`, border: `1px solid ${tokens.accent}26` }}>
           {plan.hydration && (
             <div className="mb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#3B82F6' }}>💧 Hydration</div>
-              <p className="text-white/60 text-sm">{plan.hydration}</p>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: tokens.accent }}>💧 Hydration</div>
+              <p className="text-sm" style={{ color: tokens.textSecondary }}>{plan.hydration}</p>
             </div>
           )}
           {plan.supplements && plan.supplements.length > 0 && (
             <div className="mb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#3B82F6' }}>💊 Supplements</div>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.accent }}>💊 Supplements</div>
               <div className="flex flex-wrap gap-2">
                 {plan.supplements.map((s, i) => (
                   <span
                     key={i}
                     className="px-3 py-1 rounded-full text-xs"
-                    style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)', color: '#3B82F6' }}
+                    style={{ background: `${tokens.accent}1A`, border: `1px solid ${tokens.accent}33`, color: tokens.accent }}
                   >
                     {s}
                   </span>
@@ -301,20 +313,20 @@ export default function NutritionTab({ nutritionPlan }: NutritionTabProps) {
             </div>
           )}
           {plan.notes && (
-            <p className="text-white/40 text-xs italic">{plan.notes}</p>
+            <p className="text-xs italic" style={{ color: tokens.textMuted }}>{plan.notes}</p>
           )}
         </div>
       )}
 
       {plan.supplement_suggestions && plan.supplement_suggestions.length > 0 && (
-        <div className="rounded-2xl p-5" style={{ background: 'rgba(234,179,8,0.05)', border: '1px solid rgba(234,179,8,0.25)' }}>
-          <div className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: '#eab308' }}>💡 Optional supplement suggestions</div>
-          <p className="text-white/40 text-xs mb-3">You chose a food-only plan, so these aren&apos;t built in — but based on your goal they could help. Completely optional, and whole-food alternatives are already in your meals.</p>
+        <div className="rounded-2xl p-5" style={{ background: `${tokens.warning}0D`, border: `1px solid ${tokens.warning}40` }}>
+          <div className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.warning }}>💡 Optional supplement suggestions</div>
+          <p className="text-xs mb-3" style={{ color: tokens.textMuted }}>You chose a food-only plan, so these aren&apos;t built in — but based on your goal they could help. Completely optional, and whole-food alternatives are already in your meals.</p>
           <div className="space-y-2">
             {plan.supplement_suggestions.map((s, i) => (
-              <div key={i} className="rounded-xl p-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
-                <div className="text-sm font-medium text-white/80">{s.name}</div>
-                {s.why && <div className="text-white/45 text-xs mt-0.5">{s.why}</div>}
+              <div key={i} className="rounded-xl p-3" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}` }}>
+                <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>{s.name}</div>
+                {s.why && <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>{s.why}</div>}
               </div>
             ))}
           </div>

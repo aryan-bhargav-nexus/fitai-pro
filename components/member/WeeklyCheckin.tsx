@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import { CORE_QUESTIONS, OPTIONAL_NOTE_MAX_LENGTH, OPTIONAL_NOTE_PROMPT, type CoreDimension } from '@/lib/checkins/questions'
 import { determineFollowups, type CoreAnswers } from '@/lib/checkins/followupRules'
+import { resolveBrandTokens } from '@/lib/design/theme'
 
 type Phase = 'loading' | 'idle' | 'not_eligible' | 'flow' | 'note' | 'submitting' | 'done'
 
@@ -37,6 +38,7 @@ const DIMENSION_LABELS: { key: keyof HistoryItem; label: string; emoji: string }
 
 export default function WeeklyCheckin() {
   const supabase = createClient()
+  const tokens = resolveBrandTokens('gym')
   const [phase, setPhase] = useState<Phase>('loading')
   const [checkinId, setCheckinId] = useState<string | null>(null)
   const [nextDueAt, setNextDueAt] = useState<string | null>(null)
@@ -99,27 +101,27 @@ export default function WeeklyCheckin() {
   function HistorySection() {
     return (
       <div className="mt-3">
-        <button onClick={toggleHistory} className="text-xs font-medium" style={{ color: '#3B82F6' }}>
+        <button onClick={toggleHistory} className="text-xs font-medium" style={{ color: tokens.accent }}>
           {showHistory ? 'Hide' : 'View'} recent check-ins
         </button>
         {showHistory && (
           <div className="mt-3 flex flex-col gap-2">
             {history === null ? (
-              <p className="text-white/30 text-xs">Loading…</p>
+              <p className="text-xs" style={{ color: tokens.textMuted }}>Loading…</p>
             ) : history.length === 0 ? (
-              <p className="text-white/30 text-xs">No completed check-ins yet.</p>
+              <p className="text-xs" style={{ color: tokens.textMuted }}>No completed check-ins yet.</p>
             ) : (
               history.map(h => (
-                <div key={h.id} className="rounded-xl p-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
-                  <div className="text-white/50 text-xs mb-2">{new Date(h.completed_at).toLocaleDateString('en-GB')}</div>
+                <div key={h.id} className="rounded-xl p-3" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}` }}>
+                  <div className="text-xs mb-2" style={{ color: tokens.textSecondary }}>{new Date(h.completed_at).toLocaleDateString('en-GB')}</div>
                   <div className="flex flex-wrap gap-3">
                     {DIMENSION_LABELS.map(d => (
-                      <div key={d.key} className="text-xs text-white/70">
+                      <div key={d.key} className="text-xs" style={{ color: tokens.textSecondary }}>
                         {d.emoji} {d.label}: <span className="font-mono">{h[d.key]}</span>
                       </div>
                     ))}
                   </div>
-                  {h.optional_note && <p className="text-white/40 text-xs mt-2 italic">&ldquo;{h.optional_note}&rdquo;</p>}
+                  {h.optional_note && <p className="text-xs mt-2 italic" style={{ color: tokens.textMuted }}>&ldquo;{h.optional_note}&rdquo;</p>}
                 </div>
               ))
             )}
@@ -191,7 +193,7 @@ export default function WeeklyCheckin() {
   }
 
   const card = 'rounded-2xl p-5 mb-6'
-  const cardStyle = { background: '#111', border: '1px solid #1a1a1a' }
+  const cardStyle = { background: tokens.surface, border: `1px solid ${tokens.border}` }
 
   if (phase === 'loading') return null
 
@@ -202,8 +204,8 @@ export default function WeeklyCheckin() {
         <div className="flex items-center gap-3">
           <span className="text-xl">🧬</span>
           <div>
-            <div className="text-white font-semibold text-sm">Weekly check-in</div>
-            <div className="text-white/40 text-xs mt-0.5">
+            <div className="font-semibold text-sm" style={{ color: tokens.textPrimary }}>Weekly check-in</div>
+            <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>
               {lastCompletedAt && <>Last completed {new Date(lastCompletedAt).toLocaleDateString('en-GB')}. </>}
               {nextDueAt && <>Next available {new Date(nextDueAt).toLocaleDateString('en-GB')}.</>}
             </div>
@@ -216,19 +218,19 @@ export default function WeeklyCheckin() {
 
   if (phase === 'idle') {
     return (
-      <div className={card} style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.3)' }}>
+      <div className={card} style={{ background: `${tokens.accent}14`, border: `1px solid ${tokens.accent}4D` }}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="text-xl">🧬</span>
             <div>
-              <div className="text-white font-semibold">Your weekly Vytal check-in is ready</div>
-              <div className="text-white/50 text-sm">5 quick questions — about a minute.</div>
+              <div className="font-semibold" style={{ color: tokens.textPrimary }}>Your weekly Vytal check-in is ready</div>
+              <div className="text-sm" style={{ color: tokens.textSecondary }}>5 quick questions — about a minute.</div>
             </div>
           </div>
           <button
             onClick={start}
             className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black"
-            style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+            style={{ background: tokens.accentGradient }}
           >
             Start check-in
           </button>
@@ -240,12 +242,12 @@ export default function WeeklyCheckin() {
 
   if (phase === 'done') {
     return (
-      <div className={card} style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.3)' }}>
+      <div className={card} style={{ background: `${tokens.success}14`, border: `1px solid ${tokens.success}4D` }}>
         <div className="flex items-center gap-3">
           <span className="text-xl">✅</span>
           <div>
-            <div className="text-white font-semibold">Check-in complete</div>
-            <div className="text-white/50 text-sm">Thanks for the update — see you next week.</div>
+            <div className="font-semibold" style={{ color: tokens.textPrimary }}>Check-in complete</div>
+            <div className="text-sm" style={{ color: tokens.textSecondary }}>Thanks for the update — see you next week.</div>
           </div>
         </div>
         <HistorySection />
@@ -261,7 +263,7 @@ export default function WeeklyCheckin() {
           <div
             key={i}
             className="h-1.5 rounded-full flex-1"
-            style={{ background: i <= stepIndex ? '#3B82F6' : '#1a1a1a' }}
+            style={{ background: i <= stepIndex ? tokens.accent : tokens.border }}
           />
         ))}
       </div>
@@ -269,14 +271,14 @@ export default function WeeklyCheckin() {
       <AnimatePresence mode="wait">
         {currentCore && (
           <motion.div key={currentCore.key} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
-            <h3 className="text-white font-semibold mb-4">{currentCore.text}</h3>
+            <h3 className="font-semibold mb-4" style={{ color: tokens.textPrimary }}>{currentCore.text}</h3>
             <div className="grid grid-cols-1 gap-2">
               {currentCore.options.map(opt => (
                 <button
                   key={opt.value}
                   onClick={() => answerCore(currentCore.key, opt.value)}
                   className="px-4 py-3 rounded-xl text-left text-sm font-medium transition-all"
-                  style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.8)' }}
+                  style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}
                 >
                   {opt.label}
                 </button>
@@ -287,14 +289,14 @@ export default function WeeklyCheckin() {
 
         {currentFollowup && (
           <motion.div key={currentFollowup.questionKey} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
-            <h3 className="text-white font-semibold mb-4">{currentFollowup.text}</h3>
+            <h3 className="font-semibold mb-4" style={{ color: tokens.textPrimary }}>{currentFollowup.text}</h3>
             <div className="grid grid-cols-1 gap-2">
               {currentFollowup.options.map(opt => (
                 <button
                   key={opt}
                   onClick={() => answerFollowup(currentFollowup.questionKey, opt)}
                   className="px-4 py-3 rounded-xl text-left text-sm font-medium transition-all"
-                  style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.8)' }}
+                  style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}
                 >
                   {opt}
                 </button>
@@ -305,20 +307,20 @@ export default function WeeklyCheckin() {
 
         {(phase === 'note' || phase === 'submitting') && (
           <motion.div key="note" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
-            <h3 className="text-white font-semibold mb-3">{OPTIONAL_NOTE_PROMPT}</h3>
+            <h3 className="font-semibold mb-3" style={{ color: tokens.textPrimary }}>{OPTIONAL_NOTE_PROMPT}</h3>
             <textarea
               value={note}
               onChange={e => setNote(e.target.value.slice(0, OPTIONAL_NOTE_MAX_LENGTH))}
               rows={3}
               placeholder="Optional"
-              className="w-full px-4 py-3 rounded-xl text-white text-sm resize-none mb-4"
-              style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
+              className="w-full px-4 py-3 rounded-xl text-sm resize-none mb-4"
+              style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary, outline: 'none' }}
             />
             <button
               onClick={submit}
               disabled={phase === 'submitting'}
               className="w-full py-3.5 rounded-xl font-bold text-black text-sm disabled:opacity-60"
-              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+              style={{ background: tokens.accentGradient }}
             >
               {phase === 'submitting' ? 'Saving…' : 'Complete check-in'}
             </button>

@@ -1,5 +1,7 @@
 import Link from 'next/link'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 // Support — "Who do I ask when something isn't working or isn't clear?"
 // (Phase 0.3, Section 4). Real, if minimal: a working contact channel and
@@ -8,24 +10,24 @@ import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 export default function IndividualSupportPage() {
   return (
     <div className="max-w-xl">
-      <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Support</h1>
-      <p className="text-white/40 text-sm mb-8">Get help, or read the policies that govern your data and account.</p>
+      <h1 className="font-syne font-black text-2xl md:text-3xl mb-1" style={{ color: tokens.textPrimary }}>Support</h1>
+      <p className="text-sm mb-8" style={{ color: tokens.textMuted }}>Get help, or read the policies that govern your data and account.</p>
 
-      <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-        <a href="mailto:support@getvytal.in" className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="rounded-2xl overflow-hidden" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+        <a href="mailto:support@getvytal.in" className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${tokens.border}` }}>
           <div>
-            <div className="text-white/80 text-sm font-medium">Email support</div>
-            <div className="text-white/30 text-xs mt-0.5">support@getvytal.in</div>
+            <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>Email support</div>
+            <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>support@getvytal.in</div>
           </div>
-          <span className="text-white/30 text-xs">→</span>
+          <span className="text-xs" style={{ color: tokens.textMuted }}>→</span>
         </a>
-        <Link href="/terms" className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-          <div className="text-white/80 text-sm font-medium">Terms of Service</div>
-          <span className="text-white/30 text-xs">→</span>
+        <Link href="/terms" className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${tokens.border}` }}>
+          <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>Terms of Service</div>
+          <span className="text-xs" style={{ color: tokens.textMuted }}>→</span>
         </Link>
         <Link href="/privacy" className="flex items-center justify-between px-5 py-4">
-          <div className="text-white/80 text-sm font-medium">Privacy Policy</div>
-          <span className="text-white/30 text-xs">→</span>
+          <div className="text-sm font-medium" style={{ color: tokens.textSecondary }}>Privacy Policy</div>
+          <span className="text-xs" style={{ color: tokens.textMuted }}>→</span>
         </Link>
       </div>
     </div>

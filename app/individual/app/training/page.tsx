@@ -92,7 +92,7 @@ export default async function IndividualTrainingPage() {
           activeWorkoutDayLabel={activeWorkoutDayLabel}
         />
       ) : plan?.workout_plan ? (
-        <WorkoutTab workoutPlan={plan.workout_plan} isFree={(profile as { plan_tier?: string } | null)?.plan_tier === 'free'} />
+        <WorkoutTab workoutPlan={plan.workout_plan} isFree={(profile as { plan_tier?: string } | null)?.plan_tier === 'free'} context="individual" />
       ) : (
         <EmptyState
           title="No training plan yet"

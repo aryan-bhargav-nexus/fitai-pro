@@ -53,7 +53,7 @@ export default async function IndividualNutritionPage() {
       {individualPlan ? (
         <NutritionPlanView plan={individualPlan} vyraEditedFoods={vyraEditedFoods} />
       ) : plan?.nutrition_plan ? (
-        <NutritionTab nutritionPlan={plan.nutrition_plan} />
+        <NutritionTab nutritionPlan={plan.nutrition_plan} context="individual" />
       ) : (
         <EmptyState
           title="No nutrition plan yet"

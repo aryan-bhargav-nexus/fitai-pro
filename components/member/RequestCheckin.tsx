@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
+import { resolveBrandTokens } from '@/lib/design/theme'
 
 type Status = 'loading' | 'none' | 'pending' | 'approved'
 
 export default function RequestCheckin() {
   const supabase = createClient()
+  const tokens = resolveBrandTokens('gym')
   const [status, setStatus] = useState<Status>('loading')
   const [submitting, setSubmitting] = useState(false)
 
@@ -54,12 +56,12 @@ export default function RequestCheckin() {
 
   if (status === 'approved') {
     return (
-      <div className={box} style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.3)' }}>
+      <div className={box} style={{ background: `${tokens.success}14`, border: `1px solid ${tokens.success}4D` }}>
         <div className="flex items-center gap-3">
           <span className="text-xl">✅</span>
           <div>
-            <div className="text-white font-semibold">Checked in today</div>
-            <div className="text-white/50 text-sm">Your streak and Vytal Score are counting this visit.</div>
+            <div className="font-semibold" style={{ color: tokens.textPrimary }}>Checked in today</div>
+            <div className="text-sm" style={{ color: tokens.textSecondary }}>Your streak and Vytal Score are counting this visit.</div>
           </div>
         </div>
       </div>
@@ -68,12 +70,12 @@ export default function RequestCheckin() {
 
   if (status === 'pending') {
     return (
-      <div className={box} style={{ background: 'rgba(234,179,8,0.08)', border: '1px solid rgba(234,179,8,0.3)' }}>
+      <div className={box} style={{ background: `${tokens.warning}14`, border: `1px solid ${tokens.warning}4D` }}>
         <div className="flex items-center gap-3">
           <span className="text-xl">⏳</span>
           <div>
-            <div className="text-white font-semibold">Check-in requested</div>
-            <div className="text-white/50 text-sm">Waiting for your gym to approve it.</div>
+            <div className="font-semibold" style={{ color: tokens.textPrimary }}>Check-in requested</div>
+            <div className="text-sm" style={{ color: tokens.textSecondary }}>Waiting for your gym to approve it.</div>
           </div>
         </div>
       </div>
@@ -81,19 +83,19 @@ export default function RequestCheckin() {
   }
 
   return (
-    <div className={box} style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className={box} style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
       <div className="flex items-center gap-3">
         <span className="text-xl">📍</span>
         <div>
-          <div className="text-white font-semibold">At the gym?</div>
-          <div className="text-white/50 text-sm">Request a check-in — your trainer approves it to log your visit.</div>
+          <div className="font-semibold" style={{ color: tokens.textPrimary }}>At the gym?</div>
+          <div className="text-sm" style={{ color: tokens.textSecondary }}>Request a check-in — your trainer approves it to log your visit.</div>
         </div>
       </div>
       <button
         onClick={request}
         disabled={submitting || status === 'loading'}
         className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black transition-opacity disabled:opacity-60"
-        style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+        style={{ background: tokens.accentGradient }}
       >
         {submitting ? 'Requesting…' : 'Request check-in'}
       </button>

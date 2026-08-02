@@ -3,6 +3,9 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { createBrowserClient } from '@supabase/ssr'
+import { resolveBrandTokens } from '@/lib/design/theme'
+
+const tokens = resolveBrandTokens('individual')
 
 // Reuses the exact same implicit-flow reset mechanism as
 // /individual/forgot-password — there is no "change password while signed
@@ -38,7 +41,7 @@ export default function ChangePasswordButton({ email }: { email: string }) {
       onClick={send}
       disabled={sending}
       className="text-xs px-4 py-2 rounded-xl font-semibold shrink-0"
-      style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}
+      style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}
     >
       {sending ? 'Sending...' : 'Change password'}
     </button>

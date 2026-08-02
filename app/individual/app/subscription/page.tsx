@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import { getPlan, TRIAL_LENGTH_DAYS, PAST_DUE_GRACE_DAYS } from '@/lib/billing/plans'
+
+const tokens = resolveBrandTokens('individual')
 import { getBcaEntitlement, getRegenerationEntitlement } from '@/lib/individual/entitlements'
 import { getEffectiveEntitlementTier, isPastDueGraceActive } from '@/lib/individual/trialState'
 import CancelSubscriptionButton from '@/components/individual-app/CancelSubscriptionButton'
@@ -70,13 +72,13 @@ export default async function IndividualSubscriptionPage() {
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Subscription</h1>
       <p className="text-white/40 text-sm mb-8">What you&rsquo;re on, and what it unlocks.</p>
 
-      <div className="rounded-2xl p-6 mb-6" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="rounded-2xl p-6 mb-6" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
         <div className="flex items-center justify-between mb-1">
-          <div className="text-xs font-bold uppercase tracking-widest" style={{ color: INDIVIDUAL_COLORS.emerald }}>
+          <div className="text-xs font-bold uppercase tracking-widest" style={{ color: tokens.accentSecondary }}>
             {(isTrialing || isTrialCancelled) ? 'Current access' : 'Current plan'}
           </div>
           {isTrialing && (
-            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: 'rgba(59,130,246,0.15)', color: INDIVIDUAL_COLORS.blue }}>
+            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: 'rgba(59,130,246,0.15)', color: tokens.accent }}>
               Free trial
             </span>
           )}
@@ -91,7 +93,7 @@ export default async function IndividualSubscriptionPage() {
             </span>
           )}
           {isComplimentary && (
-            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: 'rgba(16,185,129,0.15)', color: INDIVIDUAL_COLORS.emerald }}>
+            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: 'rgba(16,185,129,0.15)', color: tokens.accentSecondary }}>
               Complimentary
             </span>
           )}
@@ -122,7 +124,7 @@ export default async function IndividualSubscriptionPage() {
           <div className="text-white/50 text-sm space-y-1.5">
             <p>Your {TRIAL_LENGTH_DAYS}-day Starter trial ends <strong className="text-white">{fmtDate(profile.trial_ends_at)}</strong>.</p>
             {selectedPlan && (
-              <div className="pt-2 mt-2 space-y-1" style={{ borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+              <div className="pt-2 mt-2 space-y-1" style={{ borderTop: `1px solid ${tokens.border}` }}>
                 <div className="flex justify-between"><span className="text-white/40">Selected plan after trial</span><span className="text-white">{selectedPlan.label}</span></div>
                 <div className="flex justify-between"><span className="text-white/40">Upcoming price</span><span className="text-white">₹{selectedPlan.priceInr}/month</span></div>
                 <div className="flex justify-between"><span className="text-white/40">Expected first charge</span><span className="text-white">{fmtDate(profile.first_charge_due_at || profile.trial_ends_at)}</span></div>
@@ -154,7 +156,7 @@ export default async function IndividualSubscriptionPage() {
           <Link
             href="/upgrade"
             className="inline-block px-5 py-2.5 rounded-xl font-semibold text-black text-sm"
-            style={{ background: INDIVIDUAL_COLORS.gradient }}
+            style={{ background: tokens.accentGradient }}
           >
             {isFree || isPendingAuth || isComplimentary ? 'Choose a plan' : 'Change plan'}
           </Link>
@@ -173,14 +175,14 @@ export default async function IndividualSubscriptionPage() {
       </div>
 
       {effectiveTier && plan && (
-        <div className="rounded-2xl overflow-hidden mb-6" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-          <div className="px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+        <div className="rounded-2xl overflow-hidden mb-6" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+          <div className="px-5 py-4" style={{ borderBottom: `1px solid ${tokens.border}` }}>
             <div className="flex items-center justify-between mb-1.5">
               <div className="text-white/70 text-sm font-medium">BCA analyses</div>
               <div className="text-white/50 text-xs">{bcaEntitlement?.used ?? 0} of {bcaEntitlement?.cap ?? 0} used</div>
             </div>
             <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
-              <div className="h-full rounded-full" style={{ width: `${bcaEntitlement?.cap ? Math.min(100, (bcaEntitlement.used / bcaEntitlement.cap) * 100) : 0}%`, background: INDIVIDUAL_COLORS.gradient }} />
+              <div className="h-full rounded-full" style={{ width: `${bcaEntitlement?.cap ? Math.min(100, (bcaEntitlement.used / bcaEntitlement.cap) * 100) : 0}%`, background: tokens.accentGradient }} />
             </div>
           </div>
           <div className="px-5 py-4">
@@ -189,13 +191,13 @@ export default async function IndividualSubscriptionPage() {
               <div className="text-white/50 text-xs">{regenEntitlement?.used ?? 0} of {regenEntitlement?.cap ?? 0} used</div>
             </div>
             <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
-              <div className="h-full rounded-full" style={{ width: `${regenEntitlement?.cap ? Math.min(100, (regenEntitlement.used / regenEntitlement.cap) * 100) : 0}%`, background: INDIVIDUAL_COLORS.gradient }} />
+              <div className="h-full rounded-full" style={{ width: `${regenEntitlement?.cap ? Math.min(100, (regenEntitlement.used / regenEntitlement.cap) * 100) : 0}%`, background: tokens.accentGradient }} />
             </div>
           </div>
         </div>
       )}
 
-      <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="rounded-2xl overflow-hidden" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
         <div className="flex items-center justify-between px-5 py-4">
           <div>
             <div className="text-white/60 text-sm font-medium">Billing history</div>

@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
+import { resolveBrandTokens } from '@/lib/design/theme'
 
 type Pending = { id: string; member_id: string; name: string; requested_at: string }
 
 export default function PendingCheckins() {
   const supabase = createClient()
+  const tokens = resolveBrandTokens('gym')
   const [list, setList] = useState<Pending[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
@@ -63,12 +65,12 @@ export default function PendingCheckins() {
   if (loading) return null
 
   return (
-    <div className="rounded-2xl p-5 mb-6" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="rounded-2xl p-5 mb-6" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-syne font-bold text-white flex items-center gap-2">
+        <h2 className="font-syne font-bold flex items-center gap-2" style={{ color: tokens.textPrimary }}>
           Check-in requests
           {list.length > 0 && (
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full text-black" style={{ background: tokens.accentGradient }}>
               {list.length}
             </span>
           )}
@@ -76,21 +78,21 @@ export default function PendingCheckins() {
       </div>
 
       {list.length === 0 ? (
-        <p className="text-white/40 text-sm">No pending check-ins right now.</p>
+        <p className="text-sm" style={{ color: tokens.textMuted }}>No pending check-ins right now.</p>
       ) : (
         <div className="space-y-2">
           {list.map(p => (
-            <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl px-4 py-3" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+            <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl px-4 py-3" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}` }}>
               <div>
-                <div className="text-white text-sm font-medium">{p.name}</div>
-                <div className="text-white/35 text-xs">Requested {new Date(p.requested_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                <div className="text-sm font-medium" style={{ color: tokens.textPrimary }}>{p.name}</div>
+                <div className="text-xs" style={{ color: tokens.textMuted }}>Requested {new Date(p.requested_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => review(p.id, 'approve')}
                   disabled={busy === p.id}
                   className="px-3 py-1.5 rounded-lg text-xs font-bold text-black transition-opacity disabled:opacity-50"
-                  style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+                  style={{ background: tokens.accentGradient }}
                 >
                   Approve
                 </button>
@@ -98,7 +100,7 @@ export default function PendingCheckins() {
                   onClick={() => review(p.id, 'reject')}
                   disabled={busy === p.id}
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
-                  style={{ background: 'transparent', border: '1px solid #2a2a2a', color: 'rgba(255,255,255,0.6)' }}
+                  style={{ background: 'transparent', border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}
                 >
                   Reject
                 </button>
