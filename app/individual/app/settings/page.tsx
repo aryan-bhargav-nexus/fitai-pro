@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import ChangePasswordButton from '@/components/individual-app/ChangePasswordButton'
 import ReplayWalkthroughButtons from '@/components/individual-app/ReplayWalkthroughButtons'
 import { getMyProfileContexts, labelContexts, type ProfileContext } from '@/lib/identity/multiProduct'
@@ -10,6 +10,7 @@ import { getMyProfileContexts, labelContexts, type ProfileContext } from '@/lib/
 // backing preference store yet, so they're honestly marked, not faked.
 export default async function IndividualSettingsPage() {
   const supabase = createClient()
+  const tokens = resolveBrandTokens('individual')
 
   // Phase 1B: same proven pattern as the layout — getMyProfileContexts()
   // depends only on the session already on `supabase` (auth.uid()
@@ -33,15 +34,15 @@ export default async function IndividualSettingsPage() {
       <h1 className="font-syne font-black text-2xl md:text-3xl text-white mb-1">Settings</h1>
       <p className="text-white/40 text-sm mb-8">How Vytal behaves for you.</p>
 
-      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Account</div>
-      <div className="rounded-2xl overflow-hidden mb-8" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
-        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: tokens.textMuted }}>Account</div>
+      <div className="rounded-2xl overflow-hidden mb-8" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${tokens.border}` }}>
           <div>
             <div className="text-white/80 text-sm font-medium">Email</div>
             <div className="text-white/30 text-xs mt-0.5">{profile?.email}</div>
           </div>
         </div>
-        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${tokens.border}` }}>
           <div>
             <div className="text-white/80 text-sm font-medium">Password</div>
             <div className="text-white/30 text-xs mt-0.5">Sends a reset link to your email</div>
@@ -53,7 +54,7 @@ export default async function IndividualSettingsPage() {
             <div className="text-white/80 text-sm font-medium">Sign out everywhere</div>
             <div className="text-white/30 text-xs mt-0.5">End your session on this and every device</div>
           </div>
-          <a href="/auth/signout?next=/individual/login" className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}>
+          <a href="/auth/signout?next=/individual/login" className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
             Sign out
           </a>
         </div>
@@ -61,15 +62,15 @@ export default async function IndividualSettingsPage() {
 
       {accessOptions.length > 1 && (
         <>
-          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Your Vytal Access</div>
-          <div className="rounded-2xl overflow-hidden mb-8" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: tokens.textMuted }}>Your Vytal Access</div>
+          <div className="rounded-2xl overflow-hidden mb-8" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
             {accessOptions.map((opt, i) => (
-              <div key={opt.profileId} className="flex items-center justify-between px-5 py-4" style={{ borderBottom: i < accessOptions.length - 1 ? `1px solid ${INDIVIDUAL_COLORS.cardBorder}` : 'none' }}>
+              <div key={opt.profileId} className="flex items-center justify-between px-5 py-4" style={{ borderBottom: i < accessOptions.length - 1 ? `1px solid ${tokens.border}` : 'none' }}>
                 <div>
                   <div className="text-white/80 text-sm font-medium">{opt.label}</div>
                   <div className="text-white/30 text-xs mt-0.5">{opt.sublabel}</div>
                 </div>
-                <a href={opt.route} className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: '#1a1a1a', color: 'rgba(255,255,255,0.6)' }}>
+                <a href={opt.route} className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
                   Open
                 </a>
               </div>
@@ -78,19 +79,19 @@ export default async function IndividualSettingsPage() {
         </>
       )}
 
-      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Walkthroughs</div>
+      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: tokens.textMuted }}>Walkthroughs</div>
       <div className="mb-8">
         <ReplayWalkthroughButtons />
       </div>
 
-      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Preferences</div>
-      <div className="rounded-2xl overflow-hidden" style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+      <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: tokens.textMuted }}>Preferences</div>
+      <div className="rounded-2xl overflow-hidden" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
         {[
           { label: 'Notification preferences', desc: 'Choose what Vytal proactively tells you, and when' },
           { label: 'Automation preferences', desc: 'Auto-apply minor plan changes, or ask every time' },
           { label: 'Units & display', desc: 'Metric or imperial, and other display preferences' },
         ].map((item, i, arr) => (
-          <div key={item.label} className="flex items-center justify-between px-5 py-4" style={{ borderBottom: i < arr.length - 1 ? `1px solid ${INDIVIDUAL_COLORS.cardBorder}` : 'none' }}>
+          <div key={item.label} className="flex items-center justify-between px-5 py-4" style={{ borderBottom: i < arr.length - 1 ? `1px solid ${tokens.border}` : 'none' }}>
             <div>
               <div className="text-white/60 text-sm font-medium">{item.label}</div>
               <div className="text-white/25 text-xs mt-0.5">{item.desc}</div>

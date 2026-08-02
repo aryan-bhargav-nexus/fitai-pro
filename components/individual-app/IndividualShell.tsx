@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Home, Dumbbell, Utensils, TrendingUp, Sparkles } from 'lucide-react'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import VyraProvider from './VyraProvider'
 import VyraFloatingButton from './VyraFloatingButton'
 import PwaWalkthroughTrigger from './pwa/PwaWalkthroughTrigger'
@@ -47,20 +47,21 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
   const pathname = usePathname()
   const isActive = (href: string) => (href === '/individual/app' ? pathname === href : pathname.startsWith(href))
   const firstName = (name || email || 'there').split(' ')[0]
+  const tokens = resolveBrandTokens('individual')
 
   return (
     <VyraProvider>
     <ProductTourProvider entitlementActive={entitlementActive}>
-    <div className="min-h-screen flex" style={{ background: INDIVIDUAL_COLORS.bg }}>
+    <div className="min-h-screen flex" style={{ background: tokens.background }}>
       {/* Desktop sidebar */}
       <aside
         className="hidden md:flex md:flex-col md:w-60 shrink-0 px-4 py-6"
-        style={{ borderRight: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+        style={{ borderRight: `1px solid ${tokens.border}` }}
       >
         <Link href="/individual/app" className="px-2 mb-8">
           <span
             className="font-syne font-black text-xl"
-            style={{ background: INDIVIDUAL_COLORS.gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+            style={{ background: tokens.accentGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
           >
             Vytal Individual
           </span>
@@ -70,20 +71,20 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
           <MemberNavigation items={PRIMARY_NAV} context="individual" variant="sidebar" />
         </div>
 
-        <div className="flex flex-col gap-1 pt-4" style={{ borderTop: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}>
+        <div className="flex flex-col gap-1 pt-4" style={{ borderTop: `1px solid ${tokens.border}` }}>
           {switcherOptions.length > 1 && (
             <div className="px-0 pb-3">
-              <ProductSwitcher options={switcherOptions} currentProfileId={currentProfileId} accent={INDIVIDUAL_COLORS.blue} />
+              <ProductSwitcher options={switcherOptions} currentProfileId={currentProfileId} accent={tokens.accent} />
             </div>
           )}
           <Link
             href="/individual/app/profile"
             className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
-            style={{ color: isActive('/individual/app/profile') ? '#fff' : 'rgba(255,255,255,0.5)' }}
+            style={{ color: isActive('/individual/app/profile') ? tokens.textPrimary : tokens.textSecondary }}
           >
             <span
               className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold text-black shrink-0"
-              style={{ background: INDIVIDUAL_COLORS.gradient }}
+              style={{ background: tokens.accentGradient }}
             >
               {firstName.charAt(0).toUpperCase()}
             </span>
@@ -92,7 +93,7 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
           <Link
             href="/gyms"
             className="px-3 py-2 text-xs transition-colors"
-            style={{ color: INDIVIDUAL_COLORS.textFaint }}
+            style={{ color: tokens.textMuted }}
           >
             For Gyms &amp; Trainers →
           </Link>
@@ -103,11 +104,11 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
         {/* Mobile top bar */}
         <header
           className="md:hidden flex items-center justify-between px-4 py-3.5 sticky top-0 z-20"
-          style={{ background: 'rgba(7,16,24,0.9)', backdropFilter: 'blur(12px)', borderBottom: `1px solid ${INDIVIDUAL_COLORS.cardBorder}` }}
+          style={{ background: 'rgba(7,16,24,0.9)', backdropFilter: 'blur(12px)', borderBottom: `1px solid ${tokens.border}` }}
         >
           <span
             className="font-syne font-black text-lg"
-            style={{ background: INDIVIDUAL_COLORS.gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+            style={{ background: tokens.accentGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
           >
             Vytal Individual
           </span>
@@ -115,7 +116,7 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
             href="/individual/app/profile"
             aria-label="Profile"
             className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black"
-            style={{ background: INDIVIDUAL_COLORS.gradient }}
+            style={{ background: tokens.accentGradient }}
           >
             {firstName.charAt(0).toUpperCase()}
           </Link>

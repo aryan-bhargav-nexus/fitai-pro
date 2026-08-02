@@ -4,6 +4,7 @@ import WorkoutTab from '@/components/member/WorkoutTab'
 import WorkoutBlockView from '@/components/individual-app/WorkoutBlockView'
 import EmptyState from '@/components/ui/EmptyState'
 import SectionHeader from '@/components/ui/SectionHeader'
+import CoachTip from '@/components/ui/CoachTip'
 import { safeParseIndividualWorkoutPlan } from '@/lib/individual/planSchema'
 import { getActiveWorkout } from '@/lib/services/workout'
 
@@ -73,6 +74,14 @@ export default async function IndividualTrainingPage() {
           </Link>
         )}
       />
+
+      {hasActiveWorkout && (
+        <div className="mb-6">
+          <CoachTip context="individual" title="Coach moment">
+            You&apos;re mid-session — VYRA can explain any exercise, suggest a swap, or tell you why today&apos;s work fits your plan.
+          </CoachTip>
+        </div>
+      )}
 
       {individualPlan && plan?.generated_at ? (
         <WorkoutBlockView

@@ -8,6 +8,7 @@ import WorkoutTab from '@/components/member/WorkoutTab'
 import MedicalDisclaimer from '@/components/ui/MedicalDisclaimer'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
+import CoachTip from '@/components/ui/CoachTip'
 
 // Phase 4B Part 6 — Gym Training, split out of the old single-tab dashboard
 // into its own route. A validated gym_v1 plan renders the new card-based
@@ -44,6 +45,13 @@ export default async function GymTrainingPage() {
   return (
     <>
       <MedicalDisclaimer className="mb-5" />
+      {hasActiveWorkout && (
+        <div className="mb-5">
+          <CoachTip context="gym" title="Coach moment">
+            You&apos;re mid-session — VYRA can explain any exercise, suggest a swap, or tell you why today&apos;s work fits your plan.
+          </CoachTip>
+        </div>
+      )}
       {gymPlan ? (
         <GymTrainingView plan={gymPlan} isFree={isFree} hasActiveWorkout={hasActiveWorkout} activeWorkoutDayLabel={activeWorkoutDayLabel} />
       ) : (

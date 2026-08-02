@@ -2,6 +2,7 @@
 
 import type { InBodyReport } from '@/types'
 import { resolveWorkoutColors, type WorkoutVisualContext } from '@/components/workout/palette'
+import MyGamification from '@/components/member/MyGamification'
 
 function fmtDate(s: string) {
   return new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })
@@ -83,17 +84,23 @@ interface ProgressTabProps {
    *  of always falling back to Gym's black palette regardless of who's
    *  looking at it. */
   context?: WorkoutVisualContext
+  /** Own profile id, for the streak/badges panel — optional so existing
+   *  call sites keep compiling; omit it and that panel just doesn't render. */
+  memberId?: string
 }
 
-export default function ProgressTab({ history, context = 'gym' }: ProgressTabProps) {
+export default function ProgressTab({ history, context = 'gym', memberId }: ProgressTabProps) {
   const COLORS = resolveWorkoutColors(context)
 
   if (!history || history.length === 0) {
     return (
-      <div className="rounded-2xl p-10 text-center" style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}` }}>
-        <div className="text-4xl mb-4">📈</div>
-        <h2 className="font-syne font-bold text-xl text-white mb-2">No data yet</h2>
-        <p className="text-white/40">Upload a Body Composition Analysis (BCA) report to start tracking your progress.</p>
+      <div className="space-y-6">
+        {memberId && <MyGamification memberId={memberId} context={context} />}
+        <div className="rounded-2xl p-10 text-center" style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}` }}>
+          <div className="text-4xl mb-4">📈</div>
+          <h2 className="font-syne font-bold text-xl text-white mb-2">No data yet</h2>
+          <p className="text-white/40">Upload a Body Composition Analysis (BCA) report to start tracking your progress.</p>
+        </div>
       </div>
     )
   }
@@ -102,6 +109,7 @@ export default function ProgressTab({ history, context = 'gym' }: ProgressTabPro
 
   return (
     <div className="space-y-6">
+      {memberId && <MyGamification memberId={memberId} context={context} />}
       {history.length < 2 && (
         <div className="rounded-xl px-4 py-3 text-sm text-white/50" style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.15)' }}>
           Add another BCA report after your next scan to see your trend over time.

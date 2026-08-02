@@ -5,6 +5,7 @@ import NutritionTab from '@/components/member/NutritionTab'
 import Paywall from '@/components/member/Paywall'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
+import CoachTip from '@/components/ui/CoachTip'
 
 export default async function GymNutritionPage() {
   const supabase = createClient()
@@ -28,5 +29,14 @@ export default async function GymNutritionPage() {
     return <Paywall title="Your nutrition plan is locked" desc="Personalised, allergen-safe nutrition is part of a subscription. Upgrade to unlock your full meal plan." context="gym" />
   }
 
-  return <NutritionTab nutritionPlan={plans.nutrition_plan} />
+  return (
+    <>
+      <div className="mb-5">
+        <CoachTip context="gym" title="Coach moment">
+          VYRA can explain why any meal fits your goals, or suggest a swap that keeps your macros on track.
+        </CoachTip>
+      </div>
+      <NutritionTab nutritionPlan={plans.nutrition_plan} />
+    </>
+  )
 }

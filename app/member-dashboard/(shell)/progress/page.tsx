@@ -4,6 +4,7 @@ import { getAttendanceStats } from '@/lib/services/attendance'
 import ProgressTab from '@/components/member/ProgressTab'
 import AssessmentTab from '@/components/member/AssessmentTab'
 import AttendanceHeatmap from '@/components/member/AttendanceHeatmap'
+import WeeklyRecapCard from '@/components/member/WeeklyRecapCard'
 import Card from '@/components/ui/Card'
 
 // Phase 4B Part 15/16 — Progress, consolidating what used to be split across
@@ -27,8 +28,9 @@ export default async function GymProgressPage() {
 
   return (
     <div className="space-y-6">
+      <WeeklyRecapCard context="gym" recentDates={attendanceStats.checkinDates} />
       <AttendanceHeatmap attendanceCount={attendanceStats.totalCheckins} recentDates={attendanceStats.checkinDates} />
-      <ProgressTab history={history} context="gym" />
+      <ProgressTab history={history} context="gym" memberId={profile.id} />
       {assessment ? (
         <AssessmentTab assessment={assessment} />
       ) : (

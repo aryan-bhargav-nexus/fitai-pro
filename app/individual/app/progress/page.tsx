@@ -1,5 +1,6 @@
 ﻿import { createClient } from '@/lib/supabase/server'
 import ProgressTab from '@/components/member/ProgressTab'
+import MyGamification from '@/components/member/MyGamification'
 import EmptyState from '@/components/ui/EmptyState'
 import SectionHeader from '@/components/ui/SectionHeader'
 import type { InBodyReport } from '@/types'
@@ -33,13 +34,16 @@ export default async function IndividualProgressPage() {
       <SectionHeader title="Progress" description="How far youâ€™ve come." className="mb-8" />
 
       {history && history.length > 0 ? (
-        <ProgressTab history={history as InBodyReport[]} context="individual" />
+        <ProgressTab history={history as InBodyReport[]} context="individual" memberId={profile?.id} />
       ) : (
-        <EmptyState
-          title="No progress yet"
-          description="Trend needs more than one reading. Once you've uploaded a first body composition scan, this is where you'll watch it evolve over time."
-          action={{ label: 'Go to onboarding', href: '/individual/onboarding' }}
-        />
+        <div className="space-y-6">
+          {profile?.id && <MyGamification memberId={profile.id} context="individual" />}
+          <EmptyState
+            title="No progress yet"
+            description="Trend needs more than one reading. Once you've uploaded a first body composition scan, this is where you'll watch it evolve over time."
+            action={{ label: 'Go to onboarding', href: '/individual/onboarding' }}
+          />
+        </div>
       )}
     </div>
   )

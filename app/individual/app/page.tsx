@@ -1,6 +1,6 @@
 ﻿import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { resolveBrandTokens } from '@/lib/design/theme'
 import EmptyState from '@/components/ui/EmptyState'
 import BcaReminderBanner, { type BcaReminderKind } from '@/components/individual-app/BcaReminderBanner'
 import { getScanEntitlement } from '@/lib/services/scanEntitlement'
@@ -36,6 +36,7 @@ const BCA_REMINDER_THRESHOLD_DAYS = 30
 // fabricated Home Intelligence prioritization, which is Phase 3/4 work.
 export default async function IndividualHomePage() {
   const supabase = createClient()
+  const tokens = resolveBrandTokens('individual')
   const { data: { user } } = await supabase.auth.getUser()
 
   // Phase 1B: profile + current plan + latest BCA in ONE PostgREST round
@@ -129,7 +130,7 @@ export default async function IndividualHomePage() {
         <div className="grid sm:grid-cols-2 gap-4">
           <Link href="/individual/app/training" className="block">
             <Card context="individual" variant="interactive">
-              <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: INDIVIDUAL_COLORS.blue }}>Training</div>
+              <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: tokens.accent }}>Training</div>
               <p className="text-white/70 text-sm leading-relaxed">
                 {workout?.plan_name || (workout?.days?.length ? `${workout.days.length}-day plan ready` : 'Your current plan is ready')}
               </p>
@@ -156,7 +157,7 @@ export default async function IndividualHomePage() {
           <Card context="individual" variant="interactive">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: INDIVIDUAL_COLORS.textFaint }}>Latest body composition</div>
+                <div className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: tokens.textMuted }}>Latest body composition</div>
                 <p className="text-white/70 text-sm">
                   {[
                     latestBca.body_fat_percentage != null ? `${latestBca.body_fat_percentage}% body fat` : null,

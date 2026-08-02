@@ -3,6 +3,7 @@ import NutritionTab from '@/components/member/NutritionTab'
 import NutritionPlanView from '@/components/individual-app/NutritionPlanView'
 import EmptyState from '@/components/ui/EmptyState'
 import SectionHeader from '@/components/ui/SectionHeader'
+import CoachTip from '@/components/ui/CoachTip'
 import { safeParseIndividualNutritionPlan } from '@/lib/individual/planSchema'
 
 // Nutrition â€” "What should I eat, and why?" (Phase 0.3, Section 4). Phase 3
@@ -40,6 +41,14 @@ export default async function IndividualNutritionPage() {
   return (
     <div className="max-w-3xl" data-tour="nutrition-overview">
       <SectionHeader title="Nutrition" description="What to eat, and why." className="mb-8" />
+
+      {(individualPlan || plan?.nutrition_plan) && (
+        <div className="mb-6">
+          <CoachTip context="individual" title="Coach moment">
+            VYRA can explain why any meal fits your goals, or suggest a swap that keeps your macros on track.
+          </CoachTip>
+        </div>
+      )}
 
       {individualPlan ? (
         <NutritionPlanView plan={individualPlan} vyraEditedFoods={vyraEditedFoods} />
