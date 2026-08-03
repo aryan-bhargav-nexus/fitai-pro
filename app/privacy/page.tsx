@@ -18,14 +18,14 @@ function LI({ children }: { children: React.ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen" style={{ background: '#000' }}>
+    <div className="min-h-screen bg-background">
       <div className="max-w-3xl mx-auto px-6 py-16">
-        <Link href="/" className="font-syne font-black text-2xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</Link>
+        <Link href="/" className="font-syne font-black text-2xl bg-accent-gradient" style={{ WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</Link>
 
         <h1 className="font-syne font-black text-3xl md:text-4xl text-white mt-8 mb-2">Privacy Policy</h1>
         <p className="text-white/40 text-sm mb-8">Last updated: July 2026</p>
 
-        <div className="rounded-xl p-4 mb-8 text-sm" style={{ background: 'rgba(234,179,8,0.08)', border: '1px solid rgba(234,179,8,0.3)', color: '#FCD34D' }}>
+        <div className="rounded-xl p-4 mb-8 text-sm bg-warning/10 border border-warning/30 text-warning">
           Interim version. This policy is a working draft published for early use and is pending final legal review. A definitive version will replace this page.
         </div>
 

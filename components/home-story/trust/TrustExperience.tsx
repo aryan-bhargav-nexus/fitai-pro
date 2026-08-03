@@ -36,12 +36,11 @@ export default function TrustExperience() {
             key={o.id}
             onClick={() => setSelected(o.id)}
             aria-pressed={selected === o.id}
-            className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-left"
-            style={{
-              background: selected === o.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : '#111',
-              color: selected === o.id ? '#000' : 'rgba(255,255,255,0.6)',
-              border: selected === o.id ? 'none' : '1px solid #1a1a1a',
-            }}
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-left ${
+              selected === o.id
+                ? 'bg-accent-gradient text-black border-none'
+                : 'bg-card text-fg/60 border border-border'
+            }`}
           >
             {o.question}
           </button>

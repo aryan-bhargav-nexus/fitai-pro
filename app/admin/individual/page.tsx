@@ -24,7 +24,7 @@ export default async function AdminIndividualPage() {
   ])
 
   return (
-    <div className="min-h-screen px-6 py-16" style={{ background: '#000' }}>
+    <div className="min-h-screen px-6 py-16 bg-background">
       <div className="max-w-xl mx-auto">
         <Link href="/admin/products" className="text-white/40 hover:text-white text-sm">← All products</Link>
         <h1 className="font-syne font-black text-2xl text-white mt-6 mb-2">Vytal Individual — Admin</h1>
@@ -34,15 +34,15 @@ export default async function AdminIndividualPage() {
         </p>
 
         <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-2xl p-5" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl p-5 bg-card border border-border">
             <div className="text-white/40 text-[11px] uppercase tracking-widest mb-1">Individual profiles</div>
             <div className="text-white font-syne font-black text-2xl">{totalIndividuals ?? 0}</div>
           </div>
-          <div className="rounded-2xl p-5" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl p-5 bg-card border border-border">
             <div className="text-white/40 text-[11px] uppercase tracking-widest mb-1">Trialing</div>
             <div className="text-white font-syne font-black text-2xl">{trialing ?? 0}</div>
           </div>
-          <div className="rounded-2xl p-5" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl p-5 bg-card border border-border">
             <div className="text-white/40 text-[11px] uppercase tracking-widest mb-1">Active</div>
             <div className="text-white font-syne font-black text-2xl">{active ?? 0}</div>
           </div>

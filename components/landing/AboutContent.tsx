@@ -34,8 +34,7 @@ export default function AboutContent() {
       <section className="max-w-3xl mx-auto px-5 pt-40 pb-20 text-center">
         <motion.span
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-          className="inline-block text-xs font-semibold uppercase tracking-widest mb-6"
-          style={{ color: '#22D3EE' }}
+          className="inline-block text-xs font-semibold uppercase tracking-widest mb-6 text-accent-light"
         >
           Our story
         </motion.span>
@@ -56,7 +55,7 @@ export default function AboutContent() {
       </section>
 
       <section className="max-w-3xl mx-auto px-5 pb-20 md:pb-24">
-        <div className="rounded-2xl p-7 sm:p-9 space-y-5" style={{ background: 'rgba(13,13,13,0.8)', border: '1px solid #1a1a1a' }}>
+        <div className="rounded-2xl p-7 sm:p-9 space-y-5 bg-card/80 border border-border">
           <p className="text-white/65 text-base leading-relaxed">
             In most gyms, a member fills a form, gets a body composition report, and then receives a
             generic plan — because personalising for every single member by hand simply doesn&rsquo;t scale.
@@ -77,10 +76,9 @@ export default function AboutContent() {
       </section>
 
       <section className="max-w-3xl mx-auto px-5 pb-20 md:pb-24">
-        <div className="rounded-2xl p-7 sm:p-9 flex flex-col sm:flex-row items-start gap-6" style={{ background: 'rgba(13,13,13,0.8)', border: '1px solid #1a1a1a' }}>
+        <div className="rounded-2xl p-7 sm:p-9 flex flex-col sm:flex-row items-start gap-6 bg-card/80 border border-border">
           <div
-            className="w-16 h-16 rounded-2xl flex items-center justify-center font-syne font-black text-2xl text-white shrink-0"
-            style={{ background: '#111', border: '1px solid #262626' }}
+            className="w-16 h-16 rounded-2xl flex items-center justify-center font-syne font-black text-2xl text-white shrink-0 bg-card border border-border"
           >
             AB
           </div>
@@ -101,7 +99,7 @@ export default function AboutContent() {
         <h2 className="font-syne font-black text-2xl sm:text-3xl text-white text-center mb-10">What we believe</h2>
         <div className="grid sm:grid-cols-3 gap-4">
           {principles.map((p) => (
-            <div key={p.title} className="rounded-2xl p-6" style={{ background: 'rgba(13,13,13,0.8)', border: '1px solid #1a1a1a' }}>
+            <div key={p.title} className="rounded-2xl p-6 bg-card/80 border border-border">
               <h3 className="text-white font-semibold mb-2">{p.title}</h3>
               <p className="text-white/55 text-sm leading-relaxed">{p.body}</p>
             </div>
@@ -110,7 +108,7 @@ export default function AboutContent() {
       </section>
 
       <section className="max-w-3xl mx-auto px-5 pb-24 md:pb-32 text-center">
-        <Link href="/book-demo" className="inline-block px-8 py-4 rounded-full font-semibold text-black text-base" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 36px rgba(59,130,246,0.4)' }}>
+        <Link href="/book-demo" className="inline-block px-8 py-4 rounded-full font-semibold text-black text-base bg-accent-gradient" style={{ boxShadow: '0 0 36px rgba(59,130,246,0.4)' }}>
           Book a live demo →
         </Link>
       </section>

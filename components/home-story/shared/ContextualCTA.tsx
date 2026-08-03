@@ -24,8 +24,7 @@ export default function ContextualCTA({ label, cta = 'Book a Demo' }: { label: s
         <p className="text-white/70 text-base sm:text-lg">{label}</p>
         <Link
           href={BOOK_DEMO_HREF}
-          className="shrink-0 px-6 py-3 rounded-full text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-          style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+          className="shrink-0 px-6 py-3 rounded-full text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white bg-accent-gradient"
         >
           {cta} →
         </Link>

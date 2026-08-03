@@ -166,7 +166,7 @@ export default function WorkoutLoggerScreen({ initialBundle, previousPerformance
         <button
           type="button" onClick={() => setAbandonOpen(true)}
           className="flex-1 sm:flex-none sm:px-5 py-3.5 rounded-xl font-semibold text-sm min-h-[48px] order-2"
-          style={{ background: 'transparent', border: `1px solid ${COLORS.cardBorder}`, color: 'rgba(255,255,255,0.5)' }}
+          style={{ background: 'transparent', border: `1px solid ${COLORS.cardBorder}`, color: 'rgb(var(--color-fg) / 0.5)' }}
         >
           End without completing
         </button>

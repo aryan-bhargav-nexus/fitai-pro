@@ -20,8 +20,8 @@ export default async function GymMemberWorkoutHistoryPage() {
   const result = await getWorkoutHistory(supabase, user.id, 'gym', HISTORY_LIST_LIMIT)
 
   return (
-    <div className="min-h-screen" style={{ background: '#000' }}>
-      <header className="sticky top-0 z-30 px-4 md:px-6 py-4" style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}>
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-30 px-4 md:px-6 py-4 border-b border-border bg-background/90" style={{ backdropFilter: 'blur(12px)' }}>
         <div className="max-w-2xl mx-auto">
           <Link href="/member-dashboard" className="text-sm text-white/50 hover:text-white transition-colors">← Dashboard</Link>
         </div>
@@ -34,7 +34,7 @@ export default async function GymMemberWorkoutHistoryPage() {
           {result.ok ? (
             <WorkoutHistoryList items={result.data} context="gym" detailBasePath="/member-dashboard/history" />
           ) : (
-            <div className="rounded-2xl p-6" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+            <div className="rounded-2xl p-6 bg-danger/10 border border-danger/25">
               <p className="text-white/60 text-sm">Couldn&rsquo;t load your workout history. Please try again.</p>
             </div>
           )}

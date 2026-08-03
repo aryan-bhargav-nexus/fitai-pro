@@ -9,7 +9,7 @@ export default function GatewayNav() {
   return (
     <Link
       href="/login"
-      className="absolute top-5 right-5 sm:top-6 sm:right-6 z-20 text-xs text-white/35 hover:text-white/70 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6] rounded"
+      className="absolute top-5 right-5 sm:top-6 sm:right-6 z-20 text-xs text-white/35 hover:text-white/70 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent rounded"
     >
       Login
     </Link>

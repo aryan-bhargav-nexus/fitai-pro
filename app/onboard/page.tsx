@@ -270,7 +270,7 @@ export default function OnboardPage() {
 
   if (generating) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: '#000' }}>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -278,17 +278,14 @@ export default function OnboardPage() {
         >
           <div className="relative w-24 h-24">
             <div
-              className="absolute inset-0 rounded-full"
+              className="absolute inset-0 rounded-full border-2 border-accent/20"
               style={{
-                border: '2px solid rgba(59,130,246,0.2)',
                 animation: 'spin 3s linear infinite',
               }}
             />
             <div
-              className="absolute inset-2 rounded-full"
+              className="absolute inset-2 rounded-full border-2 border-transparent border-t-accent"
               style={{
-                border: '2px solid transparent',
-                borderTopColor: '#3B82F6',
                 animation: 'spin 1.5s linear infinite',
               }}
             />
@@ -313,7 +310,7 @@ export default function OnboardPage() {
               <span>Processing</span>
               <span>{progress}%</span>
             </div>
-            <div className="w-full h-1.5 rounded-full" style={{ background: '#1a1a1a' }}>
+            <div className="w-full h-1.5 rounded-full bg-border">
               <motion.div
                 className="h-full rounded-full"
                 style={{ background: 'linear-gradient(90deg, #3B82F6, #22D3EE)' }}
@@ -333,8 +330,8 @@ export default function OnboardPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: '#000' }}>
-      <div className="sticky top-0 z-10 px-6 py-4" style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}>
+    <div className="min-h-screen flex flex-col bg-background">
+      <div className="sticky top-0 z-10 px-6 py-4 border-b border-border bg-background/90" style={{ backdropFilter: 'blur(12px)' }}>
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div className="flex flex-col leading-tight">
             <div
@@ -352,9 +349,8 @@ export default function OnboardPage() {
             {[1, 2, 3].map(s => (
               <div
                 key={s}
-                className="w-8 h-1.5 rounded-full transition-all duration-300"
+                className={`w-8 h-1.5 rounded-full transition-all duration-300 ${s <= step ? 'bg-accent' : 'bg-border'}`}
                 style={{
-                  background: s <= step ? '#3B82F6' : '#1a1a1a',
                   width: s === step ? 32 : 20,
                 }}
               />
@@ -375,7 +371,7 @@ export default function OnboardPage() {
                 transition={{ duration: 0.4 }}
               >
                 <div className="mb-10">
-                  <div className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>Step 1 of 3</div>
+                  <div className="text-sm font-semibold uppercase tracking-widest mb-3 text-accent">Step 1 of 3</div>
                   <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">{getLabels(audience).onboardTitle}</h1>
                   <p className="text-white/40">This helps us build the perfect plan for you.</p>
                 </div>
@@ -387,10 +383,8 @@ export default function OnboardPage() {
                       <button
                         key={g.id}
                         onClick={() => setGoal(g.id)}
-                        className="p-5 rounded-2xl text-left transition-all duration-200"
+                        className={`p-5 rounded-2xl text-left transition-all duration-200 border-[1.5px] ${goal === g.id ? 'bg-accent/12 border-accent/60' : 'bg-card border-border'}`}
                         style={{
-                          background: goal === g.id ? 'rgba(59,130,246,0.12)' : '#111',
-                          border: goal === g.id ? '1.5px solid rgba(59,130,246,0.6)' : '1.5px solid #1a1a1a',
                           boxShadow: goal === g.id ? '0 0 20px rgba(59,130,246,0.15)' : 'none',
                         }}
                       >
@@ -409,11 +403,7 @@ export default function OnboardPage() {
                       <button
                         key={e.id}
                         onClick={() => setExperience(e.id)}
-                        className="p-4 rounded-2xl text-center transition-all duration-200"
-                        style={{
-                          background: experience === e.id ? 'rgba(59,130,246,0.12)' : '#111',
-                          border: experience === e.id ? '1.5px solid rgba(59,130,246,0.6)' : '1.5px solid #1a1a1a',
-                        }}
+                        className={`p-4 rounded-2xl text-center transition-all duration-200 border-[1.5px] ${experience === e.id ? 'bg-accent/12 border-accent/60' : 'bg-card border-border'}`}
                       >
                         <div className="text-xl mb-1">{e.icon}</div>
                         <div className="font-semibold text-white text-sm">{e.label}</div>
@@ -425,7 +415,7 @@ export default function OnboardPage() {
 
                 <div className="mb-10">
                   <h2 className="text-sm font-semibold text-white/60 uppercase tracking-wider mb-4">
-                    Training Days Per Week: <span style={{ color: '#3B82F6' }}>{daysPerWeek}</span>
+                    Training Days Per Week: <span className="text-accent">{daysPerWeek}</span>
                   </h2>
                   <div className="px-1">
                     <input
@@ -436,8 +426,8 @@ export default function OnboardPage() {
                       onChange={e => setDaysPerWeek(parseInt(e.target.value))}
                       className="w-full appearance-none h-1.5 rounded-full outline-none"
                       style={{
-                        background: `linear-gradient(to right, #3B82F6 ${((daysPerWeek - 2) / 4) * 100}%, #1a1a1a ${((daysPerWeek - 2) / 4) * 100}%)`,
-                        accentColor: '#3B82F6',
+                        background: `linear-gradient(to right, rgb(var(--color-accent)) ${((daysPerWeek - 2) / 4) * 100}%, rgb(var(--color-border)) ${((daysPerWeek - 2) / 4) * 100}%)`,
+                        accentColor: 'rgb(var(--color-accent))',
                       }}
                     />
                     <div className="flex justify-between text-xs text-white/30 mt-2">
@@ -453,8 +443,8 @@ export default function OnboardPage() {
                   <select
                     value={sport}
                     onChange={e => setSport(e.target.value)}
-                    className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                    style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                    className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                    style={{ outline: 'none' }}
                   >
                     <option value="">No specific sport</option>
                     {sportsList.map(s => <option key={s} value={s}>{s}</option>)}
@@ -468,30 +458,30 @@ export default function OnboardPage() {
                       <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Position / Discipline</label>
                       <input
                         type="text" value={position} onChange={e => setPosition(e.target.value)} placeholder="e.g. Point Guard"
-                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                        style={{ outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent-light) / 0.5)')}
+                        onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Team / Squad</label>
                       <input
                         type="text" value={teamName} onChange={e => setTeamName(e.target.value)} placeholder="e.g. U-19 First Team"
-                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                        style={{ outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent-light) / 0.5)')}
+                        onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                       />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Key Competition / Season Date</label>
                       <input
                         type="text" value={competitionDate} onChange={e => setCompetitionDate(e.target.value)} placeholder="e.g. Nationals — 15 Sep 2026"
-                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                        style={{ outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent-light) / 0.5)')}
+                        onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                       />
                       <p className="text-white/30 text-xs mt-2">Your programme will be periodised to peak for this date.</p>
                     </div>
@@ -508,20 +498,20 @@ export default function OnboardPage() {
                       value={targetGoal}
                       onChange={e => setTargetGoal(e.target.value)}
                       placeholder="e.g. Run a 10K"
-                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                      onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                      style={{ outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent) / 0.5)')}
+                      onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                     />
                     <input
                       type="text"
                       value={goalTimeframe}
                       onChange={e => setGoalTimeframe(e.target.value)}
                       placeholder="e.g. in 8 weeks"
-                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                      onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                      style={{ outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent) / 0.5)')}
+                      onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                     />
                   </div>
                   <p className="text-white/30 text-xs mt-2">Your AI coach will tell you if this is realistic given your Body Composition Analysis (BCA) data.</p>
@@ -539,12 +529,7 @@ export default function OnboardPage() {
                           key={item}
                           type="button"
                           onClick={() => toggleIn(equipment, setEquipment, item)}
-                          className="px-3 py-2 rounded-full text-xs font-medium transition-all"
-                          style={{
-                            background: on ? 'rgba(59,130,246,0.15)' : '#111',
-                            border: on ? '1px solid rgba(59,130,246,0.6)' : '1px solid #1a1a1a',
-                            color: on ? '#22D3EE' : 'rgba(255,255,255,0.5)',
-                          }}
+                          className={`px-3 py-2 rounded-full text-xs font-medium transition-all border ${on ? 'bg-accent/15 border-accent/60 text-accent-light' : 'bg-card border-border text-fg/50'}`}
                         >
                           {item}
                         </button>
@@ -577,7 +562,7 @@ export default function OnboardPage() {
                 transition={{ duration: 0.4 }}
               >
                 <div className="mb-10">
-                  <div className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>Step 2 of 3</div>
+                  <div className="text-sm font-semibold uppercase tracking-widest mb-3 text-accent">Step 2 of 3</div>
                   <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Health information</h1>
                   <p className="text-white/40">Helps us create a safe, personalised plan.</p>
                 </div>
@@ -593,10 +578,10 @@ export default function OnboardPage() {
                         value={age}
                         onChange={e => setAge(e.target.value)}
                         placeholder="25"
-                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                        onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                        onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                        style={{ outline: 'none' }}
+                        onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent) / 0.5)')}
+                        onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                       />
                     </div>
                     <div>
@@ -604,8 +589,8 @@ export default function OnboardPage() {
                       <select
                         value={gender || ''}
                         onChange={e => setGender(e.target.value as Gender)}
-                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                        style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                        className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                        style={{ outline: 'none' }}
                       >
                         <option value="">Select</option>
                         <option value="male">Male</option>
@@ -620,8 +605,8 @@ export default function OnboardPage() {
                     <select
                       value={diet || ''}
                       onChange={e => setDiet(e.target.value as Diet)}
-                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm bg-card border border-border"
+                      style={{ outline: 'none' }}
                     >
                       <option value="">Select your diet</option>
                       {diets.map(d => (
@@ -660,12 +645,7 @@ export default function OnboardPage() {
                             key={String(o.v)}
                             type="button"
                             onClick={() => setSupplementsOk(o.v)}
-                            className="flex-1 px-4 py-3 rounded-xl text-sm font-medium transition-all"
-                            style={{
-                              background: on ? 'rgba(59,130,246,0.12)' : '#111',
-                              border: on ? '1px solid rgba(59,130,246,0.5)' : '1px solid #1a1a1a',
-                              color: on ? '#3B82F6' : 'rgba(255,255,255,0.6)',
-                            }}
+                            className={`flex-1 px-4 py-3 rounded-xl text-sm font-medium transition-all border ${on ? 'bg-accent/12 border-accent/50 text-accent' : 'bg-card border-border text-fg/60'}`}
                           >
                             {o.l}
                           </button>
@@ -687,12 +667,7 @@ export default function OnboardPage() {
                             key={a}
                             type="button"
                             onClick={() => toggleIn(allergens, setAllergens, a)}
-                            className="px-3 py-2 rounded-full text-xs font-medium transition-all"
-                            style={{
-                              background: on ? 'rgba(239,68,68,0.12)' : '#111',
-                              border: on ? '1px solid rgba(239,68,68,0.5)' : '1px solid #1a1a1a',
-                              color: on ? '#f87171' : 'rgba(255,255,255,0.5)',
-                            }}
+                            className={`px-3 py-2 rounded-full text-xs font-medium transition-all border ${on ? 'bg-danger/12 border-danger/50 text-danger' : 'bg-card border-border text-fg/50'}`}
                           >
                             {a}
                           </button>
@@ -705,9 +680,9 @@ export default function OnboardPage() {
                       onChange={e => setOtherAllergens(e.target.value)}
                       placeholder="Other / rare allergies (comma separated)"
                       className="w-full mt-3 px-4 py-3.5 rounded-xl text-white text-sm"
-                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                      onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      style={{ outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent) / 0.5)')}
+                      onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                     />
                     <p className="text-white/30 text-xs mt-2">Your nutrition plan will strictly avoid everything you flag here.</p>
                   </div>
@@ -721,10 +696,10 @@ export default function OnboardPage() {
                       onChange={e => setInjuries(e.target.value)}
                       rows={3}
                       placeholder="e.g. Lower back pain, left knee injury..."
-                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm resize-none"
-                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                      onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm resize-none bg-card border border-border"
+                      style={{ outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent) / 0.5)')}
+                      onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                     />
                   </div>
 
@@ -737,10 +712,10 @@ export default function OnboardPage() {
                       onChange={e => setMedical(e.target.value)}
                       rows={3}
                       placeholder="e.g. High blood pressure, diabetes, heart condition..."
-                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm resize-none"
-                      style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
-                      onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      className="w-full px-4 py-3.5 rounded-xl text-white text-sm resize-none bg-card border border-border"
+                      style={{ outline: 'none' }}
+                      onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent) / 0.5)')}
+                      onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                     />
                   </div>
                 </div>
@@ -748,8 +723,7 @@ export default function OnboardPage() {
                 <div className="flex gap-3">
                   <button
                     onClick={() => setStep(1)}
-                    className="flex-1 py-4 rounded-xl font-bold text-white text-base transition-all"
-                    style={{ background: '#111', border: '1px solid #1a1a1a' }}
+                    className="flex-1 py-4 rounded-xl font-bold text-white text-base transition-all bg-card border border-border"
                   >
                     ← Back
                   </button>
@@ -780,7 +754,7 @@ export default function OnboardPage() {
                 transition={{ duration: 0.4 }}
               >
                 <div className="mb-10">
-                  <div className="text-sm font-semibold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>Step 3 of 3</div>
+                  <div className="text-sm font-semibold uppercase tracking-widest mb-3 text-accent">Step 3 of 3</div>
                   <h1 className="font-syne font-black text-3xl md:text-4xl text-white mb-3">Upload your Body Composition Report</h1>
                   <p className="text-white/40">Take a photo of your body composition report (e.g. an InBody printout). Our AI will read every metric.</p>
                 </div>
@@ -839,8 +813,7 @@ export default function OnboardPage() {
                 <div className="flex gap-3">
                   <button
                     onClick={() => setStep(2)}
-                    className="flex-1 py-4 rounded-xl font-bold text-white text-base"
-                    style={{ background: '#111', border: '1px solid #1a1a1a' }}
+                    className="flex-1 py-4 rounded-xl font-bold text-white text-base bg-card border border-border"
                   >
                     ← Back
                   </button>

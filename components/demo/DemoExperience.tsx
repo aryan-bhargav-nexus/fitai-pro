@@ -53,10 +53,10 @@ const meals = [
 ]
 
 const macros = [
-  { k: 'Calories', v: '1,820 / day', c: '#22D3EE' },
-  { k: 'Protein', v: '135 g', c: '#3B82F6' },
+  { k: 'Calories', v: '1,820 / day', c: 'rgb(var(--color-accent-light))' },
+  { k: 'Protein', v: '135 g', c: 'rgb(var(--color-accent))' },
   { k: 'Carbs', v: '190 g', c: '#8B5CF6' },
-  { k: 'Fats', v: '52 g', c: '#22D3EE' },
+  { k: 'Fats', v: '52 g', c: 'rgb(var(--color-accent-light))' },
 ]
 
 const chat = [
@@ -72,7 +72,7 @@ export default function DemoExperience() {
 
   return (
     <main className="bg-black min-h-screen">
-      <nav className="fixed top-0 left-0 right-0 z-50 px-5 py-4 flex items-center justify-between" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(16px)' }}>
+      <nav className="fixed top-0 left-0 right-0 z-50 px-5 py-4 flex items-center justify-between bg-background/60" style={{ backdropFilter: 'blur(16px)' }}>
         <Link href="/" className="font-syne font-black text-2xl sm:text-3xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           Vytal
         </Link>
@@ -95,7 +95,7 @@ export default function DemoExperience() {
         </div>
 
         {/* profile card */}
-        <div className="rounded-2xl p-5 sm:p-6 mb-6" style={{ background: 'rgba(13,13,13,0.9)', border: '1px solid #1a1a1a' }}>
+        <div className="rounded-2xl p-5 sm:p-6 mb-6 bg-card/90 border border-border">
           <div className="flex flex-wrap items-center gap-4 justify-between">
             <div>
               <div className="text-white font-semibold text-lg">Alex — sample member</div>
@@ -103,7 +103,7 @@ export default function DemoExperience() {
             </div>
             <div className="flex flex-wrap gap-2">
               {bodyStats.map((s) => (
-                <div key={s.k} className="rounded-lg px-3 py-2 text-center" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                <div key={s.k} className="rounded-lg px-3 py-2 text-center bg-surface border border-border">
                   <div className="text-white/35 text-[10px] uppercase tracking-wider">{s.k}</div>
                   <div className="text-white text-sm font-semibold">{s.v}</div>
                 </div>
@@ -118,12 +118,7 @@ export default function DemoExperience() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className="px-4 py-2 rounded-full text-sm font-medium transition-colors"
-              style={
-                tab === t.id
-                  ? { background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', color: '#000' }
-                  : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)' }
-              }
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === t.id ? 'bg-accent-gradient text-black' : 'bg-fg/[0.04] border border-fg/10 text-fg/60'}`}
             >
               <span className="mr-1">{t.icon}</span>{t.label}
             </button>
@@ -135,8 +130,7 @@ export default function DemoExperience() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="rounded-2xl p-6 sm:p-8"
-          style={{ background: 'rgba(13,13,13,0.9)', border: '1px solid #1a1a1a' }}
+          className="rounded-2xl p-6 sm:p-8 bg-card/90 border border-border"
         >
           {tab === 'assessment' && (
             <div className="space-y-4">
@@ -152,7 +146,7 @@ export default function DemoExperience() {
                   { k: 'Training split', v: '4–5 days / week' },
                   { k: 'Weekly target', v: '~0.7% bodyweight' },
                 ].map((x) => (
-                  <div key={x.k} className="rounded-xl p-4" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                  <div key={x.k} className="rounded-xl p-4 bg-surface border border-border">
                     <div className="text-white/35 text-[11px] uppercase tracking-wider mb-1">{x.k}</div>
                     <div className="text-white text-sm font-semibold">{x.v}</div>
                   </div>
@@ -165,9 +159,9 @@ export default function DemoExperience() {
             <div className="space-y-3">
               <h2 className="text-white font-syne font-bold text-xl mb-2">Weekly workout plan</h2>
               {workout.map((w) => (
-                <div key={w.day} className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                <div key={w.day} className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 bg-surface border border-border">
                   <div className="flex items-center gap-3 sm:w-40 shrink-0">
-                    <span className="w-9 h-9 rounded-lg flex items-center justify-center text-black text-xs font-bold" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>{w.day}</span>
+                    <span className="w-9 h-9 rounded-lg flex items-center justify-center text-black text-xs font-bold bg-accent-gradient">{w.day}</span>
                     <span className="text-white text-sm font-semibold">{w.focus}</span>
                   </div>
                   <span className="text-white/50 text-sm">{w.items}</span>
@@ -184,7 +178,7 @@ export default function DemoExperience() {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {macros.map((m) => (
-                  <div key={m.k} className="rounded-xl p-4 text-center" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                  <div key={m.k} className="rounded-xl p-4 text-center bg-surface border border-border">
                     <div className="text-white/35 text-[11px] uppercase tracking-wider mb-1">{m.k}</div>
                     <div className="text-sm font-bold" style={{ color: m.c }}>{m.v}</div>
                   </div>
@@ -192,14 +186,14 @@ export default function DemoExperience() {
               </div>
               <div className="space-y-3">
                 {meals.map((m) => (
-                  <div key={m.meal} className="rounded-xl p-4" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+                  <div key={m.meal} className="rounded-xl p-4 bg-surface border border-border">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-white font-semibold text-sm">{m.meal}</span>
-                      <span className="text-[#22D3EE] text-xs font-medium">{m.kcal}</span>
+                      <span className="text-accent-light text-xs font-medium">{m.kcal}</span>
                     </div>
                     <div className="grid sm:grid-cols-3 gap-2">
                       {m.options.map((o, i) => (
-                        <div key={i} className="rounded-lg px-3 py-2 text-white/60 text-xs" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid #161616' }}>
+                        <div key={i} className="rounded-lg px-3 py-2 text-white/60 text-xs bg-fg/[0.02] border border-border">
                           <span className="text-white/30 mr-1">Option {i + 1}</span><br />{o}
                         </div>
                       ))}
@@ -218,12 +212,12 @@ export default function DemoExperience() {
                 When Alex asked to lose 20&nbsp;kg in 8 weeks, Vytal flagged it rather than pretending it
                 was achievable:
               </p>
-              <div className="rounded-xl p-4 flex items-start gap-3" style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.25)' }}>
-                <span className="text-lg mt-0.5" style={{ color: '#f87171' }}>⚠</span>
+              <div className="rounded-xl p-4 flex items-start gap-3 bg-danger/[0.06] border border-danger/25">
+                <span className="text-lg mt-0.5 text-danger">⚠</span>
                 <p className="text-white/60 text-sm">Not realistic or safe in 8 weeks — that pace risks muscle loss and is hard to sustain.</p>
               </div>
-              <div className="rounded-xl p-4 flex items-start gap-3" style={{ background: 'rgba(34,211,238,0.06)', border: '1px solid rgba(34,211,238,0.25)' }}>
-                <span className="text-lg mt-0.5" style={{ color: '#22D3EE' }}>✓</span>
+              <div className="rounded-xl p-4 flex items-start gap-3 bg-accent-light/[0.06] border border-accent-light/25">
+                <span className="text-lg mt-0.5 text-accent-light">✓</span>
                 <p className="text-white/60 text-sm">Suggested: aim for ~5&ndash;6 months at a steady rate, with a plan built to protect muscle.</p>
               </div>
             </div>
@@ -236,12 +230,7 @@ export default function DemoExperience() {
                 {chat.map((c, i) => (
                   <div key={i} className={`flex ${c.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                     <div
-                      className="max-w-[80%] rounded-2xl px-4 py-3 text-sm"
-                      style={
-                        c.role === 'user'
-                          ? { background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', color: '#000' }
-                          : { background: '#0a0a0a', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.7)' }
-                      }
+                      className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm ${c.role === 'user' ? 'bg-accent-gradient text-black' : 'bg-surface border border-border text-fg/70'}`}
                     >
                       {c.text}
                     </div>
@@ -254,7 +243,7 @@ export default function DemoExperience() {
         </motion.div>
 
         {/* disclaimer + CTA */}
-        <div className="mt-8 rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid #161616' }}>
+        <div className="mt-8 rounded-xl p-4 bg-fg/[0.02] border border-border">
           <p className="text-white/40 text-xs leading-relaxed">
             This sample uses fictional data for illustration. Vytal is an AI-powered fitness assistant,
             not a medical service, and nothing here is certified medical, nutritional, or health advice.
@@ -263,10 +252,10 @@ export default function DemoExperience() {
         </div>
 
         <div className="text-center mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Link href="/book-demo" className="px-7 py-3.5 rounded-full font-semibold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 30px rgba(59,130,246,0.35)' }}>
+          <Link href="/book-demo" className="px-7 py-3.5 rounded-full font-semibold text-black text-sm bg-accent-gradient" style={{ boxShadow: '0 0 30px rgba(59,130,246,0.35)' }}>
             Book a live demo →
           </Link>
-          <Link href="/signup" className="px-7 py-3.5 rounded-full font-semibold text-white text-sm" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.15)' }}>
+          <Link href="/signup" className="px-7 py-3.5 rounded-full font-semibold text-white text-sm bg-fg/[0.04] border border-fg/15">
             Get started
           </Link>
         </div>

@@ -51,7 +51,7 @@ export default function WorkoutHistoryList({ items, context, detailBasePath }: W
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className="text-white font-syne font-bold text-sm truncate">{item.source_day_label}</span>
                 {item.status === 'abandoned' && (
-                  <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}>
+                  <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'rgb(var(--color-warning) / 0.15)', color: 'rgb(var(--color-warning))' }}>
                     Abandoned
                   </span>
                 )}

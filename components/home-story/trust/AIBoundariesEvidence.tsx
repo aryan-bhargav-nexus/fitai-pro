@@ -20,17 +20,17 @@ export default function AIBoundariesEvidence() {
     : { initial: { opacity: 0, y: 10 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.4, delay } }
 
   return (
-    <div className="w-full rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="w-full rounded-2xl p-5 bg-card border border-border">
       <div className="text-white/30 text-[11px] uppercase tracking-widest mb-4">AI Coach — safety response</div>
 
       <motion.div {...reveal(0)} className="flex justify-end mb-3">
-        <div className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', color: '#000', borderRadius: '16px 16px 4px 16px' }}>
+        <div className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm bg-accent-gradient text-black" style={{ borderRadius: '16px 16px 4px 16px' }}>
           I tweaked my knee yesterday, what should I do?
         </div>
       </motion.div>
 
       <motion.div {...reveal(0.2)} className="flex justify-start mb-4">
-        <div className="max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed" style={{ background: '#0a0a0a', border: '1px solid rgba(245,158,11,0.3)', color: 'rgba(255,255,255,0.8)', borderRadius: '16px 16px 16px 4px' }}>
+        <div className="max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed bg-surface border border-warning/30 text-fg/80" style={{ borderRadius: '16px 16px 16px 4px' }}>
           Your message contains health-related keywords (injury, medication, pregnancy, etc.). Please consult a
           qualified medical professional for these matters. I can only assist with general fitness and nutrition
           questions.

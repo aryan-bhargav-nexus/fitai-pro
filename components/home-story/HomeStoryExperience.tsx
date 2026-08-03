@@ -28,7 +28,7 @@ import ContextualCTA from './shared/ContextualCTA'
 // built and Founder-approved across Website Phases 1-9.
 export default function HomeStoryExperience() {
   return (
-    <main style={{ background: '#000' }}>
+    <main className="bg-background">
       <HomeNav />
 
       {/* CH1 Overview */}

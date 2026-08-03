@@ -13,7 +13,7 @@ export default function WorkoutPlanMock() {
   const { plan } = memberStory
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
+    <div className="w-full max-w-md mx-auto rounded-2xl p-6 bg-card border border-border" style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
       <div className="flex items-center justify-between mb-1">
         <span className="text-white/30 text-[11px] uppercase tracking-widest">Workout Plan</span>
         <DemoMemberBadge />
@@ -23,7 +23,7 @@ export default function WorkoutPlanMock() {
 
       <StaggerGroup className="space-y-2.5">
         {plan.workoutExercises.map(ex => (
-          <StaggerItem key={ex.name} className="rounded-xl p-3.5" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+          <StaggerItem key={ex.name} className="rounded-xl p-3.5 bg-surface border border-border">
             <div className="flex items-center justify-between mb-1">
               <span className="text-white text-sm font-medium">{ex.name}</span>
               <span className="font-mono text-xs text-white/50">{ex.sets} × {ex.reps}</span>

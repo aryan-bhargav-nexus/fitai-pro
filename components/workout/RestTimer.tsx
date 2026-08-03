@@ -46,7 +46,7 @@ export default function RestTimer({ seconds, context = 'individual', onDismiss }
   return (
     <div
       className="rounded-xl px-4 py-3 mb-3 flex items-center justify-between gap-3"
-      style={{ background: 'rgba(16,185,129,0.08)', border: `1px solid ${COLORS.emerald}40` }}
+      style={{ background: 'rgb(var(--color-success) / 0.08)', border: `1px solid ${COLORS.emerald}40` }}
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between mb-1.5">
@@ -55,7 +55,7 @@ export default function RestTimer({ seconds, context = 'individual', onDismiss }
           </span>
           <span className="font-mono font-bold text-sm text-white">{formatElapsed(remaining)}</span>
         </div>
-        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
+        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgb(var(--color-fg) / 0.08)' }}>
           <div
             className="h-full rounded-full motion-safe:transition-[width] motion-safe:duration-1000 motion-safe:ease-linear"
             style={{ width: `${pct}%`, background: COLORS.gradient }}
@@ -66,7 +66,7 @@ export default function RestTimer({ seconds, context = 'individual', onDismiss }
         type="button"
         onClick={onDismiss}
         className="shrink-0 text-xs font-semibold px-3 py-2 rounded-lg min-h-[36px]"
-        style={{ color: 'rgba(255,255,255,0.5)' }}
+        style={{ color: 'rgb(var(--color-fg) / 0.5)' }}
       >
         Skip
       </button>

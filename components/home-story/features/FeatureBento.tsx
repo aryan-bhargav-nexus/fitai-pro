@@ -58,7 +58,7 @@ function Tile({ feature, index }: { feature: ProductDepthFeature; index: number 
       className={`col-span-1 ${DESKTOP_SPAN[feature.id]} ${MIN_HEIGHT[feature.id]} flex flex-col`}
     >
       <div className="mb-3">
-        <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: feature.tier === 'primary' ? '#22D3EE' : '#3B82F6' }}>
+        <div className={`text-[11px] font-bold uppercase tracking-widest mb-1.5 ${feature.tier === 'primary' ? 'text-accent-light' : 'text-accent'}`}>
           {feature.eyebrow}
         </div>
         <h3 className={`font-syne font-bold text-white leading-snug ${feature.tier === 'primary' ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'}`}>

@@ -23,12 +23,12 @@ export default function WorkoutHistoryDetail({ bundle, context }: { bundle: Work
         <div className="flex items-center gap-2 mb-1 flex-wrap">
           <h1 className="text-white font-syne font-black text-xl">{session.source_day_label}</h1>
           {session.status === 'abandoned' && (
-            <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0" style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}>
+            <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0" style={{ background: 'rgb(var(--color-warning) / 0.15)', color: 'rgb(var(--color-warning))' }}>
               Abandoned
             </span>
           )}
           {session.status === 'completed' && (
-            <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0" style={{ background: 'rgba(16,185,129,0.15)', color: COLORS.emerald }}>
+            <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0" style={{ background: 'rgb(var(--color-success) / 0.15)', color: COLORS.emerald }}>
               Completed
             </span>
           )}
@@ -41,13 +41,13 @@ export default function WorkoutHistoryDetail({ bundle, context }: { bundle: Work
           <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
             <h2 className="text-white font-syne font-bold text-sm">{ex.exercise_name}</h2>
             {ex.status === 'skipped' && (
-              <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}>
+              <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full shrink-0" style={{ background: 'rgb(var(--color-warning) / 0.15)', color: 'rgb(var(--color-warning))' }}>
                 Skipped
               </span>
             )}
           </div>
           {ex.status === 'skipped' && ex.skipped_reason && (
-            <p className="text-xs mb-3" style={{ color: '#F59E0B' }}>Reason: {ex.skipped_reason}</p>
+            <p className="text-xs mb-3" style={{ color: 'rgb(var(--color-warning))' }}>Reason: {ex.skipped_reason}</p>
           )}
           {ex.sets.length === 0 ? (
             <p className="text-white/30 text-xs">No sets logged.</p>

@@ -29,11 +29,11 @@ export default function ProductDepthSection() {
     : { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-80px' }, transition: { duration: 0.5, delay } }
 
   return (
-    <section id="features" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#000' }}>
+    <section id="features" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6 bg-background">
       <StoryAtmosphere act={5} />
       <div className="max-w-6xl mx-auto">
         <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16">
-          <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
+          <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">
             Built into Vytal
           </motion.div>
           <motion.h2 {...reveal(0.1)} className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5 leading-tight">

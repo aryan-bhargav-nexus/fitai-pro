@@ -19,13 +19,13 @@ export const metadata: Metadata = {
 // page bolted on.
 export default function BookDemoPage() {
   return (
-    <main style={{ background: '#000' }}>
+    <main className="bg-background">
       <HomeNav />
 
       <section className="w-full pt-32 pb-24 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-12 lg:gap-16 items-start">
           <div className="text-center lg:text-left lg:sticky lg:top-32">
-            <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#22D3EE' }}>See Vytal in action</div>
+            <div className="text-xs font-bold uppercase tracking-widest mb-3 text-accent-light">See Vytal in action</div>
             <h1 className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5 leading-tight">
               Let&rsquo;s see what Vytal could look like inside your gym.
             </h1>
@@ -34,7 +34,7 @@ export default function BookDemoPage() {
               current member workflow and show you where Vytal could fit.
             </p>
 
-            <div className="text-left max-w-md mx-auto lg:mx-0 rounded-2xl p-5" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+            <div className="text-left max-w-md mx-auto lg:mx-0 rounded-2xl p-5 bg-surface border border-border">
               <div className="text-white/30 text-[11px] uppercase tracking-widest mb-3">What the demo covers</div>
               <ul className="space-y-2.5">
                 {[
@@ -43,7 +43,7 @@ export default function BookDemoPage() {
                   'What your team would actually see, day to day',
                 ].map(item => (
                   <li key={item} className="flex items-start gap-2.5 text-white/60 text-sm leading-relaxed">
-                    <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: '#3B82F6' }} />
+                    <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 bg-accent" />
                     {item}
                   </li>
                 ))}

@@ -22,7 +22,7 @@ export default function BcaMock() {
   ]
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
+    <div className="w-full max-w-md mx-auto rounded-2xl p-6 bg-card border border-border" style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
       <div className="flex items-center justify-between mb-1">
         <span className="text-white/30 text-[11px] uppercase tracking-widest">Body Composition</span>
         <DemoMemberBadge />
@@ -31,7 +31,7 @@ export default function BcaMock() {
 
       <StaggerGroup className="grid grid-cols-2 gap-2.5 mb-4">
         {fields.map(f => (
-          <StaggerItem key={f.label} className="rounded-xl p-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+          <StaggerItem key={f.label} className="rounded-xl p-3 bg-surface border border-border">
             <div className="text-white/30 text-[10px] uppercase tracking-wider mb-1">{f.label}</div>
             <div className="font-mono text-white font-bold text-base">{f.value}</div>
           </StaggerItem>
@@ -39,8 +39,8 @@ export default function BcaMock() {
       </StaggerGroup>
 
       <StaggerGroup>
-        <StaggerItem className="rounded-xl p-4 text-center" style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.2)' }}>
-          <div className="font-mono font-black text-3xl" style={{ color: '#3B82F6' }}>{bca.inbodyScore}</div>
+        <StaggerItem className="rounded-xl p-4 text-center bg-accent/[0.06] border border-accent/20">
+          <div className="font-mono font-black text-3xl text-accent">{bca.inbodyScore}</div>
           <div className="text-white/40 text-[11px] uppercase tracking-wider mt-1">BCA Score</div>
         </StaggerItem>
       </StaggerGroup>

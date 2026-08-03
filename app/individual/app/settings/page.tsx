@@ -3,6 +3,7 @@ import { resolveBrandTokens } from '@/lib/design/theme'
 import ChangePasswordButton from '@/components/individual-app/ChangePasswordButton'
 import ReplayWalkthroughButtons from '@/components/individual-app/ReplayWalkthroughButtons'
 import { getMyProfileContexts, labelContexts, type ProfileContext } from '@/lib/identity/multiProduct'
+import ThemeToggle from '@/components/ui/ThemeToggle'
 
 // Settings — "How do I want this product to behave?" (Phase 0.3, Section 4).
 // Phase 2 Part 11: only genuinely functional pieces are wired up (Account →
@@ -85,6 +86,16 @@ export default async function IndividualSettingsPage() {
       </div>
 
       <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: tokens.textMuted }}>Preferences</div>
+      <div className="rounded-2xl overflow-hidden mb-8" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+        <div className="flex items-center justify-between px-5 py-4">
+          <div>
+            <div className="text-white/80 text-sm font-medium">Appearance</div>
+            <div className="text-white/30 text-xs mt-0.5">Light or dark theme</div>
+          </div>
+          <ThemeToggle />
+        </div>
+      </div>
+
       <div className="rounded-2xl overflow-hidden" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
         {[
           { label: 'Notification preferences', desc: 'Choose what Vytal proactively tells you, and when' },

@@ -48,8 +48,8 @@ export default function ContextChooserClient({ options }: { options: ContextLabe
               type="button"
               onClick={() => choose(opt)}
               disabled={loadingId !== null}
-              className="w-full flex items-center justify-between rounded-2xl px-5 py-4 text-left transition-all disabled:opacity-50"
-              style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}
+              className="w-full flex items-center justify-between rounded-2xl px-5 py-4 text-left transition-all disabled:opacity-50 border border-border"
+              style={{ background: '#0d0d0d' }}
             >
               <div>
                 <div className="text-white font-semibold text-sm">{opt.label}</div>

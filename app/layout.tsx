@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter, DM_Mono } from "next/font/google";
 import "./globals.css";
 import ToastProvider from "@/components/ui/Toast";
+import { ThemeProvider } from "@/lib/design/ThemeProvider";
 
 // Space Grotesk is loaded into the existing --font-syne variable so every
 // `font-syne` class across the app picks it up with no other changes.
@@ -98,10 +99,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable} ${dmMono.variable}`}>
-      <body className="font-inter antialiased bg-background text-white">
-        <ToastProvider />
-        {children}
+    <html lang="en" data-theme="dark" className={`${spaceGrotesk.variable} ${inter.variable} ${dmMono.variable}`}>
+      <body className="font-inter antialiased bg-background text-fg">
+        <ThemeProvider>
+          <ToastProvider />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

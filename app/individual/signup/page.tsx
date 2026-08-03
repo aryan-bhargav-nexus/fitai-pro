@@ -126,7 +126,7 @@ function IndividualSignupInner() {
       </div>
 
       <div className="hidden lg:flex flex-1 relative items-center justify-center overflow-hidden">
-        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, rgba(16,185,129,0.07) 0%, transparent 70%)' }} />
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, rgb(var(--color-success) / 0.07) 0%, transparent 70%)' }} />
         <div className="relative z-10 text-center px-12">
           <div
             className="font-syne font-black text-5xl mb-4"
@@ -144,7 +144,7 @@ function IndividualSignupInner() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="w-full max-w-sm">
           <div
             className="mb-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold"
-            style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: INDIVIDUAL_COLORS.emerald }}
+            style={{ background: 'rgb(var(--color-success) / 0.1)', border: '1px solid rgb(var(--color-success) / 0.3)', color: INDIVIDUAL_COLORS.emerald }}
           >
             10 bonus days on your first month
           </div>
@@ -243,7 +243,7 @@ function IndividualSignupInner() {
                 <button
                   type="submit" disabled={loading}
                   className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3 mt-2"
-                  style={{ background: loading ? 'rgba(16,185,129,0.4)' : INDIVIDUAL_COLORS.gradient, boxShadow: loading ? 'none' : '0 0 30px rgba(16,185,129,0.25)' }}
+                  style={{ background: loading ? 'rgb(var(--color-success) / 0.4)' : INDIVIDUAL_COLORS.gradient, boxShadow: loading ? 'none' : '0 0 30px rgba(16,185,129,0.25)' }}
                 >
                   {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : ('Create my account →')}
                 </button>

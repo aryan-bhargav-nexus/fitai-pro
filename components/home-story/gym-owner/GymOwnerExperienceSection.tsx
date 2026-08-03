@@ -37,7 +37,7 @@ function WorkflowProgressDemo() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-2xl p-5 sm:p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="w-full max-w-md mx-auto rounded-2xl p-5 sm:p-6 bg-card border border-border">
       <div className="text-white/30 text-[11px] uppercase tracking-widest mb-5">How Arjun&rsquo;s item moves through your team&rsquo;s workflow</div>
       <div className="relative flex items-center justify-between mb-3">
         <motion.div
@@ -59,14 +59,13 @@ function WorkflowProgressDemo() {
             transition={{ duration: 0.4, delay: reduceMotion ? 0 : 0.3 + i * 0.35 }}
           >
             <span
-              className="w-3 h-3 rounded-full"
-              style={{ background: i === WORKFLOW_STEPS.length - 1 ? '#22D3EE' : '#0a0a0a', border: '2px solid #3B82F6' }}
+              className={`w-3 h-3 rounded-full border-2 border-accent ${i === WORKFLOW_STEPS.length - 1 ? 'bg-accent-light' : 'bg-surface'}`}
             />
             <span className="text-white/50 text-[10px] font-mono uppercase tracking-wider">{step}</span>
           </motion.div>
         ))}
       </div>
-      <p className="text-white/30 text-xs leading-relaxed text-center pt-3 mt-2" style={{ borderTop: '1px solid #1a1a1a' }}>
+      <p className="text-white/30 text-xs leading-relaxed text-center pt-3 mt-2 border-t border-border">
         Every action is recorded — so your team always knows what still needs review and what has
         already been handled.
       </p>
@@ -82,10 +81,10 @@ export default function GymOwnerExperienceSection() {
     : { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-80px' }, transition: { duration: 0.5, delay } }
 
   return (
-    <section id="gym-owner-experience" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#000' }}>
+    <section id="gym-owner-experience" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6 bg-background">
       <StoryAtmosphere act={4} />
       <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16">
-        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
+        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">
           The Gym Owner Experience
         </motion.div>
         <motion.h2 {...reveal(0.1)} className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5 leading-tight">
@@ -112,7 +111,7 @@ export default function GymOwnerExperienceSection() {
       </div>
 
       <div className="max-w-2xl mx-auto text-center">
-        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
+        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">
           From data to visibility
         </motion.div>
         <motion.h3 {...reveal(0.1)} className="font-syne font-black text-2xl sm:text-3xl text-white mb-5 leading-tight">

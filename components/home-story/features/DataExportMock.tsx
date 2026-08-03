@@ -17,13 +17,13 @@ export default function DataExportMock() {
   const filename = `vytal-my-data-${new Date().toISOString().slice(0, 10)}.json`
 
   return (
-    <div className="w-full h-full flex flex-col justify-center rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="w-full h-full flex flex-col justify-center rounded-2xl p-5 bg-card border border-border">
       <div className="flex items-center justify-between mb-4">
         <span className="text-white/40 text-xs uppercase tracking-widest">{member.name}&rsquo;s data</span>
         <DemoMemberBadge />
       </div>
 
-      <div className="rounded-xl p-3.5 mb-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+      <div className="rounded-xl p-3.5 mb-3 bg-surface border border-border">
         <div className="flex items-center gap-2.5">
           <span className="text-lg" aria-hidden="true">📄</span>
           <div className="min-w-0">
@@ -33,7 +33,7 @@ export default function DataExportMock() {
         </div>
       </div>
 
-      <span className="self-start px-3.5 py-1.5 rounded-lg text-[11px] font-semibold" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}>
+      <span className="self-start px-3.5 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/8 border border-accent/25 text-accent">
         Download my data
       </span>
     </div>

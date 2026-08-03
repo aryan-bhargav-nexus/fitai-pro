@@ -23,7 +23,7 @@ export default function ResumeWorkoutBanner({ dayLabel, context = 'individual' }
       type="button"
       onClick={() => router.push(WORKOUT_ROUTE[context])}
       className="w-full rounded-2xl p-4 mb-6 flex items-center justify-between gap-3 text-left min-h-[56px]"
-      style={{ background: 'rgba(16,185,129,0.1)', border: `1px solid ${COLORS.emerald}55` }}
+      style={{ background: 'rgb(var(--color-success) / 0.1)', border: `1px solid ${COLORS.emerald}55` }}
     >
       <div>
         <div className="text-[11px] font-bold uppercase tracking-widest mb-0.5" style={{ color: COLORS.emerald }}>Workout in progress</div>

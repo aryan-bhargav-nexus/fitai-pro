@@ -60,10 +60,10 @@ function AcceptPoliciesInner() {
     }
   }
 
-  if (checking) return <div className="min-h-screen" style={{ background: '#000' }} />
+  if (checking) return <div className="min-h-screen bg-background" />
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-12" style={{ background: '#000' }}>
+    <div className="min-h-screen flex items-center justify-center px-6 py-12 bg-background">
       <div className="w-full max-w-md">
         <Link href="/" className="font-syne font-black text-2xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</Link>
 
@@ -71,9 +71,9 @@ function AcceptPoliciesInner() {
         <p className="text-white/40 mb-8">Vytal has updated how it discloses its data practices. Please review and confirm to keep using your account.</p>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <label className="flex items-start gap-3 cursor-pointer rounded-xl p-4" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+          <label className="flex items-start gap-3 cursor-pointer rounded-xl p-4 bg-card border border-border">
             <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} required
-              className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: '#3B82F6' }} />
+              className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: 'rgb(var(--color-accent))' }} />
             <span className="text-white/45 text-[12px] leading-relaxed">
               I confirm I am <span className="text-white/70 font-semibold">18 years of age or older</span>. I understand Vytal&rsquo;s <span className="text-white/70 font-semibold">AI-generated plans are not medical advice</span>. I use it entirely at my own risk and take <span className="text-white/70">full responsibility for any damage or consequence to my health or wellbeing</span>. I agree to the{' '}
               <Link href="/terms" target="_blank" className="underline hover:text-white">Terms</Link> and{' '}
@@ -86,7 +86,7 @@ function AcceptPoliciesInner() {
             disabled={submitting}
             className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3"
             style={{
-              background: submitting ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+              background: submitting ? 'rgb(var(--color-accent) / 0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
               boxShadow: submitting ? 'none' : '0 0 30px rgba(59,130,246,0.3)',
             }}
           >

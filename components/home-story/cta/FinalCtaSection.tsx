@@ -26,7 +26,7 @@ export default function FinalCtaSection() {
     : { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-80px' }, transition: { duration: 0.5, delay } }
 
   return (
-    <section id="cta" className="relative isolate w-full py-24 md:py-32 px-4 sm:px-6" style={{ background: '#000' }}>
+    <section id="cta" className="relative isolate w-full py-24 md:py-32 px-4 sm:px-6 bg-background">
       <StoryAtmosphere act={6} />
       <div className="max-w-2xl mx-auto text-center">
         <motion.div {...reveal(0)} className="flex flex-wrap items-center justify-center gap-2 mb-8">
@@ -37,15 +37,14 @@ export default function FinalCtaSection() {
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true, margin: '-80px' }}
               transition={{ duration: 0.4, delay: reduceMotion ? 0 : 0.1 + i * 0.08 }}
-              className="text-[11px] px-3 py-1.5 rounded-full font-semibold tracking-wide"
-              style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.2)', color: '#22D3EE' }}
+              className="text-[11px] px-3 py-1.5 rounded-full font-semibold tracking-wide bg-accent/[0.06] border border-accent/20 text-accent-light"
             >
               {label}
             </motion.span>
           ))}
         </motion.div>
 
-        <motion.div {...reveal(0.1)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
+        <motion.div {...reveal(0.1)} className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">
           See Vytal in action
         </motion.div>
         <motion.h2 {...reveal(0.2)} className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5 leading-tight">
@@ -59,8 +58,8 @@ export default function FinalCtaSection() {
         <motion.div {...reveal(0.4)}>
           <Link
             href={BOOK_DEMO_HREF}
-            className="inline-block px-9 py-4 rounded-full font-semibold text-black text-base transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-            style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 36px rgba(59,130,246,0.35)' }}
+            className="inline-block px-9 py-4 rounded-full font-semibold text-black text-base transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white bg-accent-gradient"
+            style={{ boxShadow: '0 0 36px rgba(59,130,246,0.35)' }}
           >
             Book a Demo →
           </Link>

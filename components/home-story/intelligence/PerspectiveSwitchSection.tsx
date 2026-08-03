@@ -29,10 +29,10 @@ export default function PerspectiveSwitchSection() {
     : { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-80px' }, transition: { duration: 0.5, delay } }
 
   return (
-    <section id="perspective-switch" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
+    <section id="perspective-switch" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6 bg-surface">
       <StoryAtmosphere act={3} />
       <div className="max-w-3xl mx-auto text-center mb-14 md:mb-16">
-        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
+        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">
           One member was the beginning
         </motion.div>
         <motion.h2 {...reveal(0.1)} className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5 leading-tight">
@@ -50,8 +50,8 @@ export default function PerspectiveSwitchSection() {
           whileInView={{ opacity: 1, scale: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: reduceMotion ? 0.3 : 0.6, delay: D.arjun }}
-          className="rounded-xl p-4 mb-3"
-          style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 12px 40px rgba(0,0,0,0.4)' }}
+          className="rounded-xl p-4 mb-3 bg-card border border-border"
+          style={{ boxShadow: '0 12px 40px rgba(0,0,0,0.4)' }}
         >
           <div className="flex items-center flex-wrap gap-2 mb-2">
             <span className="font-semibold text-white text-sm">{member.name}</span>
@@ -77,8 +77,7 @@ export default function PerspectiveSwitchSection() {
               <motion.div
                 key={m.name}
                 {...reveal(i === 0 ? D.secondary1 : D.secondary2)}
-                className="flex items-center justify-between rounded-lg px-3.5 py-2.5"
-                style={{ background: '#0a0a0a', border: '1px solid #161616' }}
+                className="flex items-center justify-between rounded-lg px-3.5 py-2.5 bg-surface border border-border"
               >
                 <span className="text-white/60 text-xs">{m.name}</span>
                 <span className="flex items-center gap-2">

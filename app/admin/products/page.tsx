@@ -23,7 +23,7 @@ export default async function AdminProductsPage() {
   ]
 
   return (
-    <div className="min-h-screen px-6 py-16" style={{ background: '#000' }}>
+    <div className="min-h-screen px-6 py-16 bg-background">
       <div className="max-w-2xl mx-auto">
         <div className="font-syne font-black text-2xl mb-1" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           Vytal Admin
@@ -35,8 +35,7 @@ export default async function AdminProductsPage() {
             <Link
               key={c.key}
               href={c.href}
-              className="block rounded-2xl p-5 transition-colors"
-              style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}
+              className="block rounded-2xl p-5 transition-colors bg-card border border-border"
             >
               <div className="text-white font-semibold">{c.label}</div>
               <div className="text-white/40 text-xs mt-1">{c.desc}</div>

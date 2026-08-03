@@ -37,14 +37,14 @@ export default function EmergingPatternMock() {
   const polylinePoints = points.map(p => `${p.x},${p.y}`).join(' ')
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
+    <div className="w-full max-w-md mx-auto rounded-2xl p-6 bg-card border border-border" style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
       <div className="flex items-center justify-between mb-1">
         <span className="text-white/30 text-[11px] uppercase tracking-widest">Recovery Trend</span>
         <DemoMemberBadge />
       </div>
       <div className="flex items-center gap-2 mt-1 mb-6">
-        <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#22D3EE' }} />
-        <span className="text-[11px] font-semibold" style={{ color: '#22D3EE' }}>Vytal is tracking a pattern here</span>
+        <span className="w-1.5 h-1.5 rounded-full bg-accent-light" />
+        <span className="text-[11px] font-semibold text-accent-light">Vytal is tracking a pattern here</span>
       </div>
 
       <div className="relative flex items-end justify-between gap-4 h-32 mb-3">
@@ -57,8 +57,9 @@ export default function EmergingPatternMock() {
           >
             <motion.polyline
               points={polylinePoints}
+              className="text-accent-light"
               fill="none"
-              stroke="#22D3EE"
+              stroke="currentColor"
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -88,8 +89,7 @@ export default function EmergingPatternMock() {
       </div>
 
       <motion.p
-        className="text-white/40 text-xs leading-relaxed text-center pt-3"
-        style={{ borderTop: '1px solid #1a1a1a' }}
+        className="text-white/40 text-xs leading-relaxed text-center pt-3 border-t border-border"
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-60px' }}

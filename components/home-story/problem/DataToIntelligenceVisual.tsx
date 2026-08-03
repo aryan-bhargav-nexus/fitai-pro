@@ -32,8 +32,7 @@ export default function DataToIntelligenceVisual() {
             <motion.div
               key={d}
               {...stagger(i)}
-              className="rounded-xl px-4 py-3 text-sm text-white/50"
-              style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}
+              className="rounded-xl px-4 py-3 text-sm text-white/50 bg-surface border border-border"
             >
               {d}
             </motion.div>
@@ -49,11 +48,11 @@ export default function DataToIntelligenceVisual() {
         transition={{ duration: 0.5, delay: 0.5 }}
         className="flex flex-col items-center justify-center gap-2 py-4 md:py-0"
       >
-        <div className="hidden md:block w-16 h-px" style={{ background: 'linear-gradient(90deg, #1a1a1a, #3B82F6)' }} />
-        <div className="md:hidden w-px h-10" style={{ background: 'linear-gradient(180deg, #1a1a1a, #3B82F6)' }} />
+        <div className="hidden md:block w-16 h-px" style={{ background: 'linear-gradient(90deg, rgb(var(--color-border)), rgb(var(--color-accent)))' }} />
+        <div className="md:hidden w-px h-10" style={{ background: 'linear-gradient(180deg, rgb(var(--color-border)), rgb(var(--color-accent)))' }} />
         <span className="text-[11px] text-center text-white/40 max-w-[9rem] leading-snug">Vytal connects the signals</span>
-        <div className="hidden md:block w-16 h-px" style={{ background: 'linear-gradient(90deg, #3B82F6, #1a1a1a)' }} />
-        <div className="md:hidden w-px h-10" style={{ background: 'linear-gradient(180deg, #3B82F6, #1a1a1a)' }} />
+        <div className="hidden md:block w-16 h-px" style={{ background: 'linear-gradient(90deg, rgb(var(--color-accent)), rgb(var(--color-border)))' }} />
+        <div className="md:hidden w-px h-10" style={{ background: 'linear-gradient(180deg, rgb(var(--color-accent)), rgb(var(--color-border)))' }} />
       </motion.div>
 
       {/* AFTER — actionable intelligence */}
@@ -64,9 +63,9 @@ export default function DataToIntelligenceVisual() {
         transition={{ duration: 0.6, delay: 0.7 }}
       >
         <div className="text-white/30 text-xs uppercase tracking-widest mb-4 text-center md:text-left">Actionable member intelligence</div>
-        <div className="rounded-2xl p-5" style={{ background: '#111', border: '1px solid rgba(59,130,246,0.25)' }}>
+        <div className="rounded-2xl p-5 bg-card border border-accent/25">
           {OUTPUT_ROWS.map(r => (
-            <div key={r.label} className="flex items-center justify-between py-2" style={{ borderTop: r.label === 'Priority' ? 'none' : '1px solid #1a1a1a' }}>
+            <div key={r.label} className={`flex items-center justify-between py-2 ${r.label === 'Priority' ? '' : 'border-t border-border'}`}>
               <span className="text-white/40 text-xs uppercase tracking-wider">{r.label}</span>
               <span className="text-white/85 text-sm font-medium text-right">{r.value}</span>
             </div>

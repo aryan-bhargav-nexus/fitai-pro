@@ -33,10 +33,10 @@ const INITIAL_STATE: FormState = {
   name: '', email: '', gymName: '', memberCount: '', role: '', phone: '', currentSoftware: '', message: '', website: '',
 }
 
-const inputStyle = { background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#fff' }
+const inputStyle = { background: 'rgb(var(--color-surface))', border: '1px solid rgb(var(--color-border))', color: 'rgb(var(--color-fg))' }
 // text-base (16px) on mobile so iOS Safari never auto-zooms on focus;
 // md:text-sm restores the original, slightly smaller desktop size.
-const inputClass = 'w-full rounded-xl px-4 py-3 text-base md:text-sm text-white placeholder:text-white/25 outline-none focus:border-[#3B82F6] focus-visible:ring-2 focus-visible:ring-[#3B82F6] transition-colors'
+const inputClass = 'w-full rounded-xl px-4 py-3 text-base md:text-sm text-white placeholder:text-white/25 outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent transition-colors'
 const labelClass = 'block text-white/50 text-xs font-medium mb-1.5'
 
 export default function BookDemoForm() {
@@ -90,11 +90,10 @@ export default function BookDemoForm() {
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="rounded-2xl p-8 text-center"
-        style={{ background: '#111', border: '1px solid rgba(59,130,246,0.25)' }}
+        className="rounded-2xl p-8 text-center bg-card border border-accent/25"
         role="status"
       >
-        <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+        <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-accent-gradient">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10l4 4 8-8" stroke="#000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </div>
         <h3 className="font-syne font-black text-2xl text-white mb-2">You&rsquo;re on the list.</h3>
@@ -106,7 +105,7 @@ export default function BookDemoForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="rounded-2xl p-6 sm:p-8" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <form onSubmit={handleSubmit} noValidate className="rounded-2xl p-6 sm:p-8 bg-card border border-border">
       {/* Honeypot — visually and structurally hidden, never reachable by keyboard or screen reader */}
       <input
         type="text"
@@ -175,8 +174,7 @@ export default function BookDemoForm() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             role="alert"
-            className="text-sm mb-4 px-3.5 py-2.5 rounded-lg"
-            style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.3)', color: '#f87171' }}
+            className="text-sm mb-4 px-3.5 py-2.5 rounded-lg bg-danger/8 border border-danger/30 text-danger"
           >
             {error}
           </motion.p>
@@ -186,8 +184,7 @@ export default function BookDemoForm() {
       <button
         type="submit"
         disabled={status === 'submitting'}
-        className="w-full sm:w-auto px-8 py-3.5 rounded-full font-semibold text-black text-sm text-center transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-        style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+        className="w-full sm:w-auto px-8 py-3.5 rounded-full font-semibold text-black text-sm text-center transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white bg-accent-gradient"
       >
         {status === 'submitting' ? 'Submitting…' : 'Request Demo'}
       </button>

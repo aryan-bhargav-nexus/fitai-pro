@@ -88,7 +88,7 @@ export default async function IndividualSubscriptionPage() {
             </span>
           )}
           {isPastDue && (
-            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: 'rgba(239,68,68,0.15)', color: '#F87171' }}>
+            <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: 'rgba(239,68,68,0.15)', color: tokens.danger }}>
               Payment issue
             </span>
           )}

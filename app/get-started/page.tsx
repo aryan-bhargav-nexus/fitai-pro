@@ -52,7 +52,7 @@ function GetStartedInner() {
   }, [router, audience])
 
   const focus = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = `${meta.accent}88`)
-  const blur = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = '#1a1a1a')
+  const blur = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = 'rgb(var(--color-border))')
 
   const selectedPlan = plans.find(p => p.key === tier)
 
@@ -107,7 +107,7 @@ function GetStartedInner() {
   if (!paymentsEnabledFor(audience)) return <div className="min-h-screen bg-black" />
 
   return (
-    <div className="min-h-screen" style={{ background: '#000' }}>
+    <div className="min-h-screen bg-background">
       <div className="max-w-5xl mx-auto px-6 py-14">
         <Link href="/" className="font-syne font-black text-3xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</Link>
 
@@ -129,8 +129,8 @@ function GetStartedInner() {
                     onClick={() => !p.provisionalPricing && setTier(p.key)}
                     className="w-full flex items-center justify-between rounded-2xl p-5 text-left transition-all disabled:cursor-not-allowed"
                     style={{
-                      background: active ? `${meta.accent}14` : '#0d0d0d',
-                      border: `1px solid ${active ? `${meta.accent}99` : '#1a1a1a'}`,
+                      background: active ? `${meta.accent}14` : 'rgb(var(--color-surface))',
+                      border: `1px solid ${active ? `${meta.accent}99` : 'rgb(var(--color-border))'}`,
                       opacity: p.provisionalPricing ? 0.5 : 1,
                     }}
                   >
@@ -167,8 +167,8 @@ function GetStartedInner() {
                     onChange={e => f.set(e.target.value)}
                     required
                     placeholder={f.ph}
-                    className="w-full px-4 py-3.5 rounded-xl text-white text-sm"
-                    style={{ background: '#111', border: '1px solid #1a1a1a', outline: 'none' }}
+                    className="w-full px-4 py-3.5 rounded-xl bg-card border border-border text-white text-sm"
+                    style={{ outline: 'none' }}
                     onFocus={focus}
                     onBlur={blur}
                   />

@@ -151,7 +151,7 @@ export default function UpgradePage() {
 
   if (phase === 'success' && successInfo) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#000' }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="max-w-md mx-auto px-6 py-14 text-center">
           <div className="text-5xl mb-6">✓</div>
           <h1 className="font-syne font-black text-3xl text-white mb-3">You&rsquo;re in.</h1>
@@ -176,7 +176,7 @@ export default function UpgradePage() {
 
   if (phase === 'pending') {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: '#000' }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="max-w-md mx-auto px-6 py-14 text-center">
           <LoadingSpinner size={36} />
           <h1 className="font-syne font-black text-2xl text-white mt-6 mb-3">
@@ -190,8 +190,7 @@ export default function UpgradePage() {
           {pollTimedOut && (
             <button
               onClick={() => startPolling()}
-              className="px-8 py-3.5 rounded-xl font-semibold text-white text-sm"
-              style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}
+              className="px-8 py-3.5 rounded-xl font-semibold text-white text-sm bg-surface border border-border"
             >
               Check again
             </button>
@@ -202,7 +201,7 @@ export default function UpgradePage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: '#000' }}>
+    <div className="min-h-screen bg-background">
       <div className="max-w-4xl mx-auto px-6 py-14">
         <Link href="/individual/app" className="text-white/40 hover:text-white text-sm">← Back to Vytal</Link>
         <h1 className="font-syne font-black text-3xl md:text-4xl text-white mt-8 mb-2">Choose your plan</h1>
@@ -221,8 +220,8 @@ export default function UpgradePage() {
                 onClick={() => setTier(p.key)}
                 className="rounded-2xl p-6 text-left transition-all"
                 style={{
-                  background: active ? 'rgba(59,130,246,0.12)' : '#0d0d0d',
-                  border: `1px solid ${active ? 'rgba(59,130,246,0.6)' : '#1a1a1a'}`,
+                  background: active ? 'rgb(var(--color-accent) / 0.12)' : 'rgb(var(--color-surface))',
+                  border: `1px solid ${active ? 'rgb(var(--color-accent) / 0.6)' : 'rgb(var(--color-border))'}`,
                 }}
               >
                 <div className="flex items-center justify-between">
@@ -246,7 +245,7 @@ export default function UpgradePage() {
         </div>
 
         {errorMsg && (
-          <div className="mb-6 px-4 py-3 rounded-xl text-sm" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#F87171' }}>
+          <div className="mb-6 px-4 py-3 rounded-xl text-sm text-danger" style={{ background: 'rgb(var(--color-danger) / 0.1)', border: '1px solid rgb(var(--color-danger) / 0.3)' }}>
             {errorMsg}
           </div>
         )}
@@ -255,7 +254,7 @@ export default function UpgradePage() {
           onClick={subscribe}
           disabled={phase === 'opening'}
           className="w-full sm:w-auto px-10 py-4 rounded-xl font-bold text-black text-base inline-flex items-center justify-center gap-3"
-          style={{ background: phase === 'opening' ? 'rgba(59,130,246,0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: phase === 'opening' ? 'none' : '0 0 30px rgba(59,130,246,0.3)' }}
+          style={{ background: phase === 'opening' ? 'rgb(var(--color-accent) / 0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: phase === 'opening' ? 'none' : '0 0 30px rgba(59,130,246,0.3)' }}
         >
           {phase === 'opening' ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Pay ${inr(selected?.priceInr || 0)} today →`)}
         </button>

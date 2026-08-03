@@ -43,14 +43,13 @@ export default function MemberProfileMock() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.6 }}
-      className="w-full max-w-md mx-auto rounded-2xl p-6"
-      style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}
+      className="w-full max-w-md mx-auto rounded-2xl p-6 bg-card border border-border"
+      style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}
       aria-label="Illustrative member profile preview"
     >
       <div className="flex items-center gap-3 mb-5">
         <div
-          className="w-11 h-11 rounded-full flex items-center justify-center font-syne font-bold text-black shrink-0"
-          style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+          className="w-11 h-11 rounded-full flex items-center justify-center font-syne font-bold text-black shrink-0 bg-accent-gradient"
         >
           {member.name.split(' ').map(n => n[0]).join('')}
         </div>
@@ -65,7 +64,7 @@ export default function MemberProfileMock() {
 
       <StaggerGroup className="grid grid-cols-2 gap-2.5 mb-5">
         {profileFields.map(f => (
-          <StaggerItem key={f.label} className="rounded-xl p-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+          <StaggerItem key={f.label} className="rounded-xl p-3 bg-surface border border-border">
             <div className="text-white/30 text-[10px] uppercase tracking-wider mb-1">{f.label}</div>
             <div className="text-white text-sm font-medium">{f.value}</div>
           </StaggerItem>
@@ -75,7 +74,7 @@ export default function MemberProfileMock() {
       <div className="text-white/30 text-[10px] uppercase tracking-wider mb-2">Body composition summary</div>
       <StaggerGroup className="grid grid-cols-3 gap-2.5">
         {bcaFields.map(f => (
-          <StaggerItem key={f.label} className="rounded-xl p-3 text-center" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+          <StaggerItem key={f.label} className="rounded-xl p-3 text-center bg-surface border border-border">
             <div className="font-mono font-bold text-white text-sm">{f.value}</div>
             <div className="text-white/30 text-[9px] mt-1 leading-tight">{f.label}</div>
           </StaggerItem>

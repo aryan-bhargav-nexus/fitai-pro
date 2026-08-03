@@ -20,7 +20,7 @@ const WITH = [
 
 export default function WhatChangesSection() {
   return (
-    <section id="what-changes" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
+    <section id="what-changes" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6 bg-background">
       <StoryAtmosphere act={4} />
       <div className="max-w-5xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-14">
@@ -36,7 +36,7 @@ export default function WhatChangesSection() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-5">
-          <div className="rounded-2xl p-7" style={{ background: 'rgba(13,13,13,0.85)', border: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl p-7 bg-card/[0.85] border border-border">
             <div className="text-xs font-bold uppercase tracking-widest text-white/40 mb-5">Before Vytal</div>
             <ul className="space-y-4">
               {BEFORE.map((t) => (
@@ -48,12 +48,12 @@ export default function WhatChangesSection() {
             </ul>
           </div>
 
-          <div className="rounded-2xl p-7" style={{ background: 'rgba(59,130,246,0.07)', border: '1px solid rgba(99,102,241,0.35)' }}>
-            <div className="text-xs font-bold uppercase tracking-widest mb-5" style={{ color: '#22D3EE' }}>With Vytal</div>
+          <div className="rounded-2xl p-7 bg-accent/[0.07]" style={{ border: '1px solid rgba(99,102,241,0.35)' }}>
+            <div className="text-xs font-bold uppercase tracking-widest mb-5 text-accent-light">With Vytal</div>
             <ul className="space-y-4">
               {WITH.map((t) => (
                 <li key={t} className="flex items-start gap-3 text-white/80 text-sm leading-relaxed">
-                  <span className="mt-0.5 flex-shrink-0" style={{ color: '#22D3EE' }}>✓</span>
+                  <span className="mt-0.5 flex-shrink-0 text-accent-light">✓</span>
                   <span>{t}</span>
                 </li>
               ))}

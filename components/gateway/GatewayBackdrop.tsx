@@ -12,17 +12,17 @@ import { motion, useReducedMotion } from 'framer-motion'
 // inspectable. Two depth bands (far/near) get independently tuned
 // blur + opacity rather than one flat blur, for actual layered depth.
 const FAR: { top: string; left: string; size: number; color: string; kind: Kind; duration: number; delay: number }[] = [
-  { top: '4%', left: '2%', size: 300, color: '#3B82F6', kind: 'trend', duration: 14, delay: 0 },
-  { top: '58%', left: '0%', size: 260, color: '#10B981', kind: 'rows', duration: 16, delay: 0.8 },
-  { top: '30%', left: '90%', size: 240, color: '#3B82F6', kind: 'grid', duration: 15, delay: 1.4 },
-  { top: '80%', left: '46%', size: 220, color: '#10B981', kind: 'bars', duration: 13, delay: 0.5 },
+  { top: '4%', left: '2%', size: 300, color: 'rgb(var(--color-accent))', kind: 'trend', duration: 14, delay: 0 },
+  { top: '58%', left: '0%', size: 260, color: 'rgb(var(--color-success))', kind: 'rows', duration: 16, delay: 0.8 },
+  { top: '30%', left: '90%', size: 240, color: 'rgb(var(--color-accent))', kind: 'grid', duration: 15, delay: 1.4 },
+  { top: '80%', left: '46%', size: 220, color: 'rgb(var(--color-success))', kind: 'bars', duration: 13, delay: 0.5 },
 ]
 
 const NEAR: { top: string; left: string; size: number; color: string; kind: Kind; duration: number; delay: number }[] = [
-  { top: '12%', left: '78%', size: 210, color: '#10B981', kind: 'rings', duration: 10, delay: 0.3 },
-  { top: '64%', left: '76%', size: 190, color: '#3B82F6', kind: 'trend', duration: 11, delay: 0.9 },
-  { top: '38%', left: '16%', size: 170, color: '#10B981', kind: 'pulse', duration: 9.5, delay: 1.5 },
-  { top: '2%', left: '40%', size: 180, color: '#3B82F6', kind: 'bars', duration: 10.5, delay: 0.6 },
+  { top: '12%', left: '78%', size: 210, color: 'rgb(var(--color-success))', kind: 'rings', duration: 10, delay: 0.3 },
+  { top: '64%', left: '76%', size: 190, color: 'rgb(var(--color-accent))', kind: 'trend', duration: 11, delay: 0.9 },
+  { top: '38%', left: '16%', size: 170, color: 'rgb(var(--color-success))', kind: 'pulse', duration: 9.5, delay: 1.5 },
+  { top: '2%', left: '40%', size: 180, color: 'rgb(var(--color-accent))', kind: 'bars', duration: 10.5, delay: 0.6 },
 ]
 
 type Kind = 'rows' | 'bars' | 'rings' | 'grid' | 'pulse' | 'trend'
@@ -104,7 +104,7 @@ function GlimpseLayer({
           className="absolute rounded-3xl"
           style={{
             top: g.top, left: g.left, width: g.size, height: g.size * 0.72,
-            background: 'rgba(255,255,255,0.02)', filter: `blur(${blur}px)`, opacity,
+            background: 'rgb(var(--color-fg) / 0.02)', filter: `blur(${blur}px)`, opacity,
           }}
           animate={reduceMotion ? undefined : { y: [0, -floatRange, 0] }}
           transition={{ duration: g.duration, delay: g.delay, repeat: Infinity, ease: 'easeInOut' }}

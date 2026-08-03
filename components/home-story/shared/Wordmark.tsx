@@ -20,15 +20,15 @@ const SIZE_CLASSES: Record<NonNullable<WordmarkProps['size']>, string> = {
 export default function Wordmark({ href = '/', size = 'md', className = '' }: WordmarkProps) {
   const mark = (
     <span
-      className={`font-syne font-black ${SIZE_CLASSES[size]} ${className}`}
-      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+      className={`font-syne font-black bg-accent-gradient ${SIZE_CLASSES[size]} ${className}`}
+      style={{ WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
     >
       Vytal
     </span>
   )
   if (!href) return mark
   return (
-    <Link href={href} aria-label="Vytal home" className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6]">
+    <Link href={href} aria-label="Vytal home" className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
       {mark}
     </Link>
   )

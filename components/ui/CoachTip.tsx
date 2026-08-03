@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
+import { neutral } from '@/lib/design/primitives'
 
 interface CoachTipProps {
   title: string
@@ -22,7 +23,7 @@ export default function CoachTip({ title, children, context = 'individual', acti
     >
       <div
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold"
-        style={{ background: tokens.accentGradient, color: '#000' }}
+        style={{ background: tokens.accentGradient, color: neutral[0] }}
       >
         ✦
       </div>

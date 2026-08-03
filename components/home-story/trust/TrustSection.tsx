@@ -28,7 +28,7 @@ export default function TrustSection() {
     <section id="trust" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
       <StoryAtmosphere act={5} />
       <div className="max-w-2xl mx-auto text-center mb-14 md:mb-16">
-        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
+        <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">
           Built with boundaries
         </motion.div>
         <motion.h2 {...reveal(0.1)} className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5 leading-tight">
@@ -42,7 +42,7 @@ export default function TrustSection() {
 
       <TrustExperience />
 
-      <motion.div {...reveal(0)} className="max-w-lg mx-auto text-center mt-16 md:mt-20 pt-8" style={{ borderTop: '1px solid #1a1a1a' }}>
+      <motion.div {...reveal(0)} className="max-w-lg mx-auto text-center mt-16 md:mt-20 pt-8 border-t border-border">
         <p className="text-white/30 text-sm leading-relaxed mb-8">{HONEST_DEMONSTRATION_STATEMENT}</p>
         <h3 className="font-syne font-black text-2xl sm:text-3xl text-white leading-tight">
           Built to support your team.<br />Not replace it.

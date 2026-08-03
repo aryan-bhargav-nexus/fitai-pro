@@ -48,7 +48,7 @@ export default function Act01Problem() {
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.45, delay: reduceMotion ? 0 : i * 0.08 }}
               className="flex items-start gap-3 rounded-2xl px-4 py-3.5"
-              style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+              style={{ background: 'rgb(var(--color-fg) / 0.02)', border: '1px solid rgb(var(--color-fg) / 0.06)' }}
             >
               <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 bg-white/25" />
               <span className="text-white/50 text-sm leading-relaxed">{p}</span>

@@ -16,12 +16,12 @@ export default function GymOwnerRecapCard() {
 
   return (
     <div
-      className="w-full max-w-xs sm:max-w-sm rounded-2xl p-4 sm:p-5"
-      style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
+      className="w-full max-w-xs sm:max-w-sm rounded-2xl p-4 sm:p-5 bg-card border border-border"
+      style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
     >
       <div className="flex items-center justify-between mb-3">
         <span className="text-white/30 text-[10px] uppercase tracking-widest">Vytal Intelligence</span>
-        <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold tracking-wide uppercase" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', color: '#22D3EE' }}>
+        <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold tracking-wide uppercase bg-accent/10 border border-accent/30 text-accent-light">
           Demo Preview
         </span>
       </div>

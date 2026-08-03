@@ -19,7 +19,7 @@ export default function Act02Intro() {
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.5 }}
           className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-8 text-xs font-semibold tracking-wide"
-          style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.25)', color: INDIVIDUAL_COLORS.blue }}
+          style={{ background: 'rgb(var(--color-accent) / 0.1)', border: '1px solid rgb(var(--color-accent) / 0.25)', color: INDIVIDUAL_COLORS.blue }}
         >
           <span className="w-1.5 h-1.5 rounded-full" style={{ background: INDIVIDUAL_COLORS.emerald }} />
           Vytal Individual

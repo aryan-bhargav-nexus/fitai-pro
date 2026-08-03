@@ -28,7 +28,7 @@ const NAV_LINKS = [
   { label: 'Platform', href: '/gyms#features' },
 ]
 
-const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6] rounded'
+const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent rounded'
 
 export default function HomeNav() {
   const [scrolled, setScrolled] = useState(false)
@@ -44,12 +44,9 @@ export default function HomeNav() {
 
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-50 transition-colors duration-300"
-      style={{
-        background: scrolled ? 'rgba(0,0,0,0.75)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(18px)' : 'none',
-        borderBottom: scrolled ? '1px solid rgba(255,255,255,0.06)' : '1px solid transparent',
-      }}
+      className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-300 border-b ${
+        scrolled ? 'bg-background/75 backdrop-blur-[18px] border-border' : 'bg-transparent border-transparent'
+      }`}
     >
       <nav className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between" aria-label="Primary">
         <Wordmark size="sm" />
@@ -100,8 +97,7 @@ export default function HomeNav() {
             aria-expanded={menuOpen}
             aria-controls="home-nav-mobile-menu"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            className="w-9 h-9 rounded-full flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B82F6]"
-            style={{ border: '1px solid #1a1a1a' }}
+            className="w-9 h-9 rounded-full flex items-center justify-center border border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span aria-hidden="true">{menuOpen ? '✕' : '☰'}</span>
           </button>
@@ -116,8 +112,7 @@ export default function HomeNav() {
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
             transition={{ duration: reduceMotion ? 0.15 : 0.25 }}
-            className="md:hidden overflow-hidden"
-            style={{ background: 'rgba(0,0,0,0.95)', borderBottom: '1px solid #1a1a1a' }}
+            className="md:hidden overflow-hidden bg-background/95 border-b border-border"
           >
             <div className="px-4 sm:px-6 py-4 flex flex-col gap-4">
               {NAV_LINKS.map(l => (

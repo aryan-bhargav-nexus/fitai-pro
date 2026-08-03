@@ -6,6 +6,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import clsx from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { resolveTokens, type ThemeContext } from '@/lib/design/memberTokens'
+import { neutral, red } from '@/lib/design/primitives'
 import LoadingSpinner from './LoadingSpinner'
 
 // Phase 4A Step 3 — the one shared Button for the member app. `variant`
@@ -37,13 +38,13 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export function variantStyle(variant: ButtonVariant, tokens: ReturnType<typeof resolveTokens>): CSSProperties {
   switch (variant) {
     case 'primary':
-      return { background: tokens.accentGradient, color: '#000' }
+      return { background: tokens.accentGradient, color: neutral[0] }
     case 'secondary':
       return { background: tokens.surface, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }
     case 'ghost':
       return { background: 'transparent', color: tokens.textSecondary }
     case 'danger':
-      return { background: 'rgba(239,68,68,0.12)', border: `1px solid ${tokens.danger}`, color: '#F87171' }
+      return { background: 'rgba(239,68,68,0.12)', border: `1px solid ${tokens.danger}`, color: red[400] }
   }
 }
 

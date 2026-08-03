@@ -27,10 +27,10 @@ export default function IntelligenceFeedMock() {
   const attentionMembers = SECONDARY_MEMBERS.filter(m => m.priority !== 'positive')
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-2xl p-5 sm:p-6" style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
+    <div className="w-full max-w-md mx-auto rounded-2xl p-5 sm:p-6 bg-card border border-border" style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
       <div className="flex items-center justify-between mb-1">
         <span className="font-syne font-bold text-white text-sm">Vytal Intelligence</span>
-        <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold tracking-wide uppercase" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', color: '#22D3EE' }}>
+        <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold tracking-wide uppercase bg-accent/10 border border-accent/30 text-accent-light">
           Demo Preview
         </span>
       </div>
@@ -38,8 +38,8 @@ export default function IntelligenceFeedMock() {
 
       <StaggerGroup className="space-y-2 mb-5" staggerChildren={0.15}>
         <StaggerItem
-          className="rounded-xl p-3.5"
-          style={{ background: 'rgba(59,130,246,0.05)', border: `1px solid ${arjunStyle.border}` }}
+          className="rounded-xl p-3.5 bg-accent/5"
+          style={{ border: `1px solid ${arjunStyle.border}` }}
         >
           <div className="flex items-center flex-wrap gap-2 mb-1">
             <span className="font-semibold text-white text-sm">{member.name}</span>
@@ -50,7 +50,7 @@ export default function IntelligenceFeedMock() {
             >
               {intelligenceCard.priorityLevel.toUpperCase()}
             </span>
-            <span className="text-[9px] px-2 py-0.5 rounded-full font-semibold tracking-wide uppercase ml-auto" style={{ background: 'rgba(34,211,238,0.1)', border: '1px solid rgba(34,211,238,0.3)', color: '#22D3EE' }}>
+            <span className="text-[9px] px-2 py-0.5 rounded-full font-semibold tracking-wide uppercase ml-auto bg-accent-light/10 border border-accent-light/30 text-accent-light">
               Selected
             </span>
           </div>
@@ -60,7 +60,7 @@ export default function IntelligenceFeedMock() {
         {attentionMembers.map(m => {
           const s = priorityColor[m.priority]
           return (
-            <StaggerItem key={m.name} className="flex items-center justify-between rounded-lg px-3.5 py-2.5" style={{ background: '#0a0a0a', border: '1px solid #161616' }}>
+            <StaggerItem key={m.name} className="flex items-center justify-between rounded-lg px-3.5 py-2.5 bg-surface border border-border">
               <span className="text-white/50 text-xs">{m.name}</span>
               <span className="flex items-center gap-2">
                 <span className="text-white/30 text-[11px]">{m.reason}</span>
@@ -76,7 +76,7 @@ export default function IntelligenceFeedMock() {
       {positiveMember && (
         <div>
           <div className="text-white/25 text-[10px] uppercase tracking-wider mb-2">Positive Progress</div>
-          <div className="flex items-center justify-between rounded-lg px-3.5 py-2.5" style={{ background: '#0a0a0a', border: '1px solid #161616' }}>
+          <div className="flex items-center justify-between rounded-lg px-3.5 py-2.5 bg-surface border border-border">
             <span className="text-white/50 text-xs">{positiveMember.name}</span>
             <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold tracking-wider" style={{ background: priorityColor.positive.bg, border: `1px solid ${priorityColor.positive.border}`, color: priorityColor.positive.text }}>
               {positiveMember.reason}

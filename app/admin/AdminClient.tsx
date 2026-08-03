@@ -32,7 +32,7 @@ function accessInfo(m: { plan_tier: string | null; subscription_status: string |
 }
 
 const accessStyle: Record<string, { bg: string; color: string; border: string }> = {
-  free: { bg: '#0a0a0a', color: 'rgba(255,255,255,0.45)', border: '#1a1a1a' },
+  free: { bg: 'rgb(var(--color-surface))', color: 'rgb(var(--color-fg) / 0.45)', border: 'rgb(var(--color-border))' },
   paid: { bg: 'rgba(34,197,94,0.1)', color: '#4ade80', border: 'rgba(34,197,94,0.25)' },
   pending: { bg: 'rgba(234,179,8,0.1)', color: '#eab308', border: 'rgba(234,179,8,0.25)' },
   warn: { bg: 'rgba(249,115,22,0.1)', color: '#fb923c', border: 'rgba(249,115,22,0.25)' },
@@ -120,7 +120,7 @@ const prettyJson = (s: string) => {
 const severityStyle: Record<string, { bg: string; color: string; border: string }> = {
   warning: { bg: 'rgba(234,179,8,0.1)', color: '#eab308', border: 'rgba(234,179,8,0.25)' },
   error: { bg: 'rgba(249,115,22,0.1)', color: '#fb923c', border: 'rgba(249,115,22,0.25)' },
-  critical: { bg: 'rgba(239,68,68,0.12)', color: '#f87171', border: 'rgba(239,68,68,0.3)' },
+  critical: { bg: 'rgb(var(--color-danger) / 0.12)', color: 'rgb(var(--color-danger))', border: 'rgb(var(--color-danger) / 0.3)' },
 }
 
 export default function AdminClient({
@@ -281,10 +281,10 @@ export default function AdminClient({
   ]
 
   return (
-    <div className="min-h-screen" style={{ background: '#000' }}>
+    <div className="min-h-screen" style={{ background: 'rgb(var(--color-background))' }}>
       <header
         className="sticky top-0 z-40 px-4 sm:px-6 py-4"
-        style={{ borderBottom: '1px solid #1a1a1a', background: 'rgba(0,0,0,0.95)', backdropFilter: 'blur(12px)' }}
+        style={{ borderBottom: '1px solid rgb(var(--color-border))', background: 'rgba(0,0,0,0.95)', backdropFilter: 'blur(12px)' }}
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
@@ -302,7 +302,7 @@ export default function AdminClient({
             </div>
             <span
               className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-xs font-semibold shrink-0"
-              style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)' }}
+              style={{ background: 'rgb(var(--color-danger) / 0.1)', color: 'rgb(var(--color-danger))', border: '1px solid rgb(var(--color-danger) / 0.2)' }}
             >
               Super Admin
             </span>
@@ -311,21 +311,21 @@ export default function AdminClient({
             <a
               href="/admin/demo-generator"
               className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors whitespace-nowrap"
-              style={{ border: '1px solid #1a1a1a' }}
+              style={{ border: '1px solid rgb(var(--color-border))' }}
             >
               Demo Gym Generator
             </a>
             <a
               href={myOnboardingComplete ? '/member-dashboard' : '/onboard'}
               className="px-3 py-1.5 rounded-xl text-sm text-white/60 hover:text-white transition-colors whitespace-nowrap"
-              style={{ border: '1px solid #1a1a1a' }}
+              style={{ border: '1px solid rgb(var(--color-border))' }}
             >
               {myOnboardingComplete ? 'My plan →' : 'Create my plan →'}
             </a>
             <button
               onClick={signOut}
               className="px-3 py-1.5 rounded-xl text-sm text-white/40 hover:text-white transition-colors whitespace-nowrap"
-              style={{ border: '1px solid #1a1a1a' }}
+              style={{ border: '1px solid rgb(var(--color-border))' }}
             >
               Sign out
             </button>
@@ -355,15 +355,15 @@ export default function AdminClient({
             <div
               key={i}
               className="rounded-xl p-4 text-center"
-              style={{ background: '#111', border: `1px solid ${(s as any).danger ? 'rgba(239,68,68,0.3)' : '#1a1a1a'}` }}
+              style={{ background: 'rgb(var(--color-card))', border: `1px solid ${(s as any).danger ? 'rgb(var(--color-danger) / 0.3)' : 'rgb(var(--color-border))'}` }}
             >
-              <div className="font-mono font-black text-xl" style={{ color: (s as any).danger ? '#f87171' : '#3B82F6' }}>{s.value}</div>
+              <div className="font-mono font-black text-xl" style={{ color: (s as any).danger ? 'rgb(var(--color-danger))' : 'rgb(var(--color-accent))' }}>{s.value}</div>
               <div className="text-white/30 text-xs mt-1">{s.label}</div>
             </div>
           ))}
         </div>
 
-        <div className="flex gap-1 mb-6 p-1 rounded-2xl overflow-x-auto" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+        <div className="flex gap-1 mb-6 p-1 rounded-2xl overflow-x-auto" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
           {tabs.map(tab => (
             <button
               key={tab.id}
@@ -371,15 +371,15 @@ export default function AdminClient({
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 whitespace-nowrap"
               style={{
                 background: activeTab === tab.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
-                color: activeTab === tab.id ? '#000' : 'rgba(255,255,255,0.5)',
+                color: activeTab === tab.id ? '#000' : 'rgb(var(--color-fg) / 0.5)',
               }}
             >
               {tab.icon} {tab.label}
               <span
                 className="text-xs font-mono px-1.5 py-0.5 rounded-full"
                 style={{
-                  background: activeTab === tab.id ? 'rgba(0,0,0,0.2)' : (tab.alert ? 'rgba(239,68,68,0.15)' : '#1a1a1a'),
-                  color: activeTab === tab.id ? '#000' : (tab.alert ? '#f87171' : 'rgba(255,255,255,0.3)'),
+                  background: activeTab === tab.id ? 'rgba(0,0,0,0.2)' : (tab.alert ? 'rgb(var(--color-danger) / 0.15)' : '#1a1a1a'),
+                  color: activeTab === tab.id ? '#000' : (tab.alert ? 'rgb(var(--color-danger))' : 'rgb(var(--color-fg) / 0.3)'),
                 }}
               >
                 {tab.count}
@@ -389,8 +389,8 @@ export default function AdminClient({
         </div>
 
         {activeTab === 'gyms' && (
-          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-            <div className="p-6 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl overflow-hidden" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
+            <div className="p-6 flex items-center justify-between" style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
               <h2 className="font-syne font-bold text-white">All Gyms</h2>
               <button
                 onClick={() => setShowCreateGym(true)}
@@ -403,15 +403,15 @@ export default function AdminClient({
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                  <tr style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
                     {['Gym Name', 'Owner', 'Status', 'Created', ''].map((h, i) => (
-                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgb(var(--color-fg) / 0.3)' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {gyms.map((gym, i) => (
-                    <tr key={gym.id} style={{ borderBottom: i < gyms.length - 1 ? '1px solid #1a1a1a' : 'none' }}>
+                    <tr key={gym.id} style={{ borderBottom: i < gyms.length - 1 ? '1px solid rgb(var(--color-border))' : 'none' }}>
                       <td className="px-6 py-4 font-medium text-white">{gym.name}</td>
                       <td className="px-6 py-4 text-white/60 text-sm">
                         <div>{(gym.profiles as any)?.name || '—'}</div>
@@ -421,9 +421,9 @@ export default function AdminClient({
                         <span
                           className="px-2 py-0.5 rounded-full text-xs font-semibold"
                           style={{
-                            background: gym.status === 'active' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
-                            color: gym.status === 'active' ? '#4ade80' : '#f87171',
-                            border: `1px solid ${gym.status === 'active' ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}`,
+                            background: gym.status === 'active' ? 'rgba(34,197,94,0.1)' : 'rgb(var(--color-danger) / 0.1)',
+                            color: gym.status === 'active' ? '#4ade80' : 'rgb(var(--color-danger))',
+                            border: `1px solid ${gym.status === 'active' ? 'rgba(34,197,94,0.2)' : 'rgb(var(--color-danger) / 0.2)'}`,
                           }}
                         >
                           {gym.status}
@@ -434,7 +434,7 @@ export default function AdminClient({
                         <button
                           onClick={() => toggleGymStatus(gym)}
                           className="px-3 py-1.5 rounded-xl text-xs font-semibold"
-                          style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
+                          style={{ border: '1px solid rgb(var(--color-border))', color: 'rgb(var(--color-fg) / 0.4)' }}
                         >
                           {gym.status === 'active' ? 'Deactivate' : 'Activate'}
                         </button>
@@ -448,13 +448,13 @@ export default function AdminClient({
         )}
 
         {activeTab === 'members' && (
-          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-            <div className="p-6 flex items-center justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl overflow-hidden" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
+            <div className="p-6 flex items-center justify-between" style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
               <h2 className="font-syne font-bold text-white">All Members</h2>
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl" style={{ background: 'rgb(var(--color-surface))', border: '1px solid rgb(var(--color-border))' }}>
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <circle cx="6" cy="6" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
-                  <path d="M10 10L13 13" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" />
+                  <circle cx="6" cy="6" r="5" stroke="rgb(var(--color-fg) / 0.3)" strokeWidth="1.5" />
+                  <path d="M10 10L13 13" stroke="rgb(var(--color-fg) / 0.3)" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
                 <input
                   type="text"
@@ -468,24 +468,24 @@ export default function AdminClient({
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                  <tr style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
                     {['Name', 'Email', 'Role', 'Access', 'Gym', 'Status', 'Joined', 'Actions'].map((h, i) => (
-                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgb(var(--color-fg) / 0.3)' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {filteredMembers.map((m, i) => (
-                    <tr key={m.id} style={{ borderBottom: i < filteredMembers.length - 1 ? '1px solid #1a1a1a' : 'none' }}>
+                    <tr key={m.id} style={{ borderBottom: i < filteredMembers.length - 1 ? '1px solid rgb(var(--color-border))' : 'none' }}>
                       <td className="px-6 py-4 font-medium text-white">{m.name}</td>
                       <td className="px-6 py-4 text-white/50 text-sm">{m.email}</td>
                       <td className="px-6 py-4">
                         <span
                           className="px-2 py-0.5 rounded-full text-xs font-semibold"
                           style={{
-                            background: m.role === 'gym_owner' ? 'rgba(59,130,246,0.1)' : '#0a0a0a',
-                            color: m.role === 'gym_owner' ? '#3B82F6' : 'rgba(255,255,255,0.4)',
-                            border: `1px solid ${m.role === 'gym_owner' ? 'rgba(59,130,246,0.2)' : '#1a1a1a'}`,
+                            background: m.role === 'gym_owner' ? 'rgb(var(--color-accent) / 0.1)' : 'rgb(var(--color-surface))',
+                            color: m.role === 'gym_owner' ? 'rgb(var(--color-accent))' : 'rgb(var(--color-fg) / 0.4)',
+                            border: `1px solid ${m.role === 'gym_owner' ? 'rgb(var(--color-accent) / 0.2)' : 'rgb(var(--color-border))'}`,
                           }}
                         >
                           {m.role}
@@ -524,9 +524,9 @@ export default function AdminClient({
                             title={m.role === 'gym_owner' ? 'Remove gym owner (also deletes their gym and its members)' : 'Remove member'}
                             className="px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200"
                             style={{
-                              background: confirmingId === m.id ? '#f87171' : 'rgba(248,113,113,0.08)',
-                              border: '1px solid rgba(248,113,113,0.4)',
-                              color: confirmingId === m.id ? '#000' : '#f87171',
+                              background: confirmingId === m.id ? 'rgb(var(--color-danger))' : 'rgb(var(--color-danger) / 0.08)',
+                              border: '1px solid rgb(var(--color-danger) / 0.4)',
+                              color: confirmingId === m.id ? '#000' : 'rgb(var(--color-danger))',
                             }}
                           >
                             {removingId === m.id
@@ -548,23 +548,23 @@ export default function AdminClient({
         )}
 
         {activeTab === 'plans' && (
-          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-            <div className="p-6" style={{ borderBottom: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl overflow-hidden" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
+            <div className="p-6" style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
               <h2 className="font-syne font-bold text-white">Generated Plans</h2>
               <p className="text-white/30 text-xs mt-1">Most recent {plans.length} generations. Click any row to read the full assessment, workout and nutrition plan.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                  <tr style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
                     {['Member', 'Gym', 'Generated', ''].map((h, i) => (
-                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgb(var(--color-fg) / 0.3)' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {plans.map((p, i) => (
-                    <tr key={p.id} className="hover:bg-white/[0.02] cursor-pointer" style={{ borderBottom: i < plans.length - 1 ? '1px solid #1a1a1a' : 'none' }} onClick={() => { setPlanTab('assessment'); setViewPlan(p) }}>
+                    <tr key={p.id} className="hover:bg-white/[0.02] cursor-pointer" style={{ borderBottom: i < plans.length - 1 ? '1px solid rgb(var(--color-border))' : 'none' }} onClick={() => { setPlanTab('assessment'); setViewPlan(p) }}>
                       <td className="px-6 py-4 font-medium text-white">
                         {p.profiles?.name || '—'}
                         <div className="text-white/30 text-xs">{p.profiles?.email}</div>
@@ -572,7 +572,7 @@ export default function AdminClient({
                       <td className="px-6 py-4 text-white/40 text-sm">{p.profiles?.gyms?.name || '—'}</td>
                       <td className="px-6 py-4 text-white/40 text-sm">{new Date(p.generated_at).toLocaleString()}</td>
                       <td className="px-6 py-4 text-right">
-                        <span className="text-xs font-semibold" style={{ color: '#3B82F6' }}>View →</span>
+                        <span className="text-xs font-semibold" style={{ color: 'rgb(var(--color-accent))' }}>View →</span>
                       </td>
                     </tr>
                   ))}
@@ -586,18 +586,18 @@ export default function AdminClient({
         )}
 
         {activeTab === 'abuse' && (
-          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-            <div className="p-6 flex items-center justify-between flex-wrap gap-3" style={{ borderBottom: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl overflow-hidden" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
+            <div className="p-6 flex items-center justify-between flex-wrap gap-3" style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
               <div>
                 <h2 className="font-syne font-bold text-white">Abuse Watch</h2>
                 <p className="text-white/30 text-xs mt-1">
-                  Flags any member account with <strong style={{ color: '#f87171' }}>{flagThreshold}+</strong> plan generations or BCA scans — a sign one login is being reused for many people. {flaggedCount} flagged.
+                  Flags any member account with <strong style={{ color: 'rgb(var(--color-danger))' }}>{flagThreshold}+</strong> plan generations or BCA scans — a sign one login is being reused for many people. {flaggedCount} flagged.
                 </p>
               </div>
               <button
                 onClick={() => setShowFlaggedOnly(v => !v)}
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold"
-                style={{ border: '1px solid #1a1a1a', color: showFlaggedOnly ? '#f87171' : 'rgba(255,255,255,0.4)' }}
+                style={{ border: '1px solid rgb(var(--color-border))', color: showFlaggedOnly ? 'rgb(var(--color-danger))' : 'rgb(var(--color-fg) / 0.4)' }}
               >
                 {showFlaggedOnly ? 'Showing flagged only' : 'Show flagged only'}
               </button>
@@ -605,26 +605,26 @@ export default function AdminClient({
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #1a1a1a' }}>
+                  <tr style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
                     {['Member', 'Gym', 'Plan gens', 'BCA scans', 'Last generated', 'Status'].map((h, i) => (
-                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{h}</th>
+                      <th key={i} className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: 'rgb(var(--color-fg) / 0.3)' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {visibleActivity.map((a, i) => (
-                    <tr key={a.member_id} style={{ borderBottom: i < visibleActivity.length - 1 ? '1px solid #1a1a1a' : 'none', background: a.flagged ? 'rgba(239,68,68,0.05)' : 'transparent' }}>
+                    <tr key={a.member_id} style={{ borderBottom: i < visibleActivity.length - 1 ? '1px solid rgb(var(--color-border))' : 'none', background: a.flagged ? 'rgb(var(--color-danger) / 0.05)' : 'transparent' }}>
                       <td className="px-6 py-4 font-medium text-white">
                         {a.name}
                         <div className="text-white/30 text-xs">{a.email}</div>
                       </td>
                       <td className="px-6 py-4 text-white/40 text-sm">{a.gymName}</td>
-                      <td className="px-6 py-4 font-mono text-sm" style={{ color: a.planCount >= flagThreshold ? '#f87171' : 'rgba(255,255,255,0.6)' }}>{a.planCount}</td>
-                      <td className="px-6 py-4 font-mono text-sm" style={{ color: a.inbodyCount >= flagThreshold ? '#f87171' : 'rgba(255,255,255,0.6)' }}>{a.inbodyCount}</td>
+                      <td className="px-6 py-4 font-mono text-sm" style={{ color: a.planCount >= flagThreshold ? 'rgb(var(--color-danger))' : 'rgb(var(--color-fg) / 0.6)' }}>{a.planCount}</td>
+                      <td className="px-6 py-4 font-mono text-sm" style={{ color: a.inbodyCount >= flagThreshold ? 'rgb(var(--color-danger))' : 'rgb(var(--color-fg) / 0.6)' }}>{a.inbodyCount}</td>
                       <td className="px-6 py-4 text-white/40 text-sm">{a.lastGeneratedAt ? new Date(a.lastGeneratedAt).toLocaleDateString() : '—'}</td>
                       <td className="px-6 py-4">
                         {a.flagged ? (
-                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>⚠ Flagged</span>
+                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgb(var(--color-danger) / 0.12)', color: 'rgb(var(--color-danger))', border: '1px solid rgb(var(--color-danger) / 0.3)' }}>⚠ Flagged</span>
                         ) : (
                           <span className="text-xs text-white/25">OK</span>
                         )}
@@ -641,8 +641,8 @@ export default function AdminClient({
         )}
 
         {activeTab === 'alerts' && (
-          <div className="rounded-2xl overflow-hidden" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-            <div className="p-6 flex items-center justify-between flex-wrap gap-3" style={{ borderBottom: '1px solid #1a1a1a' }}>
+          <div className="rounded-2xl overflow-hidden" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
+            <div className="p-6 flex items-center justify-between flex-wrap gap-3" style={{ borderBottom: '1px solid rgb(var(--color-border))' }}>
               <div>
                 <h2 className="font-syne font-bold text-white">System Alerts</h2>
                 <p className="text-white/30 text-xs mt-1">Errors captured across the app. Critical errors also email you at cpt.aryanbhargav@gmail.com. {unresolvedCount} unresolved.</p>
@@ -650,16 +650,16 @@ export default function AdminClient({
               <button
                 onClick={() => setHideResolved(v => !v)}
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold"
-                style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
+                style={{ border: '1px solid rgb(var(--color-border))', color: 'rgb(var(--color-fg) / 0.4)' }}
               >
                 {hideResolved ? 'Hiding resolved' : 'Showing all'}
               </button>
             </div>
-            <div className="divide-y" style={{ borderColor: '#1a1a1a' }}>
+            <div className="divide-y" style={{ borderColor: 'rgb(var(--color-border))' }}>
               {visibleErrors.map(e => {
                 const sv = severityStyle[e.severity] || severityStyle.error
                 return (
-                  <div key={e.id} className="p-5 flex items-start gap-4" style={{ borderBottom: '1px solid #1a1a1a', opacity: e.resolved ? 0.5 : 1 }}>
+                  <div key={e.id} className="p-5 flex items-start gap-4" style={{ borderBottom: '1px solid rgb(var(--color-border))', opacity: e.resolved ? 0.5 : 1 }}>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 mt-0.5" style={{ background: sv.bg, color: sv.color, border: `1px solid ${sv.border}` }}>
                       {e.severity}
                     </span>
@@ -674,7 +674,7 @@ export default function AdminClient({
                       )}
                     </div>
                     {!e.resolved && (
-                      <button onClick={() => resolveError(e.id)} className="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0" style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>
+                      <button onClick={() => resolveError(e.id)} className="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0" style={{ border: '1px solid rgb(var(--color-border))', color: 'rgb(var(--color-fg) / 0.4)' }}>
                         Resolve
                       </button>
                     )}
@@ -691,7 +691,7 @@ export default function AdminClient({
         {activeTab === 'prompts' && (
           <div className="space-y-4">
             {prompts.map(prompt => (
-              <div key={prompt.id} className="rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+              <div key={prompt.id} className="rounded-2xl p-6" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h3 className="font-syne font-bold text-white">{prompt.name}</h3>
@@ -701,9 +701,9 @@ export default function AdminClient({
                     onClick={() => setEditingPrompt(editingPrompt?.id === prompt.id ? null : { ...prompt })}
                     className="px-4 py-2 rounded-xl text-sm font-semibold transition-all"
                     style={{
-                      background: editingPrompt?.id === prompt.id ? 'rgba(59,130,246,0.15)' : '#0a0a0a',
-                      border: '1px solid rgba(59,130,246,0.3)',
-                      color: '#3B82F6',
+                      background: editingPrompt?.id === prompt.id ? 'rgb(var(--color-accent) / 0.15)' : 'rgb(var(--color-surface))',
+                      border: '1px solid rgb(var(--color-accent) / 0.3)',
+                      color: 'rgb(var(--color-accent))',
                     }}
                   >
                     {editingPrompt?.id === prompt.id ? 'Cancel' : 'Edit'}
@@ -716,7 +716,7 @@ export default function AdminClient({
                       onChange={e => setEditingPrompt({ ...editingPrompt, system_prompt: e.target.value })}
                       rows={10}
                       className="w-full px-4 py-3 rounded-xl text-white/80 text-sm font-mono resize-none mb-3"
-                      style={{ background: '#0a0a0a', border: '1px solid rgba(59,130,246,0.3)', outline: 'none', lineHeight: 1.6 }}
+                      style={{ background: 'rgb(var(--color-surface))', border: '1px solid rgb(var(--color-accent) / 0.3)', outline: 'none', lineHeight: 1.6 }}
                     />
                     <button
                       onClick={savePrompt}
@@ -730,16 +730,16 @@ export default function AdminClient({
                 ) : (
                   <pre
                     className="text-white/40 text-xs font-mono leading-relaxed max-h-32 overflow-hidden relative"
-                    style={{ background: '#0a0a0a', padding: '12px', borderRadius: '10px', border: '1px solid #1a1a1a' }}
+                    style={{ background: 'rgb(var(--color-surface))', padding: '12px', borderRadius: '10px', border: '1px solid rgb(var(--color-border))' }}
                   >
                     {prompt.system_prompt.substring(0, 300)}...
-                    <div className="absolute bottom-0 left-0 right-0 h-8" style={{ background: 'linear-gradient(to bottom, transparent, #0a0a0a)' }} />
+                    <div className="absolute bottom-0 left-0 right-0 h-8" style={{ background: 'linear-gradient(to bottom, transparent, rgb(var(--color-surface)))' }} />
                   </pre>
                 )}
               </div>
             ))}
             {prompts.length === 0 && (
-              <div className="rounded-2xl p-10 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+              <div className="rounded-2xl p-10 text-center" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
                 <p className="text-white/30">No AI prompts found. They will appear after running the database setup.</p>
               </div>
             )}
@@ -761,7 +761,7 @@ export default function AdminClient({
             <motion.div
               initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.96 }}
               className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl p-6"
-              style={{ background: '#111', border: '1px solid #1a1a1a' }}
+              style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-start justify-between mb-4">
@@ -769,11 +769,11 @@ export default function AdminClient({
                   <h2 className="font-syne font-bold text-xl text-white">{viewPlan.profiles?.name || 'Member'}</h2>
                   <p className="text-white/40 text-sm">{viewPlan.profiles?.gyms?.name || '—'} · {new Date(viewPlan.generated_at).toLocaleString()}</p>
                 </div>
-                <button onClick={() => setViewPlan(null)} className="text-white/40 hover:text-white text-sm px-3 py-1.5 rounded-xl" style={{ border: '1px solid #1a1a1a' }}>Close</button>
+                <button onClick={() => setViewPlan(null)} className="text-white/40 hover:text-white text-sm px-3 py-1.5 rounded-xl" style={{ border: '1px solid rgb(var(--color-border))' }}>Close</button>
               </div>
 
               {/* Same tabbed view a client sees */}
-              <div className="flex gap-1 mb-5 p-1 rounded-2xl inline-flex" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+              <div className="flex gap-1 mb-5 p-1 rounded-2xl inline-flex" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
                 {([
                   { id: 'assessment' as const, label: 'Assessment', icon: '📋' },
                   { id: 'workout' as const, label: 'Workout', icon: '🏋️' },
@@ -785,7 +785,7 @@ export default function AdminClient({
                     className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
                     style={{
                       background: planTab === t.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
-                      color: planTab === t.id ? '#000' : 'rgba(255,255,255,0.5)',
+                      color: planTab === t.id ? '#000' : 'rgb(var(--color-fg) / 0.5)',
                     }}
                   >
                     <span>{t.icon}</span><span>{t.label}</span>
@@ -816,7 +816,7 @@ export default function AdminClient({
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
               className="w-full max-w-md rounded-2xl p-6"
-              style={{ background: '#111', border: '1px solid #1a1a1a' }}
+              style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}
               onClick={e => e.stopPropagation()}
             >
               <h2 className="font-syne font-bold text-xl text-white mb-6">Create New Gym</h2>
@@ -835,7 +835,7 @@ export default function AdminClient({
                       onChange={e => f.set(e.target.value)}
                       placeholder={f.placeholder}
                       className="w-full px-4 py-3 rounded-xl text-white text-sm"
-                      style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }}
+                      style={{ background: 'rgb(var(--color-surface))', border: '1px solid rgb(var(--color-border))', outline: 'none' }}
                       onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
                       onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
                     />
@@ -847,7 +847,7 @@ export default function AdminClient({
                 <button
                   onClick={() => setShowCreateGym(false)}
                   className="flex-1 py-3 rounded-xl text-white/60 text-sm"
-                  style={{ border: '1px solid #1a1a1a' }}
+                  style={{ border: '1px solid rgb(var(--color-border))' }}
                 >
                   Cancel
                 </button>

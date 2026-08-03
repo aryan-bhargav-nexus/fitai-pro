@@ -31,7 +31,7 @@ export default function WeeklyCheckInMock() {
   const { checkins } = memberStory
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
+    <div className="w-full max-w-md mx-auto rounded-2xl p-6 bg-card border border-border" style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
       <div className="flex items-center justify-between mb-5">
         <span className="text-white/30 text-[11px] uppercase tracking-widest">Weekly Check-ins</span>
         <DemoMemberBadge />
@@ -55,15 +55,17 @@ export default function WeeklyCheckInMock() {
             <StaggerItem key={c.weekLabel} className="relative pl-5">
               <span
                 aria-hidden="true"
-                className="absolute left-0 top-4 w-[15px] h-[15px] rounded-full"
-                style={{ background: '#0a0a0a', border: '2px solid #3B82F6' }}
+                className="absolute left-0 top-4 w-[15px] h-[15px] rounded-full bg-surface border-2 border-accent"
               />
-              <div className="rounded-xl p-3.5" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+              <div className="rounded-xl p-3.5 bg-surface border border-border">
                 <div className="text-white/50 text-xs font-semibold mb-2.5">{c.weekLabel}</div>
                 <div className="grid grid-cols-5 gap-1.5">
                   {DIMENSIONS.map(d => (
                     <div key={d.key} className="text-center">
-                      <div className="font-mono font-bold text-sm" style={{ color: d.key === 'recoveryScore' ? scoreColor(c[d.key]) : 'rgba(255,255,255,0.75)' }}>
+                      <div
+                        className={`font-mono font-bold text-sm ${d.key === 'recoveryScore' ? '' : 'text-fg/75'}`}
+                        style={d.key === 'recoveryScore' ? { color: scoreColor(c[d.key]) } : undefined}
+                      >
                         {c[d.key]}
                       </div>
                       <div className="text-white/25 text-[9px] leading-tight mt-0.5">{d.label}</div>

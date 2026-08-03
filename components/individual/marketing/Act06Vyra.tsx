@@ -93,7 +93,7 @@ export default function Act06Vyra() {
           viewport={{ once: true, margin: '-60px' }}
           transition={{ duration: 0.5 }}
           className="max-w-2xl mx-auto rounded-2xl p-6"
-          style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+          style={{ background: 'rgb(var(--color-fg) / 0.02)', border: '1px solid rgb(var(--color-fg) / 0.06)' }}
         >
           <div className="text-white/35 text-[11px] uppercase tracking-widest mb-3">To be clear about what {VYRA_NAME} is not</div>
           <ul className="space-y-2">

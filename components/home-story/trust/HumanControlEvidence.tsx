@@ -20,7 +20,7 @@ export default function HumanControlEvidence() {
     : { initial: { opacity: 0, y: 10 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.4, delay } }
 
   return (
-    <div className="w-full rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="w-full rounded-2xl p-5 bg-card border border-border">
       <div className="flex items-center justify-between mb-4">
         <span className="font-semibold text-white text-sm">{member.name}</span>
         <DemoMemberBadge />
@@ -33,15 +33,15 @@ export default function HumanControlEvidence() {
         <span className="text-white/70 text-sm">{signal.primaryReasonLabel}</span>
       </motion.div>
 
-      <motion.div {...reveal(0.15)} className="rounded-xl p-3 mb-4" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+      <motion.div {...reveal(0.15)} className="rounded-xl p-3 mb-4 bg-surface border border-border">
         <div className="text-white/30 uppercase tracking-wider font-semibold text-[10px] mb-1.5">Recommended</div>
         <p className="text-white/70 text-xs leading-relaxed">{signal.recommendedAction}</p>
       </motion.div>
 
       <motion.div {...reveal(0.3)} className="flex flex-wrap gap-2 mb-2">
-        <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}>Acknowledge</span>
-        <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Mark Actioned</span>
-        <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>Dismiss</span>
+        <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/[0.08] border border-accent/25 text-accent">Acknowledge</span>
+        <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black bg-accent-gradient">Mark Actioned</span>
+        <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-fg/[0.03] border border-border text-fg/40">Dismiss</span>
       </motion.div>
       <motion.p {...reveal(0.45)} className="text-white/25 text-[11px]">Vytal recommends. The trainer decides.</motion.p>
     </div>

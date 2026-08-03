@@ -21,21 +21,21 @@ export default function MemberSearchMock() {
   )
 
   return (
-    <div className="w-full h-full flex flex-col rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="w-full h-full flex flex-col rounded-2xl p-5 bg-card border border-border">
       <div className="flex items-center justify-between mb-3">
         <span className="text-white/40 text-xs uppercase tracking-widest">Try it</span>
         <DemoMemberBadge />
       </div>
 
-      <div className="flex items-center gap-2 px-3 py-2 rounded-xl mb-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" /><path d="M10 10L13 13" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinecap="round" /></svg>
+      <div className="flex items-center gap-2 px-3 py-2 rounded-xl mb-3 bg-surface border border-border">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true" className="text-fg/30"><circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.5" /><path d="M10 10L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         <input
           type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search members..."
           aria-label="Search demo members"
-          className="bg-transparent text-white text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B82F6] focus-visible:rounded placeholder:text-white/20 w-full"
+          className="bg-transparent text-white text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:rounded placeholder:text-white/20 w-full"
         />
       </div>
 
@@ -44,7 +44,7 @@ export default function MemberSearchMock() {
           <p className="text-white/25 text-xs py-2">No members found.</p>
         ) : (
           results.map(name => (
-            <div key={name} className="rounded-lg px-3 py-2 text-white/70 text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+            <div key={name} className="rounded-lg px-3 py-2 text-white/70 text-sm bg-surface border border-border">
               {name}
             </div>
           ))

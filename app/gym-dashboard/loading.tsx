@@ -5,7 +5,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner'
 // currently runs before anything renders.
 export default function Loading() {
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#000' }}>
+    <div className="min-h-screen flex items-center justify-center bg-background">
       <LoadingSpinner size={40} />
     </div>
   )

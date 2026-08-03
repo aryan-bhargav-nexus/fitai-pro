@@ -144,7 +144,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex" style={{ background: '#000' }}>
+    <div className="min-h-screen flex bg-background">
       <div className="absolute top-5 left-5 z-10">
         <BackToVytal />
       </div>
@@ -175,8 +175,7 @@ export default function LoginPage() {
       </div>
 
       <div
-        className="flex-1 flex items-center justify-center px-6 py-12"
-        style={{ borderLeft: '1px solid #1a1a1a' }}
+        className="flex-1 flex items-center justify-center px-6 py-12 border-l border-border"
       >
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -211,14 +210,12 @@ export default function LoginPage() {
                 onChange={e => setEmail(e.target.value)}
                 required
                 placeholder="you@email.com"
-                className="w-full px-4 py-3.5 rounded-xl text-white text-sm transition-all duration-200"
+                className="w-full px-4 py-3.5 rounded-xl bg-card border border-border text-white text-sm transition-all duration-200"
                 style={{
-                  background: '#111',
-                  border: '1px solid #1a1a1a',
                   outline: 'none',
                 }}
-                onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent) / 0.5)')}
+                onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
               />
             </div>
 
@@ -232,14 +229,12 @@ export default function LoginPage() {
                 onChange={e => setPassword(e.target.value)}
                 required
                 placeholder="••••••••"
-                className="w-full px-4 py-3.5 rounded-xl text-white text-sm transition-all duration-200"
+                className="w-full px-4 py-3.5 rounded-xl bg-card border border-border text-white text-sm transition-all duration-200"
                 style={{
-                  background: '#111',
-                  border: '1px solid #1a1a1a',
                   outline: 'none',
                 }}
-                onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                onFocus={e => (e.target.style.borderColor = 'rgb(var(--color-accent) / 0.5)')}
+                onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
               />
             </div>
 
@@ -289,7 +284,7 @@ export default function LoginPage() {
               title={!allAgreed ? 'Please accept all three policies to continue' : undefined}
               className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3 mt-2"
               style={{
-                background: (loading || !allAgreed) ? 'rgba(59,130,246,0.4)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                background: (loading || !allAgreed) ? 'rgb(var(--color-accent) / 0.4)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
                 boxShadow: (loading || !allAgreed) ? 'none' : '0 0 30px rgba(59,130,246,0.3)',
                 cursor: (loading || !allAgreed) ? 'not-allowed' : 'pointer',
               }}

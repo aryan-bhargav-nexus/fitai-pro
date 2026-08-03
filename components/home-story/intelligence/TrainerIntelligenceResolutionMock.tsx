@@ -47,8 +47,8 @@ export default function TrainerIntelligenceResolutionMock() {
 
   return (
     <div
-      className="w-full max-w-lg mx-auto rounded-2xl p-5 sm:p-6"
-      style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
+      className="w-full max-w-lg mx-auto rounded-2xl p-5 sm:p-6 bg-card border border-border"
+      style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
       aria-label="Illustrative resolved Trainer Intelligence preview"
     >
       <motion.div {...reveal(D.header)} className="flex items-center justify-between mb-4">
@@ -67,7 +67,7 @@ export default function TrainerIntelligenceResolutionMock() {
         >
           {intelligenceCard.priorityLevel.toUpperCase()}
         </span>
-        <span className="text-[10px] px-2.5 py-1 rounded-full font-mono" style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)' }}>
+        <span className="text-[10px] px-2.5 py-1 rounded-full font-mono bg-fg/4 text-fg/40">
           {WORKFLOW_LABEL[intelligenceCard.workflowStatus]}
         </span>
       </motion.div>
@@ -80,27 +80,27 @@ export default function TrainerIntelligenceResolutionMock() {
         {signal.evidenceSentence}
       </motion.p>
 
-      <motion.div {...reveal(D.recommended)} className="rounded-xl p-3.5 mb-4" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+      <motion.div {...reveal(D.recommended)} className="rounded-xl p-3.5 mb-4 bg-surface border border-border">
         <div className="text-white/30 uppercase tracking-wider font-semibold text-[10px] mb-1.5">Recommended</div>
         <p className="text-white/75 text-sm leading-relaxed">{signal.recommendedAction}</p>
       </motion.div>
 
       <motion.div {...reveal(D.workflow)}>
         <div className="flex flex-wrap gap-2 mb-2">
-          <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}>
+          <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/8 border border-accent/25 text-accent">
             Acknowledge
           </span>
-          <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black bg-accent-gradient">
             Mark Actioned
           </span>
-          <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-fg/3 border border-border text-fg/40">
             Dismiss
           </span>
         </div>
         <p className="text-white/25 text-[11px]">Vytal recommends. The trainer decides.</p>
       </motion.div>
 
-      <motion.p {...reveal(D.caption)} className="text-white/20 text-[11px] mt-5 pt-4 text-center" style={{ borderTop: '1px solid #1a1a1a' }}>
+      <motion.p {...reveal(D.caption)} className="text-white/20 text-[11px] mt-5 pt-4 text-center border-t border-border">
         This is the same Trainer Intelligence shown at the top of this page — now you&rsquo;ve seen how Vytal got here.
       </motion.p>
     </div>

@@ -69,7 +69,7 @@ export default async function IndividualTrainingPage() {
         description="What to train, and why."
         className="mb-8"
         action={(
-          <Link href="/individual/app/training/history" className="text-xs font-medium px-3 py-1.5 rounded-full shrink-0" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.4)', color: '#3B82F6' }}>
+          <Link href="/individual/app/training/history" className="text-xs font-medium px-3 py-1.5 rounded-full shrink-0 bg-accent/10 border border-accent/40 text-accent">
             History
           </Link>
         )}

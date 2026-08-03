@@ -4,6 +4,7 @@ import { forwardRef } from 'react'
 import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import clsx from 'clsx'
 import { resolveTokens, type ThemeContext } from '@/lib/design/memberTokens'
+import { red } from '@/lib/design/primitives'
 
 // Phase 4A Step 6 — shared Input/Textarea for the member app's own forms
 // (profile edits, VYRA regeneration change-request, onboarding free-text).
@@ -68,5 +69,5 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 
 export function InputError({ children }: { children?: string }) {
   if (!children) return null
-  return <p className="text-xs mt-1.5" style={{ color: '#F87171' }}>{children}</p>
+  return <p className="text-xs mt-1.5" style={{ color: red[400] }}>{children}</p>
 }

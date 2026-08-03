@@ -37,10 +37,10 @@ interface Gym {
 
 interface FailureRow { email: string; name: string; category: string; error: string }
 
-const card: React.CSSProperties = { background: '#0a0a0a', border: '1px solid #1a1a1a', borderRadius: 12, padding: 20 }
-const label: React.CSSProperties = { display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }
-const input: React.CSSProperties = { background: '#111', border: '1px solid #222', borderRadius: 8, color: '#fff', padding: '8px 10px', fontSize: 14, width: '100%' }
-const btn: React.CSSProperties = { background: '#3B82F6', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }
+const card: React.CSSProperties = { background: 'rgb(var(--color-surface))', border: '1px solid rgb(var(--color-border))', borderRadius: 12, padding: 20 }
+const label: React.CSSProperties = { display: 'block', fontSize: 12, color: 'rgb(var(--color-fg) / 0.5)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }
+const input: React.CSSProperties = { background: 'rgb(var(--color-card))', border: '1px solid #222', borderRadius: 8, color: 'rgb(var(--color-fg))', padding: '8px 10px', fontSize: 14, width: '100%' }
+const btn: React.CSSProperties = { background: 'rgb(var(--color-accent))', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }
 const btnSecondary: React.CSSProperties = { ...btn, background: '#1a1a1a', border: '1px solid #2a2a2a' }
 const btnDanger: React.CSSProperties = { ...btn, background: '#7f1d1d' }
 const btnDisabled: React.CSSProperties = { opacity: 0.5, cursor: 'not-allowed' }
@@ -263,11 +263,11 @@ export default function DemoGeneratorClient() {
   const estRemainingMs = progress.completed > 0 ? (elapsedMs / progress.completed) * (progress.total - progress.completed) : NaN
 
   return (
-    <div style={{ minHeight: '100vh', background: '#000', color: '#fff', padding: '32px 20px', fontFamily: 'system-ui, sans-serif' }}>
+    <div style={{ minHeight: '100vh', background: 'rgb(var(--color-background))', color: 'rgb(var(--color-fg))', padding: '32px 20px', fontFamily: 'system-ui, sans-serif' }}>
       <div style={{ maxWidth: 900, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Developer Demo Gym Generator</h1>
-          <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 6 }}>
+          <p style={{ color: 'rgb(var(--color-fg) / 0.5)', fontSize: 13, marginTop: 6 }}>
             Internal-only. Populates a gym with realistic synthetic members by driving the real Vytal pipelines
             (BCA, plan generation, signals, Vytal Score). Never reachable from customer navigation.
           </p>
@@ -351,9 +351,9 @@ export default function DemoGeneratorClient() {
           {(generating || progress.total > 0) && (
             <div style={{ marginTop: 16 }}>
               <div style={{ height: 8, background: '#1a1a1a', borderRadius: 999, overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${pct}%`, background: '#3B82F6', transition: 'width 0.3s' }} />
+                <div style={{ height: '100%', width: `${pct}%`, background: 'rgb(var(--color-accent))', transition: 'width 0.3s' }} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgb(var(--color-fg) / 0.6)', marginTop: 6 }}>
                 <span>{progress.completed}/{progress.total} · ✓ {progress.succeeded} · ✗ {progress.failed}</span>
                 <span>Elapsed {formatSeconds(elapsedMs / 1000)} · Est. remaining {generating ? formatSeconds(estRemainingMs / 1000) : '—'}</span>
               </div>
@@ -364,7 +364,7 @@ export default function DemoGeneratorClient() {
             <div style={{ marginTop: 14, maxHeight: 200, overflowY: 'auto', border: '1px solid #2a1414', borderRadius: 8, padding: 10, background: 'rgba(127,29,29,0.15)' }}>
               <div style={{ fontSize: 12, color: '#fca5a5', marginBottom: 6, fontWeight: 600 }}>{failures.length} failure(s) — generation continued past these:</div>
               {failures.map((f, i) => (
-                <div key={i} style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginBottom: 4 }}>
+                <div key={i} style={{ fontSize: 12, color: 'rgb(var(--color-fg) / 0.7)', marginBottom: 4 }}>
                   <strong>{f.name}</strong> ({f.email}) — {f.error}
                 </div>
               ))}
@@ -375,7 +375,7 @@ export default function DemoGeneratorClient() {
         {/* ---- Intelligence / scores ---- */}
         <section style={card}>
           <h2 style={{ fontSize: 15, margin: '0 0 14px' }}>3. Intelligence &amp; scores</h2>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 12 }}>
+          <p style={{ fontSize: 12, color: 'rgb(var(--color-fg) / 0.5)', marginBottom: 12 }}>
             Re-runs the real signal/memory/score pipeline for every demo member in the selected gym — useful after
             manually editing generated data, or if a batch was cancelled partway through.
           </p>
@@ -387,7 +387,7 @@ export default function DemoGeneratorClient() {
         {/* ---- Reset member ---- */}
         <section style={card}>
           <h2 style={{ fontSize: 15, margin: '0 0 14px' }}>4. Reset a single member</h2>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 12 }}>
+          <p style={{ fontSize: 12, color: 'rgb(var(--color-fg) / 0.5)', marginBottom: 12 }}>
             Wipes one demo member's BCA/plan/attendance/check-in/workout history and regenerates it under a chosen
             category, keeping their name/demographics/goal as-is. Only works on members this tool created.
           </p>
@@ -405,7 +405,7 @@ export default function DemoGeneratorClient() {
         {/* ---- Cleanup ---- */}
         <section style={{ ...card, borderColor: '#2a1414' }}>
           <h2 style={{ fontSize: 15, margin: '0 0 14px', color: '#fca5a5' }}>5. Delete demo data</h2>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 12 }}>
+          <p style={{ fontSize: 12, color: 'rgb(var(--color-fg) / 0.5)', marginBottom: 12 }}>
             Deletes ONLY profiles this tool tagged is_demo = true (and their cascaded history) — never a genuine
             customer account. An emptied demo gym this tool created is removed too; a real gym is never deleted.
           </p>

@@ -129,7 +129,7 @@ function IndividualLoginInner() {
       <div className="hidden lg:flex flex-1 relative items-center justify-center overflow-hidden">
         <div
           className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at center, rgba(16,185,129,0.07) 0%, transparent 70%)' }}
+          style={{ background: 'radial-gradient(ellipse at center, rgb(var(--color-success) / 0.07) 0%, transparent 70%)' }}
         />
         <div className="relative z-10 text-center px-12">
           <div
@@ -209,7 +209,7 @@ function IndividualLoginInner() {
               disabled={loading}
               className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3 mt-2"
               style={{
-                background: loading ? 'rgba(16,185,129,0.4)' : INDIVIDUAL_COLORS.gradient,
+                background: loading ? 'rgb(var(--color-success) / 0.4)' : INDIVIDUAL_COLORS.gradient,
                 boxShadow: loading ? 'none' : '0 0 30px rgba(16,185,129,0.25)',
                 cursor: loading ? 'not-allowed' : 'pointer',
               }}

@@ -30,7 +30,7 @@ export default function IntelligenceResolutionSection() {
     : { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-80px' }, transition: { duration: 0.5, delay } }
 
   return (
-    <section id="intelligence-resolution" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#000' }}>
+    <section id="intelligence-resolution" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6 bg-background">
       <StoryAtmosphere act={3} />
       <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-12 md:gap-16 items-center">
         <div className="text-center md:text-left order-2 md:order-1">
@@ -44,7 +44,7 @@ export default function IntelligenceResolutionSection() {
             <span className="text-white/30 text-[11px] uppercase tracking-widest ml-2">The pattern you just saw</span>
           </motion.div>
 
-          <motion.div {...reveal(0.1)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#22D3EE' }}>
+          <motion.div {...reveal(0.1)} className="text-xs font-bold uppercase tracking-widest mb-3 text-accent-light">
             From pattern to action
           </motion.div>
           <motion.h2 {...reveal(0.2)} className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5 leading-tight">

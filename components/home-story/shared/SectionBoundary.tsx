@@ -14,8 +14,8 @@ export default function SectionBoundary({ id, label, phase, minHeight = '40vh' }
   return (
     <section
       id={id}
-      className="flex items-center justify-center px-6"
-      style={{ minHeight, borderTop: '1px dashed #1a1a1a', borderBottom: '1px dashed #1a1a1a', background: '#050505' }}
+      className="flex items-center justify-center px-6 border-t border-b border-dashed border-border"
+      style={{ minHeight, background: '#050505' }}
     >
       <div className="text-center">
         <div className="text-white/25 text-xs uppercase tracking-widest mb-2">{phase}</div>

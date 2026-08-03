@@ -8,15 +8,32 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Vytal OS Phase 0 — these now resolve through the CSS custom
+      // properties defined in app/globals.css (dark by default, overridden
+      // under [data-theme='light']) instead of flat hex, so every existing
+      // call site (bg-background, border-border, text-accent, ...) becomes
+      // theme-reactive for free with zero visual change in dark mode.
       colors: {
-        background: '#000000',
-        surface: '#0a0a0a',
-        card: '#111111',
-        border: '#1a1a1a',
-        accent: {
-          DEFAULT: '#3B82F6',
-          light: '#22D3EE',
+        background: 'rgb(var(--color-background) / <alpha-value>)',
+        surface: 'rgb(var(--color-surface) / <alpha-value>)',
+        'surface-elevated': 'rgb(var(--color-surface-elevated) / <alpha-value>)',
+        card: 'rgb(var(--color-card) / <alpha-value>)',
+        border: {
+          DEFAULT: 'rgb(var(--color-border) / <alpha-value>)',
+          hover: 'rgb(var(--color-border-hover) / <alpha-value>)',
         },
+        fg: {
+          DEFAULT: 'rgb(var(--color-fg) / <alpha-value>)',
+          secondary: 'rgb(var(--color-fg-secondary) / <alpha-value>)',
+          muted: 'rgb(var(--color-fg-muted) / <alpha-value>)',
+        },
+        accent: {
+          DEFAULT: 'rgb(var(--color-accent) / <alpha-value>)',
+          light: 'rgb(var(--color-accent-light) / <alpha-value>)',
+        },
+        success: 'rgb(var(--color-success) / <alpha-value>)',
+        warning: 'rgb(var(--color-warning) / <alpha-value>)',
+        danger: 'rgb(var(--color-danger) / <alpha-value>)',
       },
       fontFamily: {
         syne: ['var(--font-syne)', 'sans-serif'],

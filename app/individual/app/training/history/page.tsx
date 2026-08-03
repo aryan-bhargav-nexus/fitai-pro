@@ -23,7 +23,7 @@ export default async function IndividualWorkoutHistoryPage() {
       {result.ok ? (
         <WorkoutHistoryList items={result.data} context="individual" detailBasePath="/individual/app/training/history" />
       ) : (
-        <div className="rounded-2xl p-6" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
+        <div className="rounded-2xl p-6 bg-danger/10 border border-danger/25">
           <p className="text-white/60 text-sm">Couldn&rsquo;t load your workout history. Please try again.</p>
         </div>
       )}

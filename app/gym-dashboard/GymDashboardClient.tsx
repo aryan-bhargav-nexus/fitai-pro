@@ -441,7 +441,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   return (
     <div className="min-h-screen" style={{ background: tokens.background }}>
       {/* ── HEADER ── */}
-      <header className="sticky top-0 z-40 px-4 md:px-6 py-4" style={{ borderBottom: `1px solid ${tokens.border}`, background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}>
+      <header className="sticky top-0 z-40 px-4 md:px-6 py-4 bg-background/90" style={{ borderBottom: `1px solid ${tokens.border}`, backdropFilter: 'blur(12px)' }}>
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="font-syne font-black text-2xl" style={{ background: tokens.accentGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</div>
@@ -650,28 +650,27 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       {/* ── QR MODAL ── */}
       <AnimatePresence>
         {showQRModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)' }} onClick={closeQRModal}>
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-xs rounded-2xl p-6 text-center" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/85" style={{ backdropFilter: 'blur(4px)' }} onClick={closeQRModal}>
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-xs rounded-2xl p-6 text-center bg-surface-elevated border border-border" onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-syne font-bold text-white">QR Check-in</h2>
-                <button onClick={closeQRModal} className="w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-white" style={{ background: '#1a1a1a' }}>✕</button>
+                <button onClick={closeQRModal} className="w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-white bg-border">✕</button>
               </div>
               {generatingQR || !qrDataUrl ? (
-                <div className="w-full max-w-[280px] aspect-square mx-auto flex items-center justify-center rounded-xl" style={{ background: '#0a0a0a' }}>
+                <div className="w-full max-w-[280px] aspect-square mx-auto flex items-center justify-center rounded-xl bg-surface">
                   <LoadingSpinner size={40} />
                 </div>
               ) : (
                 <img src={qrDataUrl} alt="QR Check-in" className="w-full max-w-[280px] aspect-square mx-auto rounded-xl" />
               )}
               <div className="mt-4">
-                <div className="font-mono font-bold text-2xl mb-1" style={{ color: qrCountdown > 10 ? '#3B82F6' : '#f87171' }}>{qrCountdown}s</div>
+                <div className={`font-mono font-bold text-2xl mb-1 ${qrCountdown > 10 ? 'text-accent' : 'text-danger'}`}>{qrCountdown}s</div>
                 <p className="text-white/30 text-xs">Auto-refreshes before expiry. Members scan with phone camera.</p>
               </div>
               <button
                 onClick={generateQR}
                 disabled={generatingQR}
-                className="mt-4 w-full py-2.5 rounded-xl text-sm font-semibold"
-                style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.5)' }}
+                className="mt-4 w-full py-2.5 rounded-xl text-sm font-semibold border border-border text-fg/50"
               >
                 ↻ Refresh now
               </button>
@@ -683,18 +682,18 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       {/* ── ADD MEMBER MODAL ── */}
       <AnimatePresence>
         {showModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }} onClick={() => setShowModal(false)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-md rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80" style={{ backdropFilter: 'blur(4px)' }} onClick={() => setShowModal(false)}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-md rounded-2xl p-6 bg-surface-elevated border border-border" onClick={e => e.stopPropagation()}>
               {createdCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Member created ✅</h2>
                   <p className="text-white/40 text-sm mb-6">Share these login details.</p>
                   <div className="space-y-3 mb-6">
-                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div><div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.email}</div></div>
-                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div><div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#3B82F6' }}>{createdCreds.password}</div></div>
+                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div><div className="px-4 py-3 rounded-xl font-mono text-sm break-all bg-surface border border-border text-accent">{createdCreds.email}</div></div>
+                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div><div className="px-4 py-3 rounded-xl font-mono text-sm bg-surface border border-border text-accent">{createdCreds.password}</div></div>
                   </div>
                   <div className="flex gap-3">
-                    <button onClick={() => { navigator.clipboard.writeText(`Email: ${createdCreds.email}\nPassword: ${createdCreds.password}`); toast.success('Copied') }} className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Copy</button>
+                    <button onClick={() => { navigator.clipboard.writeText(`Email: ${createdCreds.email}\nPassword: ${createdCreds.password}`); toast.success('Copied') }} className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium border border-border">Copy</button>
                     <button onClick={() => { setCreatedCreds(null); setShowModal(false) }} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Done</button>
                   </div>
                 </>
@@ -703,11 +702,11 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Add New Member</h2>
                   <p className="text-white/40 text-sm mb-6">We&apos;ll create their account and show you login details to share.</p>
                   <div className="space-y-4 mb-6">
-                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label><input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Alex Johnson" className="w-full px-4 py-3 rounded-xl text-white text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
-                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label><input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="alex@example.com" className="w-full px-4 py-3 rounded-xl text-white text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
+                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label><input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Alex Johnson" className="w-full px-4 py-3 rounded-xl text-white text-sm bg-surface border border-border" style={{ outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
+                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label><input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="alex@example.com" className="w-full px-4 py-3 rounded-xl text-white text-sm bg-surface border border-border" style={{ outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
                   </div>
                   <div className="flex gap-3">
-                    <button onClick={() => setShowModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Cancel</button>
+                    <button onClick={() => setShowModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium border border-border">Cancel</button>
                     <button onClick={createMember} disabled={creating} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
                       {creating ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Member →'}
                     </button>
@@ -722,18 +721,18 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       {/* ── ADD TRAINER MODAL ── */}
       <AnimatePresence>
         {showTrainerModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)' }} onClick={() => setShowTrainerModal(false)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-md rounded-2xl p-6" style={{ background: '#111', border: '1px solid #1a1a1a' }} onClick={e => e.stopPropagation()}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80" style={{ backdropFilter: 'blur(4px)' }} onClick={() => setShowTrainerModal(false)}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={MOTION_STANDARD} className="w-full max-w-md rounded-2xl p-6 bg-surface-elevated border border-border" onClick={e => e.stopPropagation()}>
               {trainerCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Trainer created ✅</h2>
                   <p className="text-white/40 text-sm mb-6">Share these login details.</p>
                   <div className="space-y-3 mb-6">
-                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div><div className="px-4 py-3 rounded-xl font-mono text-sm break-all" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#22D3EE' }}>{trainerCreds.email}</div></div>
-                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div><div className="px-4 py-3 rounded-xl font-mono text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', color: '#22D3EE' }}>{trainerCreds.password}</div></div>
+                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div><div className="px-4 py-3 rounded-xl font-mono text-sm break-all bg-surface border border-border text-accent-light">{trainerCreds.email}</div></div>
+                    <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Temporary Password</div><div className="px-4 py-3 rounded-xl font-mono text-sm bg-surface border border-border text-accent-light">{trainerCreds.password}</div></div>
                   </div>
                   <div className="flex gap-3">
-                    <button onClick={() => { navigator.clipboard.writeText(`Email: ${trainerCreds.email}\nPassword: ${trainerCreds.password}`); toast.success('Copied') }} className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Copy</button>
+                    <button onClick={() => { navigator.clipboard.writeText(`Email: ${trainerCreds.email}\nPassword: ${trainerCreds.password}`); toast.success('Copied') }} className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium border border-border">Copy</button>
                     <button onClick={() => { setTrainerCreds(null); setShowTrainerModal(false) }} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Done</button>
                   </div>
                 </>
@@ -742,11 +741,11 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Add Trainer</h2>
                   <p className="text-white/40 text-sm mb-6">Trainers can view and edit member plans. They cannot add or remove members.</p>
                   <div className="space-y-4 mb-6">
-                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label><input type="text" value={trainerName} onChange={e => setTrainerName(e.target.value)} placeholder="Sam Trainer" className="w-full px-4 py-3 rounded-xl text-white text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
-                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label><input type="email" value={trainerEmail} onChange={e => setTrainerEmail(e.target.value)} placeholder="sam@gym.com" className="w-full px-4 py-3 rounded-xl text-white text-sm" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a', outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
+                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label><input type="text" value={trainerName} onChange={e => setTrainerName(e.target.value)} placeholder="Sam Trainer" className="w-full px-4 py-3 rounded-xl text-white text-sm bg-surface border border-border" style={{ outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
+                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label><input type="email" value={trainerEmail} onChange={e => setTrainerEmail(e.target.value)} placeholder="sam@gym.com" className="w-full px-4 py-3 rounded-xl text-white text-sm bg-surface border border-border" style={{ outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
                   </div>
                   <div className="flex gap-3">
-                    <button onClick={() => setShowTrainerModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium" style={{ border: '1px solid #1a1a1a' }}>Cancel</button>
+                    <button onClick={() => setShowTrainerModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium border border-border">Cancel</button>
                     <button onClick={createTrainer} disabled={creatingTrainer} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
                       {creatingTrainer ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Trainer →'}
                     </button>
@@ -761,9 +760,9 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       {/* ── MEMBER PLAN DRAWER ── */}
       <AnimatePresence>
         {selectedMember && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-start justify-end" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} onClick={closeDrawer}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-start justify-end bg-background/60" style={{ backdropFilter: 'blur(4px)' }} onClick={closeDrawer}>
             <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={MOTION_SHEET_SPRING} className="h-full w-full max-w-2xl overflow-y-auto" style={{ background: tokens.background, borderLeft: `1px solid ${tokens.border}` }} onClick={e => e.stopPropagation()}>
-              <div className="sticky top-0 px-6 py-4 flex items-center justify-between gap-3" style={{ borderBottom: `1px solid ${tokens.border}`, background: 'rgba(10,10,10,0.95)', backdropFilter: 'blur(12px)' }}>
+              <div className="sticky top-0 px-6 py-4 flex items-center justify-between gap-3 bg-surface/95" style={{ borderBottom: `1px solid ${tokens.border}`, backdropFilter: 'blur(12px)' }}>
                 <div className="min-w-0">
                   <h2 className="font-syne font-bold" style={{ color: tokens.textPrimary }}>{selectedMember.name}</h2>
                   <p className="text-xs" style={{ color: tokens.textMuted }}>{selectedMember.email}</p>
@@ -788,8 +787,8 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   >
                     <div className="flex items-center gap-2 mb-2">
                       <span
-                        className="text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wider"
-                        style={{ background: 'rgba(0,0,0,0.25)', color: PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].color }}
+                        className="text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wider bg-background/25"
+                        style={{ color: PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].color }}
                       >
                         {PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].label}
                       </span>
@@ -802,7 +801,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                         Also detected: {selectedIntelligenceItem.secondarySignals.map(s => SIGNAL_TYPE_LABELS[s.signalType] ?? s.signalType).join(', ')}
                       </p>
                     )}
-                    <div className="rounded-lg p-3 text-xs" style={{ background: 'rgba(0,0,0,0.25)' }}>
+                    <div className="rounded-lg p-3 text-xs bg-background/25">
                       <span className="text-white/40 uppercase tracking-wider font-semibold mr-2">Recommended</span>
                       <span className="text-white/80">{selectedIntelligenceItem.recommendedActions[0]?.text}</span>
                     </div>
@@ -832,8 +831,8 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   <>
                     {!isEditingPlan && !showHistory && (
                       <div className="flex gap-2 mb-4">
-                        <button onClick={startEditing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}>✏️ Edit Plan</button>
-                        {planId && <button onClick={loadPlanHistory} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>🕐 History</button>}
+                        <button onClick={startEditing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-accent/[0.08] border border-accent/25 text-accent">✏️ Edit Plan</button>
+                        {planId && <button onClick={loadPlanHistory} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-fg/5 border border-border text-fg/40">🕐 History</button>}
                       </div>
                     )}
 
@@ -842,7 +841,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-white/50 text-xs font-semibold uppercase tracking-wider">Editing Plan</span>
                           <div className="flex gap-2">
-                            <button onClick={cancelEditing} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.5)' }}>Cancel</button>
+                            <button onClick={cancelEditing} className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-border text-fg/50">Cancel</button>
                             <button onClick={savePlanChanges} disabled={savingPlan} className="px-3 py-1.5 rounded-xl text-xs font-bold text-black flex items-center gap-1.5" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
                               {savingPlan ? <><LoadingSpinner size={12} /> Saving...</> : 'Save Changes'}
                             </button>
@@ -862,8 +861,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                           value={planTab === 'assessment' ? editAssessment : planTab === 'workout' ? editWorkout : editNutrition}
                           onChange={e => { if (planTab === 'assessment') setEditAssessment(e.target.value); else if (planTab === 'workout') setEditWorkout(e.target.value); else setEditNutrition(e.target.value) }}
                           rows={18}
-                          className="w-full text-sm font-mono rounded-xl p-4 resize-none"
-                          style={{ background: '#111', border: '1px solid rgba(59,130,246,0.3)', color: 'rgba(255,255,255,0.85)', outline: 'none' }}
+                          className="w-full text-sm font-mono rounded-xl p-4 resize-none bg-card border border-accent/30 text-fg/[0.85] outline-none"
                         />
                       </div>
                     )}
@@ -875,10 +873,10 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                         {loadingHistory ? <div className="flex items-center justify-center py-8"><LoadingSpinner size={24} /></div> : planHistory.length === 0 ? <p className="text-white/30 text-sm text-center py-8">No edit history yet.</p> : (
                           <div className="space-y-2">
                             {planHistory.map(v => (
-                              <div key={v.id} className="rounded-xl p-4" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+                              <div key={v.id} className="rounded-xl p-4 bg-card border border-border">
                                 <div className="flex items-center justify-between mb-1.5">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(59,130,246,0.1)', color: '#3B82F6' }}>v{v.version_number}</span>
+                                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-accent/10 text-accent">v{v.version_number}</span>
                                     <span className="text-white/60 text-xs">{sourceLabels[v.change_source] || v.change_source}</span>
                                   </div>
                                   <span className="text-white/30 text-xs">{new Date(v.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>

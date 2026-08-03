@@ -85,7 +85,7 @@ function NarrativeBlock({ step, index, onActivate }: { step: Step; index: number
         transition={{ duration: 0.6 }}
         className="max-w-md mx-auto md:mx-0 text-center md:text-left"
       >
-        <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#22D3EE' }}>{step.eyebrow}</div>
+        <div className="text-xs font-bold uppercase tracking-widest mb-3 text-accent-light">{step.eyebrow}</div>
         <h3 className="font-syne font-black text-2xl sm:text-3xl text-white mb-4 leading-tight">{step.headline}</h3>
         <p className="text-white/50 text-sm sm:text-base leading-relaxed">{step.support}</p>
 
@@ -122,11 +122,11 @@ export default function MemberExperienceSection() {
   }, [])
 
   return (
-    <section ref={sectionRef} id="member-experience" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6" style={{ background: '#060606' }}>
+    <section ref={sectionRef} id="member-experience" className="relative isolate w-full py-20 md:py-28 px-4 sm:px-6 bg-surface">
       <StoryAtmosphere act={2} />
       <div className="max-w-6xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-16 md:mb-20">
-          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>How Vytal builds understanding</div>
+          <div className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">How Vytal builds understanding</div>
           <h2 className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white">From first scan to an emerging pattern</h2>
         </div>
 
@@ -139,8 +139,8 @@ export default function MemberExperienceSection() {
         <AnimatePresence>
           {sectionVisible && (
             <motion.div
-              className="md:hidden fixed right-3 bottom-24 z-40 flex flex-col items-center gap-1.5 rounded-full px-2 py-3 pointer-events-none"
-              style={{ background: 'rgba(10,10,10,0.7)', border: '1px solid #1a1a1a', backdropFilter: 'blur(8px)' }}
+              className="md:hidden fixed right-3 bottom-24 z-40 flex flex-col items-center gap-1.5 rounded-full px-2 py-3 pointer-events-none bg-surface/70 border border-border"
+              style={{ backdropFilter: 'blur(8px)' }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -150,11 +150,10 @@ export default function MemberExperienceSection() {
               {STEPS.map((s, i) => (
                 <span
                   key={s.id}
-                  className="rounded-full transition-all duration-300"
+                  className={`rounded-full transition-all duration-300 ${i === activeStep ? 'bg-accent' : 'bg-border'}`}
                   style={{
                     width: i === activeStep ? 6 : 4,
                     height: i === activeStep ? 6 : 4,
-                    background: i === activeStep ? '#3B82F6' : '#2a2a2a',
                   }}
                 />
               ))}
@@ -189,8 +188,8 @@ export default function MemberExperienceSection() {
                 {STEPS.map((s, i) => (
                   <span
                     key={s.id}
-                    className="h-1 rounded-full transition-all duration-300"
-                    style={{ width: i === activeStep ? 20 : 6, background: i === activeStep ? '#3B82F6' : '#1a1a1a' }}
+                    className={`h-1 rounded-full transition-all duration-300 ${i === activeStep ? 'bg-accent' : 'bg-border'}`}
+                    style={{ width: i === activeStep ? 20 : 6 }}
                   />
                 ))}
               </div>

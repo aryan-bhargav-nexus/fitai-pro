@@ -40,12 +40,12 @@ export default function Act08Adaptation() {
           <div
             aria-hidden="true"
             className="hidden sm:block absolute top-4 left-0 right-0 h-px"
-            style={{ background: 'rgba(59,130,246,0.3)' }}
+            style={{ background: 'rgb(var(--color-accent) / 0.3)' }}
           />
           <div
             aria-hidden="true"
             className="sm:hidden absolute top-0 bottom-0 left-4 w-px"
-            style={{ background: 'rgba(59,130,246,0.3)' }}
+            style={{ background: 'rgb(var(--color-accent) / 0.3)' }}
           />
 
           {STEPS.map((step, i) => (

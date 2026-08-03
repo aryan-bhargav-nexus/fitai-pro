@@ -25,13 +25,13 @@ export default function MemberDataEvidence() {
     : { initial: { opacity: 0, y: 10 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.4, delay } }
 
   return (
-    <div className="w-full rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="w-full rounded-2xl p-5 bg-card border border-border">
       <div className="flex items-center justify-between mb-4">
         <span className="text-white/40 text-xs uppercase tracking-widest">{member.name}&rsquo;s data controls</span>
         <DemoMemberBadge />
       </div>
 
-      <motion.div {...reveal(0)} className="rounded-xl p-3 mb-3" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+      <motion.div {...reveal(0)} className="rounded-xl p-3 mb-3 bg-surface border border-border">
         <div className="flex items-center gap-2.5">
           <span className="text-base" aria-hidden="true">📄</span>
           <div className="min-w-0">
@@ -44,7 +44,7 @@ export default function MemberDataEvidence() {
       <motion.div {...reveal(0.15)} className="text-white/30 text-[10px] uppercase tracking-wider mb-2">Formal data-rights requests</motion.div>
       <div className="grid grid-cols-2 gap-2">
         {REQUEST_TYPES.map((type, i) => (
-          <motion.div key={type} {...reveal(0.2 + i * 0.08)} className="rounded-lg px-2.5 py-2 text-center" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+          <motion.div key={type} {...reveal(0.2 + i * 0.08)} className="rounded-lg px-2.5 py-2 text-center bg-surface border border-border">
             <span className="text-white/60 text-[11px]">{type}</span>
           </motion.div>
         ))}

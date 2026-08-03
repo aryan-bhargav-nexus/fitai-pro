@@ -21,7 +21,7 @@ export default function CheckinHistoryMock() {
     : { initial: { opacity: 0, x: -10 }, whileInView: { opacity: 1, x: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.4, delay } }
 
   return (
-    <div className="w-full h-full flex flex-col rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="w-full h-full flex flex-col rounded-2xl p-5 bg-card border border-border">
       <div className="flex items-center justify-between mb-4">
         <span className="text-white/60 text-sm font-medium">{member.name}&rsquo;s check-in history</span>
         <DemoMemberBadge />
@@ -29,7 +29,7 @@ export default function CheckinHistoryMock() {
 
       <div className="space-y-2 flex-1">
         {checkins.slice().reverse().map((c, i) => (
-          <motion.div key={c.weekLabel} {...reveal(i * 0.1)} className="flex items-center justify-between rounded-lg px-3 py-2.5" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
+          <motion.div key={c.weekLabel} {...reveal(i * 0.1)} className="flex items-center justify-between rounded-lg px-3 py-2.5 bg-surface border border-border">
             <span className="text-white/50 text-xs">{c.weekLabel}</span>
             <span className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: scoreColor(c.recoveryScore) }} />

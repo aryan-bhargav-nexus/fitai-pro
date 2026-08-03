@@ -35,7 +35,7 @@ function TrendCard({ history, def, cardBg, cardBorder }: { history: InBodyReport
   const delta = last - first
   const improved = def.goodDirection === 'up' ? delta > 0 : delta < 0
   const flat = delta === 0 || pts.length < 2
-  const deltaColor = flat ? 'rgba(255,255,255,0.4)' : improved ? '#4ade80' : '#f87171'
+  const deltaColor = flat ? 'rgb(var(--color-fg) / 0.4)' : improved ? 'rgb(var(--color-success))' : 'rgb(var(--color-danger))'
 
   const W = 100
   const H = 36
@@ -58,7 +58,7 @@ function TrendCard({ history, def, cardBg, cardBorder }: { history: InBodyReport
           {flat ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}${def.unit}`}
         </span>
       </div>
-      <div className="font-mono font-black text-2xl mb-2" style={{ color: '#3B82F6' }}>
+      <div className="font-mono font-black text-2xl mb-2" style={{ color: 'rgb(var(--color-accent))' }}>
         {last}{def.unit}
       </div>
       {pts.length >= 2 ? (
@@ -111,7 +111,7 @@ export default function ProgressTab({ history, context = 'gym', memberId }: Prog
     <div className="space-y-6">
       {memberId && <MyGamification memberId={memberId} context={context} />}
       {history.length < 2 && (
-        <div className="rounded-xl px-4 py-3 text-sm text-white/50" style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.15)' }}>
+        <div className="rounded-xl px-4 py-3 text-sm text-white/50" style={{ background: 'rgb(var(--color-accent) / 0.06)', border: '1px solid rgb(var(--color-accent) / 0.15)' }}>
           Add another BCA report after your next scan to see your trend over time.
         </div>
       )}

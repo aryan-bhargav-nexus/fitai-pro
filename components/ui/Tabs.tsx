@@ -4,6 +4,7 @@ import * as RadixTabs from '@radix-ui/react-tabs'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
+import { neutral } from '@/lib/design/primitives'
 
 // Foundation Phase 1 — the one shared Tabs, built on @radix-ui/react-tabs
 // (installed since the original member-app build, never wired up — see
@@ -45,7 +46,7 @@ export function Tabs({ items, value, onValueChange, context = 'individual', clas
                 !active && 'opacity-60 hover:opacity-100',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40',
               )}
-              style={active ? { background: tokens.accentGradient, color: '#000' } : { color: tokens.textPrimary }}
+              style={active ? { background: tokens.accentGradient, color: neutral[0] } : { color: tokens.textPrimary }}
             >
               {item.label}
             </RadixTabs.Trigger>

@@ -26,11 +26,11 @@ export default function TrainerPositioningSection() {
     : { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-80px' }, transition: { duration: 0.5, delay } }
 
   return (
-    <section id="trainer-positioning" className="relative isolate w-full py-20 md:py-24 px-4 sm:px-6" style={{ background: '#000' }}>
+    <section id="trainer-positioning" className="relative isolate w-full py-20 md:py-24 px-4 sm:px-6 bg-background">
       <StoryAtmosphere act={1} />
       <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-10 md:gap-16 items-center">
         <div className="text-center md:text-left">
-          <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>
+          <motion.div {...reveal(0)} className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">
             Built for trainers
           </motion.div>
           <motion.h2 {...reveal(0.1)} className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5 leading-tight">

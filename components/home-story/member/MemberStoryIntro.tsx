@@ -25,7 +25,7 @@ export default function MemberStoryIntro() {
           transition={{ duration: 0.6 }}
           className="text-center md:text-left"
         >
-          <div className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#22D3EE' }}>
+          <div className="text-xs font-bold uppercase tracking-widest mb-4 text-accent-light">
             One demo member. Continuous understanding.
           </div>
           <h2 className="font-syne font-black text-3xl sm:text-4xl md:text-5xl text-white mb-5">

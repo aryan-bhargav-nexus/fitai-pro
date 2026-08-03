@@ -48,7 +48,7 @@ export default function StartDayWorkoutButton({ dayLabel, context = 'individual'
       onClick={start}
       disabled={loading}
       className="w-full mt-3 py-3 rounded-xl font-bold text-black text-sm min-h-[48px]"
-      style={{ background: loading ? 'rgba(59,130,246,0.4)' : COLORS.gradient }}
+      style={{ background: loading ? 'rgb(var(--color-accent) / 0.4)' : COLORS.gradient }}
     >
       {loading ? 'Starting…' : 'Start Workout'}
     </button>

@@ -42,15 +42,15 @@ export default function TrainerIntelligenceHeroMock() {
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 16 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: reduceMotion ? 0.4 : 0.7, delay: 0.5, ease: 'easeOut' }}
-      className="w-full max-w-lg mx-auto lg:mx-0 rounded-2xl p-5 sm:p-6 relative"
-      style={{ background: '#111', border: '1px solid #1a1a1a', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
+      className="w-full max-w-lg mx-auto lg:mx-0 rounded-2xl p-5 sm:p-6 relative bg-card border border-border"
+      style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
       aria-label="Illustrative Trainer Intelligence product preview"
     >
       {/* Secondary cards, stacked subtly behind the primary card */}
       <div
         aria-hidden="true"
-        className="hidden sm:block absolute -right-3 -bottom-3 w-[92%] h-full rounded-2xl -z-10"
-        style={{ background: '#0a0a0a', border: '1px solid #161616' }}
+        className="hidden sm:block absolute -right-3 -bottom-3 w-[92%] h-full rounded-2xl -z-10 bg-surface"
+        style={{ border: '1px solid #161616' }}
       />
       <div
         aria-hidden="true"
@@ -64,23 +64,22 @@ export default function TrainerIntelligenceHeroMock() {
             <span className="font-syne font-bold text-white text-base">Trainer Intelligence</span>
             {/* Panel-level disclosure covering every card shown below —
                 deliberately once, not repeated per name (Part 5). */}
-            <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold tracking-wide uppercase" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', color: '#22D3EE' }}>
+            <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold tracking-wide uppercase bg-accent/10 border border-accent/30 text-accent-light">
               Demo Preview
             </span>
           </div>
           <div className="text-white/40 text-xs mt-0.5">Members who may need your attention</div>
         </div>
         <div className="text-right shrink-0">
-          <div className="font-mono font-black text-xl" style={{ color: '#3B82F6' }}>4</div>
+          <div className="font-mono font-black text-xl text-accent">4</div>
           <div className="text-white/30 text-[10px] uppercase tracking-wider">Need attention</div>
         </div>
       </div>
 
       {/* Primary featured member — Arjun */}
       <motion.div
-        whileHover={reduceMotion ? undefined : { y: -2, borderColor: 'rgba(59,130,246,0.3)' }}
-        className="rounded-xl p-4 mb-3"
-        style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}
+        whileHover={reduceMotion ? undefined : { y: -2, borderColor: 'rgb(var(--color-accent) / 0.3)' }}
+        className="rounded-xl p-4 mb-3 bg-surface border border-border"
       >
         <div className="flex items-center flex-wrap gap-2 mb-2">
           <span className="font-semibold text-white text-sm">{memberStory.member.name}</span>
@@ -91,26 +90,26 @@ export default function TrainerIntelligenceHeroMock() {
           >
             {memberStory.intelligenceCard.priorityLevel.toUpperCase()}
           </span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full font-mono" style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)' }}>
+          <span className="text-[10px] px-2 py-0.5 rounded-full font-mono bg-fg/4 text-fg/40">
             {WORKFLOW_LABEL[memberStory.intelligenceCard.workflowStatus]}
           </span>
         </div>
         <div className="text-white/85 text-sm font-medium mb-1">{memberStory.signal.primaryReasonLabel}</div>
         <p className="text-white/45 text-xs leading-relaxed mb-3">{memberStory.signal.evidenceSentence}</p>
 
-        <div className="rounded-lg p-2.5 text-xs" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+        <div className="rounded-lg p-2.5 text-xs bg-card border border-border">
           <span className="text-white/30 uppercase tracking-wider font-semibold mr-2">Recommended</span>
           <span className="text-white/70">{memberStory.signal.recommendedAction}</span>
         </div>
 
         <div className="flex flex-wrap gap-2 mt-3">
-          <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)', color: '#3B82F6' }}>
+          <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/[0.08] border border-accent/25 text-accent">
             Acknowledge
           </span>
           <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
             Mark Actioned
           </span>
-          <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-fg/[0.03] border border-border text-fg/40">
             Dismiss
           </span>
         </div>
@@ -123,7 +122,7 @@ export default function TrainerIntelligenceHeroMock() {
         {SECONDARY_MEMBERS.map(m => {
           const s = priorityColor[m.priority]
           return (
-            <StaggerItem key={m.name} className="flex items-center justify-between rounded-lg px-3 py-2" style={{ background: '#0a0a0a', border: '1px solid #161616' }}>
+            <StaggerItem key={m.name} className="flex items-center justify-between rounded-lg px-3 py-2 bg-surface" style={{ border: '1px solid #161616' }}>
               <span className="text-white/60 text-xs">{m.name}</span>
               <span className="flex items-center gap-2">
                 <span className="text-white/30 text-[11px]">{m.reason}</span>

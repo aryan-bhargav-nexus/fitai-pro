@@ -49,10 +49,10 @@ function LoopNode({ stage, style }: { stage: LoopStage; style: MotionStyle }) {
   const pos = NODE_POSITIONS[stage.index]
   return (
     <motion.div
-      className="absolute w-[128px] sm:w-[150px] -translate-x-1/2 -translate-y-1/2 rounded-xl p-2.5 sm:p-3 text-center"
-      style={{ left: `${pos.x}%`, top: `${pos.y}%`, background: '#111', border: '1px solid #1a1a1a', ...style }}
+      className="absolute w-[128px] sm:w-[150px] -translate-x-1/2 -translate-y-1/2 rounded-xl p-2.5 sm:p-3 text-center bg-card border border-border"
+      style={{ left: `${pos.x}%`, top: `${pos.y}%`, ...style }}
     >
-      <div className="font-mono text-[10px]" style={{ color: '#22D3EE' }}>{String(stage.index + 1).padStart(2, '0')}</div>
+      <div className="font-mono text-[10px] text-accent-light">{String(stage.index + 1).padStart(2, '0')}</div>
       <div className="text-white text-xs sm:text-[13px] font-semibold mt-0.5">{stage.label}</div>
     </motion.div>
   )
@@ -120,7 +120,7 @@ function DesktopZoomOutStage() {
           className="absolute top-20 left-1/2 -translate-x-1/2 text-center px-4"
           style={{ opacity: revealCopyOpacity, y: revealCopyY }}
         >
-          <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#3B82F6' }}>The system behind Vytal</div>
+          <div className="text-xs font-bold uppercase tracking-widest mb-2 text-accent">The system behind Vytal</div>
           <h2 className="font-syne font-black text-2xl sm:text-3xl text-white leading-tight">
             You&rsquo;ve seen the member.<br />You&rsquo;ve seen the gym.<br />Now see what connects them.
           </h2>
@@ -129,8 +129,8 @@ function DesktopZoomOutStage() {
         {/* The orbital system nodes + connecting paths. */}
         <div className="absolute inset-0">
           <svg aria-hidden="true" className="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <motion.path d={`M ${FORWARD_PATH}`} fill="none" stroke="#3B82F6" strokeWidth="0.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" style={{ pathLength: forwardPathLength }} />
-            <motion.path d={CLOSURE_PATH} fill="none" stroke="#22D3EE" strokeWidth="0.4" strokeDasharray="2 1.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ pathLength: closurePathLength }} />
+            <motion.path d={`M ${FORWARD_PATH}`} className="stroke-accent" fill="none" strokeWidth="0.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" style={{ pathLength: forwardPathLength }} />
+            <motion.path d={CLOSURE_PATH} className="stroke-accent-light" fill="none" strokeWidth="0.4" strokeDasharray="2 1.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ pathLength: closurePathLength }} />
           </svg>
 
           {INTELLIGENCE_LOOP_STAGES.map((stage, i) => {
@@ -146,7 +146,7 @@ function DesktopZoomOutStage() {
           className="absolute bottom-16 left-1/2 -translate-x-1/2 text-center px-4 max-w-lg"
           style={{ opacity: payoffOpacity, y: payoffY }}
         >
-          <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#22D3EE' }}>The Vytal Intelligence Loop</div>
+          <div className="text-xs font-bold uppercase tracking-widest mb-2 text-accent-light">The Vytal Intelligence Loop</div>
           <h3 className="font-syne font-black text-xl sm:text-2xl text-white mb-3 leading-tight">
             The more context Vytal has, the more useful the intelligence becomes.
           </h3>
@@ -175,20 +175,20 @@ function NodeReveal({
 function StaticLoopComposition() {
   return (
     <div className="max-w-3xl mx-auto text-center">
-      <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#3B82F6' }}>The system behind Vytal</div>
+      <div className="text-xs font-bold uppercase tracking-widest mb-2 text-accent">The system behind Vytal</div>
       <h2 className="font-syne font-black text-2xl sm:text-3xl text-white leading-tight mb-8">
         You&rsquo;ve seen the member. You&rsquo;ve seen the gym. Now see what connects them.
       </h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8 text-left">
         {INTELLIGENCE_LOOP_STAGES.map(stage => (
-          <div key={stage.id} className="rounded-xl p-3" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
-            <div className="font-mono text-[10px]" style={{ color: '#22D3EE' }}>{String(stage.index + 1).padStart(2, '0')}</div>
+          <div key={stage.id} className="rounded-xl p-3 bg-card border border-border">
+            <div className="font-mono text-[10px] text-accent-light">{String(stage.index + 1).padStart(2, '0')}</div>
             <div className="text-white text-sm font-semibold mt-0.5 mb-1">{stage.label}</div>
             <div className="text-white/40 text-xs leading-relaxed">{stage.description}</div>
           </div>
         ))}
       </div>
-      <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#22D3EE' }}>The Vytal Intelligence Loop</div>
+      <div className="text-xs font-bold uppercase tracking-widest mb-2 text-accent-light">The Vytal Intelligence Loop</div>
       <h3 className="font-syne font-black text-xl text-white mb-3">The more context Vytal has, the more useful the intelligence becomes.</h3>
       <p className="text-white/40 text-sm leading-relaxed">{LOOP_CLOSURE_LABEL}</p>
     </div>
@@ -252,7 +252,7 @@ function MobileZoomOutExperience() {
         <div className="text-center mb-8">
           <p className="text-white/30 text-[11px] uppercase tracking-widest mb-4">Continuing from the Gym Owner Experience</p>
           <div className="flex justify-center mb-8"><GymOwnerRecapCard /></div>
-          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>The system behind Vytal</div>
+          <div className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">The system behind Vytal</div>
           <h2 className="font-syne font-black text-2xl sm:text-3xl text-white leading-tight">
             You&rsquo;ve seen the member.<br />You&rsquo;ve seen the gym.<br />Now see what connects them.
           </h2>
@@ -260,10 +260,10 @@ function MobileZoomOutExperience() {
         <div className="max-w-sm mx-auto mb-10 space-y-3">
           {INTELLIGENCE_LOOP_STAGES.map(stage => (
             <div key={stage.id} className="relative pl-9">
-              <span aria-hidden="true" className="absolute left-0 top-1 w-8 h-8 rounded-full flex items-center justify-center font-mono text-[11px]" style={{ background: '#0a0a0a', border: '2px solid #3B82F6', color: '#22D3EE' }}>
+              <span aria-hidden="true" className="absolute left-0 top-1 w-8 h-8 rounded-full flex items-center justify-center font-mono text-[11px] bg-surface border-2 border-accent text-accent-light">
                 {stage.index + 1}
               </span>
-              <div className="rounded-xl p-3" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+              <div className="rounded-xl p-3 bg-card border border-border">
                 <div className="text-white text-sm font-semibold mb-1">{stage.label}</div>
                 <div className="text-white/40 text-xs leading-relaxed">{stage.description}</div>
               </div>
@@ -271,7 +271,7 @@ function MobileZoomOutExperience() {
           ))}
         </div>
         <div className="text-center max-w-md mx-auto">
-          <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#22D3EE' }}>The Vytal Intelligence Loop</div>
+          <div className="text-xs font-bold uppercase tracking-widest mb-2 text-accent-light">The Vytal Intelligence Loop</div>
           <h3 className="font-syne font-black text-xl text-white mb-3 leading-tight">The more context Vytal has, the more useful the intelligence becomes.</h3>
           <p className="text-white/40 text-sm leading-relaxed">{LOOP_CLOSURE_LABEL}</p>
         </div>
@@ -292,7 +292,7 @@ function MobileZoomOutExperience() {
           </motion.div>
         </div>
         <motion.div style={{ opacity: headlineOpacity, y: headlineY }}>
-          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3B82F6' }}>The system behind Vytal</div>
+          <div className="text-xs font-bold uppercase tracking-widest mb-3 text-accent">The system behind Vytal</div>
           <h2 className="font-syne font-black text-2xl sm:text-3xl text-white leading-tight">
             You&rsquo;ve seen the member.<br />You&rsquo;ve seen the gym.<br />Now see what connects them.
           </h2>
@@ -313,7 +313,7 @@ function MobileZoomOutExperience() {
       </div>
 
       <motion.div ref={payoffRef} className="text-center max-w-md mx-auto" style={{ opacity: payoffOpacity, y: payoffY, scale: payoffScale }}>
-        <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#22D3EE' }}>The Vytal Intelligence Loop</div>
+        <div className="text-xs font-bold uppercase tracking-widest mb-2 text-accent-light">The Vytal Intelligence Loop</div>
         <h3 className="font-syne font-black text-xl text-white mb-3 leading-tight">
           The more context Vytal has, the more useful the intelligence becomes.
         </h3>
@@ -348,12 +348,11 @@ function MobileLoopCard({
     <motion.div className="relative pl-9" style={{ opacity, scale, x }}>
       <span
         aria-hidden="true"
-        className="absolute left-0 top-1 w-8 h-8 rounded-full flex items-center justify-center font-mono text-[11px]"
-        style={{ background: '#0a0a0a', border: '2px solid #3B82F6', color: '#22D3EE' }}
+        className="absolute left-0 top-1 w-8 h-8 rounded-full flex items-center justify-center font-mono text-[11px] bg-surface border-2 border-accent text-accent-light"
       >
         {stage.index + 1}
       </span>
-      <div className="rounded-xl p-3" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+      <div className="rounded-xl p-3 bg-card border border-border">
         <div className="text-white text-sm font-semibold mb-1">{stage.label}</div>
         <div className="text-white/40 text-xs leading-relaxed">{stage.description}</div>
       </div>
@@ -363,7 +362,7 @@ function MobileLoopCard({
 
 export default function GreatZoomOutSection() {
   return (
-    <section id="intelligence-loop" className="relative w-full py-16 md:py-0" style={{ background: '#000' }}>
+    <section id="intelligence-loop" className="relative w-full py-16 md:py-0 bg-background">
       <div className="hidden md:block">
         <DesktopZoomOutStage />
       </div>

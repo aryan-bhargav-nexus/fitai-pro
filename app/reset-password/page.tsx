@@ -21,10 +21,10 @@ function ResetPasswordInner() {
   const backHref = isIndividual ? '/individual/login' : '/login'
   const brand = isIndividual ? 'Vytal Individual' : 'Vytal'
   const gradient = isIndividual ? INDIVIDUAL_COLORS.gradient : 'linear-gradient(135deg, #3B82F6, #22D3EE)'
-  const bg = isIndividual ? INDIVIDUAL_COLORS.bg : '#000'
+  const bg = isIndividual ? INDIVIDUAL_COLORS.bg : 'rgb(var(--color-background))'
   const cardStyle = isIndividual
     ? { background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, outline: 'none' }
-    : { background: '#111', border: '1px solid #1a1a1a', outline: 'none' }
+    : { background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))', outline: 'none' }
 
   const [status, setStatus] = useState<'checking' | 'ready' | 'error'>('checking')
   const [errorMsg, setErrorMsg] = useState('')
@@ -170,7 +170,7 @@ function ResetPasswordInner() {
                 type="submit"
                 disabled={saving}
                 className="w-full py-4 rounded-xl font-bold text-black text-base flex items-center justify-center gap-3"
-                style={{ background: saving ? 'rgba(59,130,246,0.5)' : gradient }}
+                style={{ background: saving ? 'rgb(var(--color-accent) / 0.5)' : gradient }}
               >
                 {saving ? (<><LoadingSpinner size={20} /> Saving...</>) : 'Update password →'}
               </button>
@@ -184,7 +184,7 @@ function ResetPasswordInner() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen" style={{ background: '#000' }} />}>
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
       <ResetPasswordInner />
     </Suspense>
   )

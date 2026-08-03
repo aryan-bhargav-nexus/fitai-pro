@@ -25,7 +25,7 @@ export default function ExplainabilityEvidence() {
     : { initial: { opacity: 0, x: -10 }, whileInView: { opacity: 1, x: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.4, delay } }
 
   return (
-    <div className="w-full rounded-2xl p-5" style={{ background: '#111', border: '1px solid #1a1a1a' }}>
+    <div className="w-full rounded-2xl p-5 bg-card border border-border">
       <div className="relative">
         {!reduceMotion && (
           <motion.div
@@ -41,8 +41,8 @@ export default function ExplainabilityEvidence() {
         <div className="space-y-4">
           {steps.map((s, i) => (
             <motion.div key={s.label} {...reveal(i * 0.15)} className="relative pl-6">
-              <span aria-hidden="true" className="absolute left-0 top-1 w-[15px] h-[15px] rounded-full" style={{ background: '#0a0a0a', border: '2px solid #3B82F6' }} />
-              <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: '#22D3EE' }}>{s.label}</div>
+              <span aria-hidden="true" className="absolute left-0 top-1 w-[15px] h-[15px] rounded-full bg-surface border-2 border-accent" />
+              <div className="text-[10px] font-bold uppercase tracking-widest mb-1 text-accent-light">{s.label}</div>
               <p className="text-white/70 text-xs sm:text-sm leading-relaxed">{s.value}</p>
             </motion.div>
           ))}

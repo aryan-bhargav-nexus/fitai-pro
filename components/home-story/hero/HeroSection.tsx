@@ -30,7 +30,7 @@ export default function HeroSection() {
 
       <div className="max-w-6xl mx-auto relative z-10 grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-12 lg:gap-10 items-center">
         <div className="text-center lg:text-left">
-          <motion.div {...fadeUp(0)} className="inline-block mb-5 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest" style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', color: '#22D3EE' }}>
+          <motion.div {...fadeUp(0)} className="inline-block mb-5 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest bg-accent/10 border border-accent/30 text-accent-light">
             Member Intelligence for Gyms
           </motion.div>
 
@@ -46,15 +46,14 @@ export default function HeroSection() {
           <motion.div {...fadeUp(0.3)} className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
             <a
               href={BOOK_DEMO_HREF}
-              className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-black text-base text-center transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-              style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 36px rgba(59,130,246,0.35)' }}
+              className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-black text-base text-center transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white bg-accent-gradient"
+              style={{ boxShadow: '0 0 36px rgba(59,130,246,0.35)' }}
             >
               Book a Demo →
             </a>
             <a
               href="#problem"
-              className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-white text-base text-center transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6]"
-              style={{ border: '1px solid rgba(255,255,255,0.15)' }}
+              className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-white text-base text-center transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent border border-fg/15"
             >
               See How Vytal Works
             </a>

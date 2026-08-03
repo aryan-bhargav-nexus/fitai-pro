@@ -22,7 +22,7 @@ export default async function AdminTrainerPage() {
   const { count } = await service.from('gyms').select('*', { count: 'exact', head: true }).eq('type', 'trainer')
 
   return (
-    <div className="min-h-screen px-6 py-16" style={{ background: '#000' }}>
+    <div className="min-h-screen px-6 py-16 bg-background">
       <div className="max-w-xl mx-auto">
         <Link href="/admin/products" className="text-white/40 hover:text-white text-sm">← All products</Link>
         <h1 className="font-syne font-black text-2xl text-white mt-6 mb-2">Vytal for Personal Trainers — Admin</h1>
@@ -32,7 +32,7 @@ export default async function AdminTrainerPage() {
           placeholder, not a built-out admin surface.
         </p>
 
-        <div className="rounded-2xl p-6 mb-6" style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}>
+        <div className="rounded-2xl p-6 mb-6 bg-card border border-border">
           <div className="text-white/40 text-xs uppercase tracking-widest mb-1">Trainer practices (organisations)</div>
           <div className="text-white font-syne font-black text-3xl">{count ?? 0}</div>
         </div>

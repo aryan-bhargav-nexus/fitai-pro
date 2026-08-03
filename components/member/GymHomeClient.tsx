@@ -215,7 +215,7 @@ function RecentActivityCard({ sessions }: { sessions: WorkoutHistoryItem[] }) {
             </div>
             <span
               className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0"
-              style={{ background: s.status === 'completed' ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)', color: s.status === 'completed' ? tokens.accentSecondary : '#F59E0B' }}
+              style={{ background: s.status === 'completed' ? 'rgb(var(--color-success) / 0.15)' : 'rgb(var(--color-warning) / 0.15)', color: s.status === 'completed' ? tokens.accentSecondary : tokens.warning }}
             >
               {s.status}
             </span>

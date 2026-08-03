@@ -31,8 +31,7 @@ export default function GatewayPanel({ href, title, line, cta, accent, accentSof
     >
       <Link
         href={href}
-        className={`group relative flex items-center justify-center min-h-[46vh] sm:min-h-0 h-full w-full px-8 py-16 sm:py-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-white ${seam ? 'border-t sm:border-t-0 sm:border-l' : ''}`}
-        style={{ borderColor: 'rgba(255,255,255,0.06)' }}
+        className={`group relative flex items-center justify-center min-h-[46vh] sm:min-h-0 h-full w-full px-8 py-16 sm:py-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-white border-border ${seam ? 'border-t sm:border-t-0 sm:border-l' : ''}`}
       >
         <div
           className="absolute inset-0 transition-opacity duration-500"

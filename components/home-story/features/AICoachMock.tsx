@@ -34,9 +34,9 @@ export default function AICoachMock() {
     : { initial: { opacity: 0, y: 10 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.4, delay } }
 
   return (
-    <div className="w-full h-full flex flex-col rounded-2xl overflow-hidden" style={{ background: '#0a0a0a', border: '1px solid #1a1a1a' }}>
-      <div className="flex items-center gap-3 px-4 py-3.5 shrink-0" style={{ borderBottom: '1px solid #1a1a1a', background: '#111' }}>
-        <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>🤖</div>
+    <div className="w-full h-full flex flex-col rounded-2xl overflow-hidden bg-surface border border-border">
+      <div className="flex items-center gap-3 px-4 py-3.5 shrink-0 border-b border-border bg-card">
+        <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0 bg-accent-gradient">🤖</div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-white font-semibold text-sm">VYRA</span>
@@ -53,11 +53,9 @@ export default function AICoachMock() {
         {MESSAGES.map((m, i) => (
           <motion.div key={i} {...reveal(i * 0.3)} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
-              className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed"
+              className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed ${m.role === 'user' ? 'bg-accent-gradient' : 'bg-card text-fg/85 border border-border'}`}
               style={{
-                background: m.role === 'user' ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : '#111',
-                color: m.role === 'user' ? '#000' : 'rgba(255,255,255,0.85)',
-                border: m.role === 'assistant' ? '1px solid #1a1a1a' : 'none',
+                color: m.role === 'user' ? '#000' : undefined,
                 borderRadius: m.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
               }}
             >

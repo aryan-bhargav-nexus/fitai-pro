@@ -136,8 +136,8 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
           <span
             className="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0"
             style={{
-              background: exercise.status === 'completed' ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
-              color: exercise.status === 'completed' ? COLORS.emerald : '#F59E0B',
+              background: exercise.status === 'completed' ? 'rgb(var(--color-success) / 0.15)' : 'rgb(var(--color-warning) / 0.15)',
+              color: exercise.status === 'completed' ? COLORS.emerald : 'rgb(var(--color-warning))',
             }}
           >
             {exercise.status}
@@ -154,7 +154,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
         </p>
       )}
       {exercise.status === 'skipped' && exercise.skipped_reason && (
-        <p className="text-xs mb-4" style={{ color: '#F59E0B' }}>Skipped — {exercise.skipped_reason}</p>
+        <p className="text-xs mb-4" style={{ color: 'rgb(var(--color-warning))' }}>Skipped — {exercise.skipped_reason}</p>
       )}
 
       {/* Phase 2F Part 2/14 — opened from an active exercise, the default
@@ -199,7 +199,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
             <div key={n} className="flex items-center justify-between gap-3 py-2">
               <p className="text-white/60 text-xs">Delete set {n}?</p>
               <div className="flex gap-2 shrink-0">
-                <button type="button" onClick={confirmDelete} disabled={deleting} className="px-3 py-2 rounded-lg text-xs font-semibold min-h-[36px]" style={{ background: 'rgba(239,68,68,0.15)', color: '#F87171' }}>
+                <button type="button" onClick={confirmDelete} disabled={deleting} className="px-3 py-2 rounded-lg text-xs font-semibold min-h-[36px]" style={{ background: 'rgb(var(--color-danger) / 0.15)', color: 'rgb(var(--color-danger))' }}>
                   {deleting ? 'Deleting…' : 'Delete'}
                 </button>
                 <button type="button" onClick={() => setConfirmDeleteSetNumber(null)} disabled={deleting} className="px-3 py-2 rounded-lg text-xs min-h-[36px]" style={{ color: COLORS.textFaint }}>
@@ -228,7 +228,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
         type="button"
         onClick={addSet}
         className="mt-3 text-xs font-semibold px-3 py-2.5 rounded-lg min-h-[40px]"
-        style={{ color: COLORS.blue, background: 'rgba(59,130,246,0.08)' }}
+        style={{ color: COLORS.blue, background: 'rgb(var(--color-accent) / 0.08)' }}
       >
         + Add Set
       </button>
@@ -239,7 +239,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
           onClick={() => setSkipOpen(true)}
           disabled={actionBusy || resolved}
           className="flex-1 py-3 rounded-xl text-sm font-semibold min-h-[48px] disabled:opacity-40"
-          style={{ background: 'transparent', border: `1px solid ${COLORS.cardBorder}`, color: 'rgba(255,255,255,0.6)' }}
+          style={{ background: 'transparent', border: `1px solid ${COLORS.cardBorder}`, color: 'rgb(var(--color-fg) / 0.6)' }}
         >
           Skip
         </button>
@@ -272,7 +272,7 @@ export default function ExerciseCard({ sessionId, exercise, previousSets, contex
               onClick={() => setSkipReason(r => (r === reason ? null : reason))}
               className="text-left px-3 py-3 rounded-lg text-sm min-h-[44px]"
               style={{
-                background: skipReason === reason ? 'rgba(59,130,246,0.15)' : COLORS.card,
+                background: skipReason === reason ? 'rgb(var(--color-accent) / 0.15)' : COLORS.card,
                 border: `1px solid ${skipReason === reason ? COLORS.blue : COLORS.cardBorder}`,
                 color: 'white',
               }}
@@ -299,7 +299,7 @@ function AskAITrainerButton({ sessionId, exerciseId, exerciseName, colorBlue }: 
       type="button"
       onClick={() => openChat(question ?? undefined, { surface: 'workout', sessionId, exerciseId })}
       className="text-xs px-3 py-1.5 rounded-full font-medium"
-      style={{ background: 'rgba(59,130,246,0.1)', border: `1px solid ${colorBlue}40`, color: colorBlue }}
+      style={{ background: 'rgb(var(--color-accent) / 0.1)', border: `1px solid ${colorBlue}40`, color: colorBlue }}
     >
       Ask {VYRA_NAME}
     </button>
