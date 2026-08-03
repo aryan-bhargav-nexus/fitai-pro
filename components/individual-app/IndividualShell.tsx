@@ -53,6 +53,16 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
     <VyraProvider>
     <ProductTourProvider entitlementActive={entitlementActive}>
     <div className="min-h-screen flex" style={{ background: tokens.background }}>
+      {/* Vytal OS Milestone 1 (§6/§27) — skip-link: first focusable element,
+          visually hidden until keyboard-focused, jumps past the sidebar/nav
+          straight to <main id="main-content">. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-medium"
+        style={{ background: tokens.accentGradient, color: '#000' }}
+      >
+        Skip to content
+      </a>
       {/* Desktop sidebar */}
       <aside
         className="hidden md:flex md:flex-col md:w-60 shrink-0 px-4 py-6"
@@ -122,7 +132,7 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
           </Link>
         </header>
 
-        <main className="flex-1 px-5 md:px-10 py-6 md:py-10 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">{children}</main>
+        <main id="main-content" className="flex-1 px-5 md:px-10 py-6 md:py-10 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">{children}</main>
 
         {/* Mobile bottom nav — extra bottom padding clears the home
             indicator on notched phones instead of sitting flush behind it. */}

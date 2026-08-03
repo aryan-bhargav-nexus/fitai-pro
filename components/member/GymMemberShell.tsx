@@ -47,6 +47,14 @@ export default function GymMemberShell({ name, userId, gymName, hasPlans, childr
   // behavior (`{plans && <AIChat .../>}` on the old flat dashboard).
   const shell = (
       <div className="min-h-screen flex" style={{ background: tokens.background }}>
+        {/* Vytal OS Milestone 1 (§6/§27) — skip-link, mirrors IndividualShell. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-medium"
+          style={{ background: tokens.accentGradient, color: '#000' }}
+        >
+          Skip to content
+        </a>
         {/* Desktop sidebar */}
         <aside className="hidden md:flex md:flex-col md:w-60 shrink-0 px-4 py-6" style={{ borderRight: `1px solid ${tokens.border}` }}>
           <Link href="/member-dashboard" className="px-2 mb-1 block">
@@ -89,7 +97,7 @@ export default function GymMemberShell({ name, userId, gymName, hasPlans, childr
             </Link>
           </header>
 
-          <main className="flex-1 px-4 md:px-10 py-6 md:py-10 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">
+          <main id="main-content" className="flex-1 px-4 md:px-10 py-6 md:py-10 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">
             <div className="max-w-3xl mx-auto">{children}</div>
           </main>
 

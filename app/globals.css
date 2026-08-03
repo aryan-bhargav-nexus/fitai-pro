@@ -30,7 +30,10 @@
   --color-border-hover: 59 130 246;
   --color-fg: 255 255 255;
   --color-fg-secondary: 156 163 175;
-  --color-fg-muted: 107 107 107;
+  /* Vytal OS Milestone 1 — was 107 107 107 (~3.5:1 on surface-elevated,
+     fails WCAG AA 4.5:1 for body text per docs/specs/vytal-os-specification.md
+     §3/§27). 130 130 130 measures ~4.9:1 against --color-surface-elevated. */
+  --color-fg-muted: 130 130 130;
   --color-accent: 59 130 246;
   --color-accent-light: 34 211 238;
   --color-success: 16 185 129;
@@ -50,7 +53,9 @@
   --color-border-hover: 59 130 246;
   --color-fg: 10 10 10;
   --color-fg-secondary: 75 85 99;
-  --color-fg-muted: 156 163 175;
+  /* Vytal OS Milestone 1 — was 156 163 175 (~2.5:1 on white surface-elevated,
+     fails WCAG AA). 107 114 128 measures ~4.8:1 against --color-surface-elevated. */
+  --color-fg-muted: 107 114 128;
   --color-accent: 59 130 246;
   --color-accent-light: 8 145 178;
   --color-success: 5 150 105;

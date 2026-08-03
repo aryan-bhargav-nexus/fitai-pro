@@ -14,3 +14,8 @@ export const MOTION_SHEET_SPRING = { type: 'spring' as const, damping: 28, stiff
 // duplicated inline before this existed.
 export const MOTION_POPOVER = { duration: 0.12 } // tooltips, dropdown menus — deliberately faster than MOTION_FAST; these must never feel laggy
 export const EASE_STANDARD = [0.4, 0, 0.2, 1] as const // Framer Motion `ease` array equivalent of CSS ease-in-out; use when a spring is too playful for a small UI chrome transition
+
+// Vytal OS Milestone 1 (docs/specs/vytal-os-specification.md §26) — same
+// "only what's actually shared" discipline as the constants above.
+export const MOTION_PAGE_TRANSITION = { duration: 0.2, ease: EASE_STANDARD } // route-level content fade/slide; deliberately subtle, must never delay perceived load
+export const MOTION_NOTIFICATION_PULSE = { duration: 0.4, ease: EASE_STANDARD } // unread-badge scale-pulse on new arrival (reuses the `pulse-accent` keyframe's timing, Framer-Motion-driven variant for JS-controlled badges)
