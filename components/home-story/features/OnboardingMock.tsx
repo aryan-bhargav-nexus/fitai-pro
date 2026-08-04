@@ -26,7 +26,7 @@ export default function OnboardingMock() {
           <motion.div key={s.label} {...reveal(i * 0.15)} className="flex items-center gap-3">
             <span
               className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
-                s.done ? 'bg-accent-gradient border-none text-background' : 'border-2 border-accent text-accent'
+                s.done ? 'bg-white border-none text-background' : 'border-2 border-accent text-accent'
               }`}
             >
               {s.done ? '✓' : i + 1}

@@ -68,7 +68,7 @@ export default function HumanControlPreview() {
         </div>
         <div className="flex flex-wrap gap-2 mb-2">
           <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/[0.08] border border-accent/25 text-accent">Acknowledge</span>
-          <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Mark Actioned</span>
+          <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black bg-white">Mark Actioned</span>
           <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white/[0.03] border border-border text-white/40">Dismiss</span>
         </div>
         <p className="text-white/70 text-xs sm:text-sm font-medium">Your trainer decides what happens next.</p>

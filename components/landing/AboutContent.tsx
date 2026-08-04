@@ -108,7 +108,7 @@ export default function AboutContent() {
       </section>
 
       <section className="max-w-3xl mx-auto px-5 pb-24 md:pb-32 text-center">
-        <Link href="/book-demo" className="inline-block px-8 py-4 rounded-full font-semibold text-black text-base bg-accent-gradient" style={{ boxShadow: '0 0 36px rgba(59,130,246,0.4)' }}>
+        <Link href="/book-demo" className="inline-block px-8 py-4 rounded-full font-semibold text-black text-base bg-white">
           Book a live demo →
         </Link>
       </section>

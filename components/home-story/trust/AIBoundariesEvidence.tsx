@@ -24,7 +24,7 @@ export default function AIBoundariesEvidence() {
       <div className="text-white/30 text-[11px] uppercase tracking-widest mb-4">AI Coach — safety response</div>
 
       <motion.div {...reveal(0)} className="flex justify-end mb-3">
-        <div className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm bg-accent-gradient text-black" style={{ borderRadius: '16px 16px 4px 16px' }}>
+        <div className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm bg-white text-black" style={{ borderRadius: '16px 16px 4px 16px' }}>
           I tweaked my knee yesterday, what should I do?
         </div>
       </motion.div>

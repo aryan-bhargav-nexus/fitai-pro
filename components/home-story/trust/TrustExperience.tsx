@@ -38,7 +38,7 @@ export default function TrustExperience() {
             aria-pressed={selected === o.id}
             className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-left ${
               selected === o.id
-                ? 'bg-accent-gradient text-black border-none'
+                ? 'bg-white text-black border-none'
                 : 'bg-card text-fg/60 border border-border'
             }`}
           >

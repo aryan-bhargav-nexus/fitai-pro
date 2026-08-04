@@ -40,7 +40,7 @@ export default function HumanControlEvidence() {
 
       <motion.div {...reveal(0.3)} className="flex flex-wrap gap-2 mb-2">
         <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/[0.08] border border-accent/25 text-accent">Acknowledge</span>
-        <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black bg-accent-gradient">Mark Actioned</span>
+        <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black bg-white">Mark Actioned</span>
         <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-fg/[0.03] border border-border text-fg/40">Dismiss</span>
       </motion.div>
       <motion.p {...reveal(0.45)} className="text-white/25 text-[11px]">Vytal recommends. The trainer decides.</motion.p>

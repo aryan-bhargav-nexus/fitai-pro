@@ -3,7 +3,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { BOOK_DEMO_HREF } from '../navigation/HomeNav'
 import TrainerIntelligenceHeroMock from './TrainerIntelligenceHeroMock'
-import StoryAtmosphere from '../shared/StoryAtmosphere'
 
 // Hero strategic objective (Part 7): explain Vytal in ~5-10 seconds —
 // what it is, who it's for, why it matters — without generic AI framing.
@@ -17,20 +16,12 @@ export default function HeroSection() {
     : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay, ease: 'easeOut' as const } }
 
   return (
-    <section id="hero" className="relative isolate w-full pt-32 pb-20 md:pt-40 md:pb-28 px-4 sm:px-6 overflow-hidden">
-      <StoryAtmosphere act={1} />
-      {/* Restrained ambient background — near-black dominant, a very
-          subtle radial glow behind the product mockup only. No particles,
-          no orb, no unrelated 3D. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: 'radial-gradient(ellipse 60% 50% at 75% 40%, rgba(59,130,246,0.10) 0%, transparent 70%)' }}
-      />
-
+    <section id="hero" className="relative isolate w-full pt-32 pb-20 md:pt-40 md:pb-28 px-4 sm:px-6 overflow-hidden bg-background">
+      {/* Flat matte-black hero (brand-kit brief: no decorative glows, no
+          gradients) — the dashboard mockup itself is the visual weight. */}
       <div className="max-w-6xl mx-auto relative z-10 grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-12 lg:gap-10 items-center">
         <div className="text-center lg:text-left">
-          <motion.div {...fadeUp(0)} className="inline-block mb-5 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest bg-accent/10 border border-accent/30 text-accent-light">
+          <motion.div {...fadeUp(0)} className="inline-block mb-5 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest border border-border text-white/60">
             Member Intelligence for Gyms
           </motion.div>
 
@@ -46,8 +37,7 @@ export default function HeroSection() {
           <motion.div {...fadeUp(0.3)} className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
             <a
               href={BOOK_DEMO_HREF}
-              className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-black text-base text-center transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white bg-accent-gradient"
-              style={{ boxShadow: '0 0 36px rgba(59,130,246,0.35)' }}
+              className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-black bg-white text-base text-center transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
               Book a Demo →
             </a>

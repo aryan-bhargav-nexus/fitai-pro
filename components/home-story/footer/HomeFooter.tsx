@@ -30,7 +30,7 @@ export default function HomeFooter() {
             <Link href="/login" className="text-white/50 hover:text-white transition-colors">Login</Link>
             <Link
               href={BOOK_DEMO_HREF}
-              className="px-4 py-2 rounded-full text-xs font-semibold text-black bg-accent-gradient"
+              className="px-4 py-2 rounded-full text-xs font-semibold text-black bg-white"
             >
               Book a Demo
             </Link>

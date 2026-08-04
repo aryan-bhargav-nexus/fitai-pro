@@ -162,7 +162,7 @@ export default function TryFreePage() {
 
             <button type="submit" disabled={loading}
               className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3 mt-2"
-              style={{ background: loading ? 'rgb(var(--color-accent) / 0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: loading ? 'none' : '0 0 30px rgba(59,130,246,0.3)' }}>
+              style={{ background: loading ? 'rgb(var(--color-fg) / 0.3)' : '#fff' }}>
               {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : ('Start my free preview →')}
             </button>
           </form>

@@ -58,8 +58,7 @@ export default function FinalCtaSection() {
         <motion.div {...reveal(0.4)}>
           <Link
             href={BOOK_DEMO_HREF}
-            className="inline-block px-9 py-4 rounded-full font-semibold text-black text-base transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white bg-accent-gradient"
-            style={{ boxShadow: '0 0 36px rgba(59,130,246,0.35)' }}
+            className="inline-block px-9 py-4 rounded-full font-semibold text-black bg-white text-base transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             Book a Demo →
           </Link>

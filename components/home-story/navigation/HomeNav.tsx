@@ -74,8 +74,7 @@ export default function HomeNav() {
           </Link>
           <Link
             href={BOOK_DEMO_HREF}
-            className="px-4 py-2 rounded-full text-sm font-semibold text-black transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-            style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+            className="px-4 py-2 rounded-full text-sm font-semibold text-black bg-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             Book a Demo
           </Link>
@@ -86,8 +85,7 @@ export default function HomeNav() {
               never hidden behind the hamburger (Part 14). */}
           <Link
             href={BOOK_DEMO_HREF}
-            className="px-3.5 py-2 rounded-full text-xs font-semibold text-black"
-            style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+            className="px-3.5 py-2 rounded-full text-xs font-semibold text-black bg-white"
           >
             Book a Demo
           </Link>

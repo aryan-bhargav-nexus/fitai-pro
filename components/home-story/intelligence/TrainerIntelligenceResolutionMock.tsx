@@ -90,7 +90,7 @@ export default function TrainerIntelligenceResolutionMock() {
           <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/8 border border-accent/25 text-accent">
             Acknowledge
           </span>
-          <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black bg-accent-gradient">
+          <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black bg-white">
             Mark Actioned
           </span>
           <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-fg/3 border border-border text-fg/40">

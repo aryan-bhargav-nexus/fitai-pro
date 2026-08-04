@@ -19,10 +19,7 @@ const SIZE_CLASSES: Record<NonNullable<WordmarkProps['size']>, string> = {
 // exists there is exactly one place to swap it in.
 export default function Wordmark({ href = '/', size = 'md', className = '' }: WordmarkProps) {
   const mark = (
-    <span
-      className={`font-syne font-black bg-accent-gradient ${SIZE_CLASSES[size]} ${className}`}
-      style={{ WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
-    >
+    <span className={`font-syne font-black text-white ${SIZE_CLASSES[size]} ${className}`}>
       Vytal
     </span>
   )

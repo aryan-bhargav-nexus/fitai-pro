@@ -106,7 +106,7 @@ export default function TrainerIntelligenceHeroMock() {
           <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/[0.08] border border-accent/25 text-accent">
             Acknowledge
           </span>
-          <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+          <span className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-black bg-white">
             Mark Actioned
           </span>
           <span className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-fg/[0.03] border border-border text-fg/40">

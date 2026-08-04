@@ -49,7 +49,7 @@ export default function MemberProfileMock() {
     >
       <div className="flex items-center gap-3 mb-5">
         <div
-          className="w-11 h-11 rounded-full flex items-center justify-center font-syne font-bold text-black shrink-0 bg-accent-gradient"
+          className="w-11 h-11 rounded-full flex items-center justify-center font-syne font-bold text-black shrink-0 bg-white"
         >
           {member.name.split(' ').map(n => n[0]).join('')}
         </div>
