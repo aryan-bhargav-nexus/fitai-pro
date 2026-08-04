@@ -47,7 +47,7 @@ export function TableRow({ context = 'individual', className, children, ...props
 
 export function TableHeaderCell({ className, children, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th className={clsx('px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-white/50', className)} {...props}>
+    <th className={clsx('px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-white/40', className)} {...props}>
       {children}
     </th>
   )
@@ -55,7 +55,7 @@ export function TableHeaderCell({ className, children, ...props }: ThHTMLAttribu
 
 export function TableCell({ className, children, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td className={clsx('px-4 py-3 align-middle text-white/90', className)} {...props}>
+    <td className={clsx('px-4 py-3.5 align-middle text-white/90 text-sm', className)} {...props}>
       {children}
     </td>
   )

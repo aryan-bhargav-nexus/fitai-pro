@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { LayoutDashboard, Users, ScanLine, Dumbbell, Settings, HelpCircle } from 'lucide-react'
 import { resolveBrandTokens } from '@/lib/design/theme'
+import Sidebar, { type SidebarNavItem } from '@/components/shell/Sidebar'
 import WorkspaceHeader from '@/components/shell/WorkspaceHeader'
 import CommandPalette, { type CommandPaletteItem } from '@/components/ui/CommandPalette'
 import type { BreadcrumbItem } from '@/components/ui/Breadcrumb'
@@ -19,14 +21,12 @@ interface GymShellProps {
   children: React.ReactNode
 }
 
-// Vytal OS Milestone 2 (docs/specs/vytal-os-specification.md §6, §18) —
-// the gym owner/trainer dashboard's real application shell, replacing the
-// header + max-width wrapper GymDashboardClient previously owned directly.
-// No sidebar yet: today's Attention/Members/Plan Review sections are
-// client-state tabs inside GymDashboardClient, not routes (that promotion
-// is spec §33 Milestone 4/5) — a sidebar linking to non-existent routes
-// would be exactly the "invented navigation" this spec warns against, so
-// this shell is header + content only until those routes exist.
+// Vytal V2 Milestone 3 — the gym owner/trainer dashboard's application
+// shell, rebuilt around a persistent sidebar (reference design language)
+// in place of the prior header-only layout. Sidebar destinations map to the
+// dashboard's own client-state tabs (Attention/Members/Plan Review — see
+// GymDashboardClient) and real routes; no invented navigation to
+// non-existent pages.
 export default function GymShell({ gymName, roleLabel, userName, onSignOut, breadcrumbs, commandItems = [], children }: GymShellProps) {
   const tokens = resolveBrandTokens('gym')
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -49,8 +49,19 @@ export default function GymShell({ gymName, roleLabel, userName, onSignOut, brea
     { id: 'shell-sign-out', label: 'Sign out', onSelect: onSignOut },
   ]
 
+  const navItems: SidebarNavItem[] = [
+    { href: '/gym-dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/gym-dashboard?tab=members', label: 'Members', icon: Users },
+    { href: '/gym-dashboard?tab=intelligence', label: 'Attention', icon: ScanLine },
+    { href: '/gym-dashboard?tab=ai_queue', label: 'Plan Review', icon: Dumbbell },
+  ]
+  const secondaryNavItems: SidebarNavItem[] = [
+    { href: '/profile', label: 'Settings', icon: Settings },
+    { href: '/support', label: 'Help & Support', icon: HelpCircle },
+  ]
+
   return (
-    <div className="min-h-screen" style={{ background: tokens.background }}>
+    <div className="min-h-screen flex" style={{ background: tokens.background }}>
       {/* Skip-link, matching IndividualShell/GymMemberShell (§27). */}
       <a
         href="#main-content"
@@ -60,25 +71,37 @@ export default function GymShell({ gymName, roleLabel, userName, onSignOut, brea
         Skip to content
       </a>
 
-      <WorkspaceHeader
+      <Sidebar
         context="gym"
-        title={gymName}
-        subtitle={roleLabel}
-        breadcrumbs={breadcrumbs}
-        onOpenSearch={() => setPaletteOpen(true)}
-        showNotifications
+        logoLabel="VYTAL"
+        items={navItems}
+        secondaryItems={secondaryNavItems}
+        userName={userName || gymName}
+        userSubtitle={roleLabel}
         userInitial={firstName.charAt(0).toUpperCase()}
-        userMenuItems={[
-          { label: 'Profile', onSelect: () => { window.location.href = '/profile' } },
-          { label: 'Sign out', tone: 'danger', onSelect: onSignOut },
-        ]}
       />
 
-      {/* Consistent content container (§6): max-w-7xl for this data-dense
-          surface, one shared horizontal/vertical padding scale. */}
-      <main id="main-content" className="px-4 md:px-6 py-8">
-        <div className="max-w-7xl mx-auto">{children}</div>
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        <WorkspaceHeader
+          context="gym"
+          title={gymName}
+          subtitle={roleLabel}
+          breadcrumbs={breadcrumbs}
+          onOpenSearch={() => setPaletteOpen(true)}
+          showNotifications
+          userInitial={firstName.charAt(0).toUpperCase()}
+          userMenuItems={[
+            { label: 'Profile', onSelect: () => { window.location.href = '/profile' } },
+            { label: 'Sign out', tone: 'danger', onSelect: onSignOut },
+          ]}
+        />
+
+        {/* Consistent content container (§6): max-w-7xl for this data-dense
+            surface, one shared horizontal/vertical padding scale. */}
+        <main id="main-content" className="flex-1 px-4 md:px-6 py-8">
+          <div className="max-w-7xl mx-auto">{children}</div>
+        </main>
+      </div>
 
       <CommandPalette
         open={paletteOpen}

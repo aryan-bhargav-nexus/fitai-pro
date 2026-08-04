@@ -16,6 +16,9 @@ import AttendanceHeatmap from '@/components/member/AttendanceHeatmap'
 import MemberStreakBadge from '@/components/gym/MemberStreakBadge'
 import MemberCheckinHistory from '@/components/gym/MemberCheckinHistory'
 import MemberTimeline from '@/components/gym/MemberTimeline'
+import WorkoutPlanEditor from '@/components/gym/plan-editor/WorkoutPlanEditor'
+import NutritionPlanEditor from '@/components/gym/plan-editor/NutritionPlanEditor'
+import AssessmentEditor from '@/components/gym/plan-editor/AssessmentEditor'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import { getLabels } from '@/lib/audience-labels'
 import type { InBodyReport } from '@/types'
@@ -285,7 +288,7 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
           <div className="space-y-4">
             {!isEditingPlan && !showHistory && (
               <div className="flex gap-2">
-                <button onClick={startEditing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: `${tokens.accent}14`, border: `1px solid ${tokens.accent}40`, color: tokens.accent }}>✏️ Edit raw plan</button>
+                <button onClick={startEditing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: `${tokens.accent}14`, border: `1px solid ${tokens.accent}40`, color: tokens.accent }}>✏️ Edit plan</button>
                 <button onClick={loadPlanHistory} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}>🕐 History</button>
               </div>
             )}
@@ -293,7 +296,7 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
             {isEditingPlan && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.textMuted }}>Editing plan (raw)</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.textMuted }}>Editing plan</span>
                   <div className="flex gap-2">
                     <button onClick={() => setIsEditingPlan(false)} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: `1px solid ${tokens.border}`, color: tokens.textMuted }}>Cancel</button>
                     <button onClick={savePlanChanges} disabled={savingPlan} className="px-3 py-1.5 rounded-xl text-xs font-bold text-black flex items-center gap-1.5" style={{ background: tokens.accentGradient }}>
@@ -311,13 +314,9 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
                     { value: 'nutrition', label: 'Nutrition' },
                   ]}
                 />
-                <textarea
-                  value={editTab === 'assessment' ? editAssessment : editTab === 'workout' ? editWorkout : editNutrition}
-                  onChange={e => { if (editTab === 'assessment') setEditAssessment(e.target.value); else if (editTab === 'workout') setEditWorkout(e.target.value); else setEditNutrition(e.target.value) }}
-                  rows={18}
-                  className="w-full text-sm font-mono rounded-xl p-4 resize-none outline-none"
-                  style={{ background: tokens.surface, border: `1px solid ${tokens.accent}4D`, color: tokens.textPrimary }}
-                />
+                {editTab === 'assessment' && <AssessmentEditor value={editAssessment} onChange={setEditAssessment} context="gym" />}
+                {editTab === 'workout' && <WorkoutPlanEditor value={editWorkout} onChange={setEditWorkout} context="gym" />}
+                {editTab === 'nutrition' && <NutritionPlanEditor value={editNutrition} onChange={setEditNutrition} context="gym" />}
               </div>
             )}
 

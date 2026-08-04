@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
@@ -21,6 +21,7 @@ import CoachTip from '@/components/ui/CoachTip'
 import Checkbox from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
 import Pagination from '@/components/ui/Pagination'
+import StatCard from '@/components/ui/StatCard'
 import GymShell from '@/components/gym/GymShell'
 import { useSortableColumns } from '@/lib/hooks/useSortableColumns'
 
@@ -80,6 +81,7 @@ const QR_LIFETIME = 60
 
 export default function GymDashboardClient({ ownerProfile, gymName, audience = 'gym', initialMembers, trainers }: Props) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const supabase = createClient()
   const L = getLabels(audience)
   const isOwner = ownerProfile.role === 'gym_owner'
@@ -89,7 +91,17 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   // The Action Centre ("Attention") is the landing experience (Session 2,
   // Part 3): "who needs me today" is the first thing an owner/trainer sees,
   // not the full roster — the roster is still one click away.
-  const [dashTab, setDashTab] = useState<'intelligence' | 'members' | 'ai_queue'>('intelligence')
+  // Vytal V2 Milestone 3 — now URL-synced (`?tab=`), same pattern as
+  // MemberWorkspaceClient, so the sidebar's Members/Attention/Plan Review
+  // links actually land on the right tab instead of always the default.
+  const initialDashTab = (searchParams.get('tab') as 'intelligence' | 'members' | 'ai_queue') || 'intelligence'
+  const [dashTab, setDashTabState] = useState<'intelligence' | 'members' | 'ai_queue'>(initialDashTab)
+  const setDashTab = (t: 'intelligence' | 'members' | 'ai_queue') => {
+    setDashTabState(t)
+    const url = new URL(window.location.href)
+    url.searchParams.set('tab', t)
+    router.replace(url.pathname + url.search, { scroll: false })
+  }
 
   // --- member list state ---
   const [members, setMembers] = useState(initialMembers)
@@ -546,28 +558,16 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
 
         {/* ── OVERVIEW (secondary KPIs) ── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-          {[
-            { label: `Total ${L.members}`, value: stats.total, icon: '👥', delta: null as number | null },
-            { label: 'Plans Generated', value: stats.plansGenerated, icon: '📋', delta: null },
-            { label: 'This Month', value: stats.thisMonth, icon: '📅', delta: stats.thisMonthDelta },
-            { label: 'Avg BCA Score', value: stats.avgScore || '—', icon: '🏆', delta: null },
-          ].map((s, i) => (
-            <div key={i} className="rounded-2xl p-4" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
-              <div className="flex items-start justify-between">
-                <div className="text-lg mb-1.5 opacity-80">{s.icon}</div>
-                {s.delta !== null && s.delta !== 0 && (
-                  <span
-                    className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-full"
-                    style={{ color: s.delta > 0 ? tokens.success : tokens.textMuted, background: s.delta > 0 ? `${tokens.success}14` : tokens.surfaceSubtle }}
-                  >
-                    {s.delta > 0 ? '↑' : '↓'} {Math.abs(s.delta)} vs last month
-                  </span>
-                )}
-              </div>
-              <div className="font-mono font-bold text-xl" style={{ color: tokens.textPrimary }}>{s.value}</div>
-              <div className="text-xs mt-1" style={{ color: tokens.textMuted }}>{s.label}</div>
-            </div>
-          ))}
+          <StatCard context="gym" label={`Total ${L.members}`} value={stats.total} />
+          <StatCard context="gym" label="Plans Generated" value={stats.plansGenerated} />
+          <StatCard
+            context="gym"
+            label="This Month"
+            value={stats.thisMonth}
+            delta={stats.thisMonthDelta !== 0 ? `${stats.thisMonthDelta > 0 ? '↑' : '↓'} ${Math.abs(stats.thisMonthDelta)} vs last month` : undefined}
+            deltaTone={stats.thisMonthDelta > 0 ? 'success' : 'muted'}
+          />
+          <StatCard context="gym" label="Avg BCA Score" value={stats.avgScore || '—'} />
         </div>
 
         {/* ── MEMBERS TAB ── */}
