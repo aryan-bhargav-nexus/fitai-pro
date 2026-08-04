@@ -1,44 +1,37 @@
-// Vytal OS Phase 0 — primitive token layer. Raw values only, no semantic
+// VYTAL Brand Kit v1.0 — primitive token layer. Raw values only, no semantic
 // meaning attached (that's semantic.ts / the CSS custom properties in
-// globals.css). Existing brand hex values (accent blue #3B82F6, accent
-// cyan #22D3EE, status colors) are the anchors for every ramp below —
-// nothing here invents a new brand color, it only extends each anchor into
-// a full scale so semantic tokens have shades to resolve to.
+// globals.css). Anchors: primary #0E0E10, surface #151618, elevated #1E1F23,
+// border #2A2C31, text-high #F5F5F7, text-medium #A1A3AD, accent #3B82F6,
+// success #23C55E, warning #F59E0B, danger #EF4444, info #3B82F6.
 
 export const neutral = {
-  0: '#000000',
-  50: '#0a0a0a',
-  100: '#111111',
-  150: '#161616',
-  200: '#1a1a1a',
-  300: '#2a2a2a',
-  400: '#4a4a4a',
-  500: '#6b6b6b',
-  600: '#9ca3af',
-  700: '#c4c4c4',
-  800: '#e5e5e5',
-  900: '#f5f5f5',
-  950: '#fafafa',
+  0: '#0e0e10', // primary
+  50: '#121214',
+  100: '#151618', // surface
+  150: '#191a1d',
+  200: '#1e1f23', // elevated
+  300: '#2a2c31', // border
+  400: '#4a4d54',
+  500: '#6b6e76',
+  600: '#a1a3ad', // text-medium
+  700: '#c4c6cc',
+  800: '#e5e6e9',
+  900: '#f5f5f7', // text-high
+  950: '#fafafb',
   1000: '#ffffff',
 } as const
 
 export const blue = {
   400: '#60A5FA',
-  500: '#3B82F6', // brand accent (anchor)
+  500: '#3B82F6', // brand accent (anchor) — single electric-blue accent, no secondary
   600: '#2563EB',
   700: '#1D4ED8',
 } as const
 
-export const cyan = {
-  400: '#22D3EE', // brand accent secondary (anchor)
-  500: '#06B6D4',
-  600: '#0891B2',
-} as const
-
 export const emerald = {
   400: '#4ADE80',
-  500: '#10B981', // success anchor
-  600: '#059669',
+  500: '#23C55E', // success anchor
+  600: '#16A34A',
 } as const
 
 export const amber = {

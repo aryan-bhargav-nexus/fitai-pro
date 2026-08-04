@@ -43,8 +43,7 @@ export default function IndividualNav() {
     <header
       className="fixed top-0 left-0 right-0 z-50 transition-colors duration-300"
       style={{
-        background: scrolled ? 'rgb(var(--color-background) / 0.85)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(18px)' : 'none',
+        background: scrolled ? 'rgb(var(--color-background))' : 'transparent',
         borderBottom: scrolled ? `1px solid ${INDIVIDUAL_COLORS.cardBorder}` : '1px solid transparent',
       }}
     >

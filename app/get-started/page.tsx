@@ -109,7 +109,7 @@ function GetStartedInner() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-5xl mx-auto px-6 py-14">
-        <Link href="/" className="font-syne font-black text-3xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</Link>
+        <Link href="/" className="font-syne font-black text-3xl" style={{ background: '#3B82F6', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</Link>
 
         <h1 className="font-syne font-black text-3xl md:text-4xl text-white mt-10 mb-2">Set up {meta.title}</h1>
         <p className="text-white/40 mb-10">Pick a plan, create your account, and pay — your dashboard opens the moment payment clears.</p>

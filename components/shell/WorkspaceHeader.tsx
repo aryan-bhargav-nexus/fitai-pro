@@ -42,7 +42,7 @@ export default function WorkspaceHeader({
   return (
     <header
       className="sticky top-0 z-30 px-4 md:px-6 py-3.5"
-      style={{ background: `${tokens.background}E6`, backdropFilter: 'blur(12px)', borderBottom: `1px solid ${tokens.border}` }}
+      style={{ background: tokens.background, borderBottom: `1px solid ${tokens.border}` }}
     >
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">

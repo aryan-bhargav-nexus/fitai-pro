@@ -313,7 +313,7 @@ export default function OnboardPage() {
             <div className="w-full h-1.5 rounded-full bg-border">
               <motion.div
                 className="h-full rounded-full"
-                style={{ background: 'linear-gradient(90deg, #3B82F6, #22D3EE)' }}
+                style={{ background: '#3B82F6' }}
                 animate={{ width: `${progress}%` }}
                 transition={{ duration: 0.8, ease: 'easeInOut' }}
               />
@@ -331,13 +331,13 @@ export default function OnboardPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <div className="sticky top-0 z-10 px-6 py-4 border-b border-border bg-background/90" style={{ backdropFilter: 'blur(12px)' }}>
+      <div className="sticky top-0 z-10 px-6 py-4 border-b border-border bg-background">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div className="flex flex-col leading-tight">
             <div
               className="font-syne font-black text-xl"
               style={{
-                background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                background: '#3B82F6',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -546,7 +546,7 @@ export default function OnboardPage() {
                     setStep(2)
                   }}
                   className="w-full py-4 rounded-xl font-bold text-black text-base"
-                  style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 30px rgba(59,130,246,0.3)' }}
+                  style={{ background: '#3B82F6', boxShadow: '0 0 30px rgba(59,130,246,0.3)' }}
                 >
                   Continue →
                 </button>
@@ -737,7 +737,7 @@ export default function OnboardPage() {
                       setStep(3)
                     }}
                     className="flex-[2] py-4 rounded-xl font-bold text-black text-base"
-                    style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 30px rgba(59,130,246,0.3)' }}
+                    style={{ background: '#3B82F6', boxShadow: '0 0 30px rgba(59,130,246,0.3)' }}
                   >
                     Continue →
                   </button>
@@ -822,7 +822,7 @@ export default function OnboardPage() {
                     disabled={!imageFile}
                     className="flex-[2] py-4 rounded-xl font-bold text-black text-base transition-all duration-300"
                     style={{
-                      background: imageFile ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'rgba(59,130,246,0.3)',
+                      background: imageFile ? '#3B82F6' : 'rgba(59,130,246,0.3)',
                       boxShadow: imageFile ? '0 0 40px rgba(59,130,246,0.5)' : 'none',
                     }}
                   >

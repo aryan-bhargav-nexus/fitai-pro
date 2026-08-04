@@ -1,22 +1,20 @@
-// Vytal for Personal Trainers — unified with the single Vytal brand palette
-// used across all marketing sites (same accent, gradient, and near-black
-// base as the shared Tailwind tokens: accent.DEFAULT #3B82F6, accent.light
-// #22D3EE). Kept as its own module so trainers components don't need to
-// import Tailwind config directly, but the values now match exactly.
+// VYTAL Brand Kit v1.0 — Personal Trainers surface, unified with the single
+// brand palette used across the whole product (accent.DEFAULT #3B82F6, no
+// secondary accent). Kept as its own module so trainers components don't
+// need to import Tailwind config directly.
 export const TRAINER_COLORS = {
-  bg: '#000000',
-  card: '#0a0a0a',
-  cardBorder: 'rgba(255,255,255,0.08)',
+  bg: '#0E0E10',
+  card: '#151618',
+  cardBorder: '#2A2C31',
   accent: '#3B82F6',
   accentSoft: 'rgba(59,130,246,0.12)',
-  gradient: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
-  textMuted: 'rgba(255,255,255,0.5)',
-  textFaint: 'rgba(255,255,255,0.3)',
+  gradient: '#3B82F6',
+  textMuted: '#A1A3AD',
+  textFaint: 'rgba(245,245,247,0.3)',
 } as const
 
+// Brand kit calls for almost no glassmorphism — solid bordered surface.
 export const glassCard = {
-  background: 'rgba(10,10,10,0.6)',
+  background: TRAINER_COLORS.card,
   border: `1px solid ${TRAINER_COLORS.cardBorder}`,
-  backdropFilter: 'blur(20px)',
-  WebkitBackdropFilter: 'blur(20px)',
 } as const

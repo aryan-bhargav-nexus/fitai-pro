@@ -56,7 +56,7 @@ export default function MemberNavigation({ items, context = 'individual', varian
   return (
     <nav
       className="md:hidden fixed bottom-0 left-0 right-0 z-20 flex items-stretch"
-      style={{ background: `${tokens.background}F2`, backdropFilter: 'blur(12px)', borderTop: `1px solid ${tokens.border}`, paddingBottom: 'env(safe-area-inset-bottom)' }}
+      style={{ background: tokens.background, borderTop: `1px solid ${tokens.border}`, paddingBottom: 'env(safe-area-inset-bottom)' }}
       aria-label="Primary"
     >
       {items.map(item => {

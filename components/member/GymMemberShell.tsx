@@ -123,7 +123,7 @@ export default function GymMemberShell({ name, userId, gymName, hasPlans, childr
           {/* Mobile top bar */}
           <header
             className="md:hidden flex items-center justify-between px-4 py-3.5 sticky top-0 z-20"
-            style={{ background: `${tokens.background}E6`, backdropFilter: 'blur(12px)', borderBottom: `1px solid ${tokens.border}` }}
+            style={{ background: tokens.background, borderBottom: `1px solid ${tokens.border}` }}
           >
             <div className="leading-tight">
               <span className="font-syne font-black text-lg block" style={{ background: tokens.accentGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>

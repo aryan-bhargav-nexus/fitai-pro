@@ -1,6 +1,6 @@
 'use client'
 
-import { neutral, blue, cyan } from '@/lib/design/primitives'
+import { neutral, blue } from '@/lib/design/primitives'
 
 interface LoadingSpinnerProps {
   size?: number
@@ -37,17 +37,11 @@ export default function LoadingSpinner({ size = 40, className = '' }: LoadingSpi
         cy="20"
         r="16"
         fill="none"
-        stroke="url(#spinnerGrad)"
+        stroke={blue[500]}
         strokeWidth="3"
         strokeLinecap="round"
         style={{ animation: 'dash 1.5s ease-in-out infinite', transformOrigin: 'center' }}
       />
-      <defs>
-        <linearGradient id="spinnerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={blue[500]} />
-          <stop offset="100%" stopColor={cyan[400]} />
-        </linearGradient>
-      </defs>
     </svg>
   )
 }

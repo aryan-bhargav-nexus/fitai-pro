@@ -32,7 +32,7 @@ export async function sendErrorAlertEmail(
 <html><head><meta charset="utf-8"><style>
   body { font-family: Inter, -apple-system, sans-serif; background:#000; color:#fff; margin:0; padding:0; }
   .container { max-width:600px; margin:0 auto; padding:40px 20px; }
-  .logo { font-size:22px; font-weight:800; background:linear-gradient(135deg,#3B82F6,#22D3EE); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .logo { font-size:22px; font-weight:800; background:#3B82F6; -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
   .badge { display:inline-block; background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3); font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:1px; margin:16px 0; }
   .card { background:#111; border:1px solid #1a1a1a; border-radius:12px; padding:24px; margin:16px 0; }
   .msg { font-family:monospace; color:#f87171; font-size:14px; background:#0a0a0a; padding:12px 16px; border-radius:8px; border:1px solid #1a1a1a; word-break:break-word; }
@@ -84,7 +84,7 @@ export async function sendFoundingPartnerEmail(data: {
     to: ['get.vital.ai@gmail.com', ADMIN_ALERT_EMAIL],
     subject: `🚀 Founding Partner application — ${data.businessName || data.name}`,
     html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
-      <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
+      <div style="font-size:20px;font-weight:800;background:#3B82F6;-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
       <h2 style="margin:16px 0 4px">New Founding Partner application</h2>
       <table style="font-size:14px;margin-top:12px;border-collapse:collapse">${rows}</table>
     </body></html>`,
@@ -122,7 +122,7 @@ export async function sendDemoRequestEmail(data: {
     to: ['get.vital.ai@gmail.com', ADMIN_ALERT_EMAIL],
     subject: `📅 Demo request — ${data.gymName || data.name}`,
     html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
-      <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
+      <div style="font-size:20px;font-weight:800;background:#3B82F6;-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
       <h2 style="margin:16px 0 4px">New demo request</h2>
       <table style="font-size:14px;margin-top:12px;border-collapse:collapse">${rows}</table>
     </body></html>`,
@@ -141,7 +141,7 @@ export async function sendDemoConfirmationEmail(data: { name: string; email: str
     to: data.email,
     subject: `We've got your demo request, ${firstName}`,
     html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#0a0a0a;color:#fff;margin:0;padding:32px">
-      <div style="font-size:20px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#22D3EE);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
+      <div style="font-size:20px;font-weight:800;background:#3B82F6;-webkit-background-clip:text;-webkit-text-fill-color:transparent">Vytal</div>
       <h2 style="margin:16px 0 8px">Thanks, ${escapeHtml(firstName)} — we've got it.</h2>
       <p style="color:#888;line-height:1.6">Your demo request${data.gymName ? ` for ${escapeHtml(data.gymName)}` : ''} has been received. Our team will reach out shortly to schedule a time.</p>
       <p style="color:#888;line-height:1.6">In the meantime, feel free to reply to this email with any questions.</p>
@@ -168,7 +168,7 @@ function trialReminderHtml(opts: { firstName: string; headline: string; selected
   const body = `You're currently enjoying Vytal Starter during your free trial. Your selected ${opts.selectedPlanLabel} subscription is scheduled to begin on ${opts.chargeDate} at ${inr}/month.`
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#071018;color:#fff;margin:0;padding:0">
     <div style="max-width:560px;margin:0 auto;padding:40px 24px">
-      <div style="font-size:22px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#10B981);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:28px">Vytal</div>
+      <div style="font-size:22px;font-weight:800;background:#3B82F6;-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:28px">Vytal</div>
       <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:28px">
         <h1 style="font-size:22px;font-weight:700;margin:0 0 12px;color:#fff">Hi ${escapeHtml(opts.firstName)}, ${escapeHtml(opts.headline)}</h1>
         <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">${escapeHtml(body)}</p>
@@ -179,7 +179,7 @@ function trialReminderHtml(opts: { firstName: string; headline: string; selected
           <tr><td style="padding:6px 0;color:#6B7280">First charge</td><td style="padding:6px 0;color:#fff;text-align:right">${escapeHtml(opts.chargeDate)}</td></tr>
         </table>
         <p style="color:#6B7280;line-height:1.7;margin:0 0 16px;font-size:13px">Your subscription will renew automatically each month according to your payment authorization, until you cancel. You can manage or cancel any time from Settings.</p>
-        <a href="${APP_URL}/individual/app/subscription" style="display:inline-block;background:linear-gradient(135deg,#3B82F6,#10B981);color:#000;font-weight:700;padding:14px 28px;border-radius:10px;text-decoration:none;font-size:14px;margin-top:8px">Manage subscription →</a>
+        <a href="${APP_URL}/individual/app/subscription" style="display:inline-block;background:#3B82F6;color:#000;font-weight:700;padding:14px 28px;border-radius:10px;text-decoration:none;font-size:14px;margin-top:8px">Manage subscription →</a>
       </div>
       <p style="color:#374151;font-size:12px;margin-top:28px">© ${new Date().getFullYear()} Vytal.</p>
     </div>
@@ -241,13 +241,13 @@ export async function sendLaunchAnnouncementEmail(data: { to: string; firstName:
     subject: 'Vytal Individual is officially live.',
     html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Inter,-apple-system,sans-serif;background:#071018;color:#fff;margin:0;padding:0">
       <div style="max-width:560px;margin:0 auto;padding:40px 24px">
-        <div style="font-size:22px;font-weight:800;background:linear-gradient(135deg,#3B82F6,#10B981);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:28px">Vytal</div>
+        <div style="font-size:22px;font-weight:800;background:#3B82F6;-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:28px">Vytal</div>
         <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:28px">
           <h1 style="font-size:24px;font-weight:700;margin:0 0 16px;color:#fff">Your fitness should understand you.</h1>
           <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">Hi ${escapeHtml(firstName)}, the wait is over.</p>
           <p style="color:#9CA3AF;line-height:1.7;margin:0 0 16px">Vytal Individual is now live — a personal fitness intelligence system designed to understand your goals, training, nutrition and progress, and adapt as you do.</p>
           <p style="color:#9CA3AF;line-height:1.7;margin:0 0 24px">Meet VYRA, powered by Vytal Intelligence — your AI fitness companion that understands your Vytal journey and helps you make sense of and adapt your training and nutrition as life changes.</p>
-          <a href="${APP_URL}/individual" style="display:inline-block;background:linear-gradient(135deg,#3B82F6,#10B981);color:#000;font-weight:700;padding:16px 32px;border-radius:12px;text-decoration:none;font-size:16px">Get Started →</a>
+          <a href="${APP_URL}/individual" style="display:inline-block;background:#3B82F6;color:#000;font-weight:700;padding:16px 32px;border-radius:12px;text-decoration:none;font-size:16px">Get Started →</a>
         </div>
         <p style="color:#374151;font-size:12px;margin-top:28px">© ${new Date().getFullYear()} Vytal. This email was sent to ${escapeHtml(data.to)} because you joined the Vytal Individual waitlist. <a href="mailto:get.vital.ai@gmail.com?subject=Unsubscribe" style="color:#4B5563">Unsubscribe</a></p>
       </div>
@@ -276,13 +276,13 @@ export async function sendWelcomeEmail(
   <style>
     body { font-family: Inter, -apple-system, sans-serif; background: #000; color: #fff; margin: 0; padding: 0; }
     .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
-    .logo { font-size: 28px; font-weight: 800; background: linear-gradient(135deg, #3B82F6, #22D3EE); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
+    .logo { font-size: 28px; font-weight: 800; background: #3B82F6; -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
     .card { background: #111; border: 1px solid #1a1a1a; border-radius: 16px; padding: 32px; margin: 24px 0; }
     h1 { font-size: 28px; font-weight: 700; margin: 0 0 16px; }
     p { color: #888; line-height: 1.6; margin: 0 0 16px; }
     .cred-label { font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
     .cred-value { font-family: monospace; font-size: 16px; color: #3B82F6; background: #0a0a0a; padding: 12px 16px; border-radius: 8px; border: 1px solid #1a1a1a; margin-bottom: 16px; }
-    .btn { display: inline-block; background: linear-gradient(135deg, #3B82F6, #22D3EE); color: #000; font-weight: 700; padding: 16px 32px; border-radius: 12px; text-decoration: none; font-size: 16px; margin: 16px 0; }
+    .btn { display: inline-block; background: #3B82F6; color: #000; font-weight: 700; padding: 16px 32px; border-radius: 12px; text-decoration: none; font-size: 16px; margin: 16px 0; }
     .footer { color: #333; font-size: 12px; margin-top: 40px; }
     .steps { counter-reset: step; }
     .step { display: flex; gap: 16px; margin-bottom: 20px; }
@@ -363,7 +363,7 @@ export async function sendPlanReadyEmail(
   <style>
     body { font-family: Inter, -apple-system, sans-serif; background: #000; color: #fff; margin: 0; padding: 0; }
     .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
-    .logo { font-size: 24px; font-weight: 800; background: linear-gradient(135deg, #3B82F6, #22D3EE); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
+    .logo { font-size: 24px; font-weight: 800; background: #3B82F6; -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 32px; }
     .badge { display: inline-block; background: #3B82F6; color: #000; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px; }
     h1 { font-size: 26px; font-weight: 700; margin: 0 0 8px; }
     h2 { font-size: 18px; font-weight: 600; color: #3B82F6; margin: 32px 0 16px; border-bottom: 1px solid #1a1a1a; padding-bottom: 8px; }

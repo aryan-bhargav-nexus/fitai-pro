@@ -197,7 +197,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => { navigator.clipboard.writeText(`Email: ${createdCreds.email}\nPassword: ${createdCreds.password}`); toast.success('Copied') }} className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium border border-border">Copy</button>
-                    <button onClick={() => { setCreatedCreds(null); setShowModal(false) }} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Done</button>
+                    <button onClick={() => { setCreatedCreds(null); setShowModal(false) }} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm" style={{ background: '#3B82F6' }}>Done</button>
                   </div>
                 </>
               ) : (
@@ -216,7 +216,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => setShowModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium border border-border">Cancel</button>
-                    <button onClick={createMember} disabled={creating} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+                    <button onClick={createMember} disabled={creating} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2" style={{ background: '#3B82F6' }}>
                       {creating ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Member →'}
                     </button>
                   </div>
@@ -241,7 +241,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => { navigator.clipboard.writeText(`Email: ${trainerCreds.email}\nPassword: ${trainerCreds.password}`); toast.success('Copied') }} className="flex-1 py-3 rounded-xl text-white/80 text-sm font-medium border border-border">Copy</button>
-                    <button onClick={() => { setTrainerCreds(null); setShowTrainerModal(false) }} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Done</button>
+                    <button onClick={() => { setTrainerCreds(null); setShowTrainerModal(false) }} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm" style={{ background: '#3B82F6' }}>Done</button>
                   </div>
                 </>
               ) : (
@@ -260,7 +260,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => setShowTrainerModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium border border-border">Cancel</button>
-                    <button onClick={createTrainer} disabled={creatingTrainer} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
+                    <button onClick={createTrainer} disabled={creatingTrainer} className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2" style={{ background: '#3B82F6' }}>
                       {creatingTrainer ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Trainer →'}
                     </button>
                   </div>

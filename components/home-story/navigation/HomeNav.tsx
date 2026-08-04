@@ -45,7 +45,7 @@ export default function HomeNav() {
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-300 border-b ${
-        scrolled ? 'bg-background/75 backdrop-blur-[18px] border-border' : 'bg-transparent border-transparent'
+        scrolled ? 'bg-background border-border' : 'bg-transparent border-transparent'
       }`}
     >
       <nav className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between" aria-label="Primary">

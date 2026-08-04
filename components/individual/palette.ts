@@ -1,31 +1,27 @@
-// Vytal Individual's color system — unified onto the single Vytal brand
-// accent (brand decision, Phase 5): the shared blue -> cyan gradient,
-// matching Gyms/Trainers exactly instead of the earlier deliberately-distinct
-// blue->emerald treatment. Export names are unchanged so nothing importing
-// this module breaks; `emerald` is kept as a name for backwards
-// compatibility but now points at the brand cyan (#22D3EE) rather than a
-// separate green accent. `bg` stays a near-black (not pure #000000) rather
-// than matching GYM_COLORS.bg exactly — this file is also the shared source
-// of truth for the Individual vs Gym *product* dashboards
-// (lib/design/memberTokens.ts, components/workout/palette.ts), which rely on
-// the two contexts resolving to visibly distinct backgrounds (see
-// __tests__/workoutPalette.test.ts, __tests__/uiPrimitives.test.ts) — that
-// product-level distinction is out of scope for this marketing pass.
+// VYTAL Brand Kit v1.0 — Individual's color system unified onto the single
+// brand accent. Export names are unchanged so nothing importing this module
+// breaks; `emerald` is kept as a name for backwards compatibility but now
+// points at the same blue accent rather than a separate hue — there is no
+// secondary accent in the brand kit. `bg` still stays slightly distinct
+// from GYM_COLORS.bg (per __tests__/workoutPalette.test.ts,
+// __tests__/uiPrimitives.test.ts, which assert Individual vs Gym resolve to
+// visibly different backgrounds) but both are drawn from the same graphite
+// scale now instead of two unrelated palettes.
 export const INDIVIDUAL_COLORS = {
-  bg: '#071018',
-  card: '#111827',
-  cardBorder: 'rgba(255,255,255,0.08)',
+  bg: '#0B0C0E',
+  card: '#17181B',
+  cardBorder: '#2A2C31',
   cardBorderHover: 'rgba(59,130,246,0.35)',
   blue: '#3B82F6',
-  emerald: '#22D3EE',
-  gradient: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
-  textMuted: '#9CA3AF',
-  textFaint: '#5B6472',
+  emerald: '#3B82F6',
+  gradient: '#3B82F6',
+  textMuted: '#A1A3AD',
+  textFaint: '#6b6e76',
 } as const
 
+// Brand kit calls for almost no glassmorphism — solid bordered surface,
+// name kept so existing call sites don't need per-file changes.
 export const glassCard = {
-  background: 'rgba(17,24,39,0.55)',
+  background: INDIVIDUAL_COLORS.card,
   border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`,
-  backdropFilter: 'blur(20px)',
-  WebkitBackdropFilter: 'blur(20px)',
 } as const

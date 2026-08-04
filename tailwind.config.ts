@@ -72,7 +72,9 @@ const config: Config = {
         standard: '200ms',
       },
       backgroundImage: {
-        'accent-gradient': 'linear-gradient(135deg, #3B82F6 0%, #22D3EE 50%, #3B82F6 100%)',
+        // VYTAL Brand Kit v1.0 — "almost no gradients": both now resolve to
+        // a flat/radial single accent instead of the old blue->cyan sweep.
+        'accent-gradient': 'linear-gradient(135deg, #3B82F6 0%, #3B82F6 100%)',
         'accent-radial': 'radial-gradient(ellipse at center, rgba(59,130,246,0.15) 0%, transparent 70%)',
       },
       animation: {

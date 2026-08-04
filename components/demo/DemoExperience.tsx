@@ -71,9 +71,9 @@ export default function DemoExperience() {
   const [tab, setTab] = useState<Tab>('assessment')
 
   return (
-    <main className="bg-black min-h-screen">
-      <nav className="fixed top-0 left-0 right-0 z-50 px-5 py-4 flex items-center justify-between bg-background/60" style={{ backdropFilter: 'blur(16px)' }}>
-        <Link href="/" className="font-syne font-black text-2xl sm:text-3xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+    <main className="bg-background min-h-screen">
+      <nav className="fixed top-0 left-0 right-0 z-50 px-5 py-4 flex items-center justify-between bg-background border-b border-border">
+        <Link href="/" className="font-syne font-black text-2xl sm:text-3xl text-accent">
           Vytal
         </Link>
         <Link href="/book-demo" className="text-sm text-white/60 hover:text-white transition-colors">Book a demo</Link>

@@ -34,7 +34,7 @@ export default function ContextChooserClient({ options }: { options: ContextLabe
       >
         <div
           className="font-syne font-black text-2xl mb-2"
-          style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          style={{ background: '#3B82F6', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
         >
           Vytal
         </div>

@@ -306,7 +306,7 @@ export default function AdminClient({
       <div className="flex-1 min-w-0">
       <header
         className="sticky top-0 z-40 px-4 sm:px-6 py-4"
-        style={{ borderBottom: '1px solid rgb(var(--color-border))', background: 'rgba(0,0,0,0.95)', backdropFilter: 'blur(12px)' }}
+        style={{ borderBottom: '1px solid rgb(var(--color-border))', background: 'rgb(var(--color-background))' }}
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
@@ -314,7 +314,7 @@ export default function AdminClient({
               <div
                 className="font-syne font-black text-2xl"
                 style={{
-                  background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                  background: '#3B82F6',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}
@@ -392,7 +392,7 @@ export default function AdminClient({
               onClick={() => setActiveTab(tab.id)}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 whitespace-nowrap"
               style={{
-                background: activeTab === tab.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
+                background: activeTab === tab.id ? '#3B82F6' : 'transparent',
                 color: activeTab === tab.id ? '#000' : 'rgb(var(--color-fg) / 0.5)',
               }}
             >
@@ -417,7 +417,7 @@ export default function AdminClient({
               <button
                 onClick={() => setShowCreateGym(true)}
                 className="px-4 py-2 rounded-xl font-semibold text-sm text-black"
-                style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+                style={{ background: '#3B82F6' }}
               >
                 + Add Gym
               </button>
@@ -744,7 +744,7 @@ export default function AdminClient({
                       onClick={savePrompt}
                       disabled={savingPrompt}
                       className="px-5 py-2.5 rounded-xl font-semibold text-sm text-black flex items-center gap-2"
-                      style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+                      style={{ background: '#3B82F6' }}
                     >
                       {savingPrompt ? <><LoadingSpinner size={16} /> Saving...</> : 'Save Prompt'}
                     </button>
@@ -806,7 +806,7 @@ export default function AdminClient({
                     onClick={() => setPlanTab(t.id)}
                     className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
                     style={{
-                      background: planTab === t.id ? 'linear-gradient(135deg, #3B82F6, #22D3EE)' : 'transparent',
+                      background: planTab === t.id ? '#3B82F6' : 'transparent',
                       color: planTab === t.id ? '#000' : 'rgb(var(--color-fg) / 0.5)',
                     }}
                   >
@@ -877,7 +877,7 @@ export default function AdminClient({
                   onClick={createGym}
                   disabled={creating}
                   className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
-                  style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}
+                  style={{ background: '#3B82F6' }}
                 >
                   {creating ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Gym →'}
                 </button>

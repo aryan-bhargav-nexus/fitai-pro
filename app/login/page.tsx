@@ -187,7 +187,7 @@ export default function LoginPage() {
             <div
               className="font-syne font-black text-3xl mb-2"
               style={{
-                background: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                background: '#3B82F6',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -284,7 +284,7 @@ export default function LoginPage() {
               title={!allAgreed ? 'Please accept all three policies to continue' : undefined}
               className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3 mt-2"
               style={{
-                background: (loading || !allAgreed) ? 'rgb(var(--color-accent) / 0.4)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+                background: (loading || !allAgreed) ? 'rgb(var(--color-accent) / 0.4)' : '#3B82F6',
                 boxShadow: (loading || !allAgreed) ? 'none' : '0 0 30px rgba(59,130,246,0.3)',
                 cursor: (loading || !allAgreed) ? 'not-allowed' : 'pointer',
               }}

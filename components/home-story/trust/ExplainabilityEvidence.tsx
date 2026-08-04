@@ -31,7 +31,7 @@ export default function ExplainabilityEvidence() {
           <motion.div
             aria-hidden="true"
             className="absolute left-[7px] top-2 bottom-2 w-px origin-top"
-            style={{ background: 'linear-gradient(180deg, #3B82F6, #22D3EE)' }}
+            style={{ background: '#3B82F6' }}
             initial={{ scaleY: 0 }}
             whileInView={{ scaleY: 1 }}
             viewport={{ once: true, margin: '-60px' }}

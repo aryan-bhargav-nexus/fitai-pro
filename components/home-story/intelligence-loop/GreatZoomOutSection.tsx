@@ -303,7 +303,7 @@ function MobileZoomOutExperience() {
         <motion.div
           aria-hidden="true"
           className="absolute left-[15px] top-2 bottom-2 w-px origin-top"
-          style={{ background: 'linear-gradient(180deg, #3B82F6, #22D3EE)', scaleY: lineScaleY }}
+          style={{ background: '#3B82F6', scaleY: lineScaleY }}
         />
         <div className="space-y-3">
           {INTELLIGENCE_LOOP_STAGES.map((stage, i) => (

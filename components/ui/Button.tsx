@@ -38,7 +38,10 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export function variantStyle(variant: ButtonVariant, tokens: ReturnType<typeof resolveTokens>): CSSProperties {
   switch (variant) {
     case 'primary':
-      return { background: tokens.accentGradient, color: neutral[0] }
+      // Brand kit BUTTONS spec: Primary is monochrome (white fill, near-black
+      // text) — blue is reserved as the single accent for status/links/charts,
+      // never the default button fill.
+      return { background: neutral[1000], color: neutral[0] }
     case 'secondary':
       return { background: tokens.surface, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }
     case 'ghost':

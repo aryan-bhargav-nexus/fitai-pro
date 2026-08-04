@@ -165,7 +165,7 @@ export default function UpgradePage() {
           <button
             onClick={() => router.push('/individual/onboarding')}
             className="px-10 py-4 rounded-xl font-bold text-black text-base"
-            style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: '0 0 30px rgba(59,130,246,0.3)' }}
+            style={{ background: '#3B82F6', boxShadow: '0 0 30px rgba(59,130,246,0.3)' }}
           >
             Continue setup →
           </button>
@@ -226,7 +226,7 @@ export default function UpgradePage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-white font-semibold">{p.label}</span>
-                  {p.highlight && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full text-black" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>Popular</span>}
+                  {p.highlight && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full text-black" style={{ background: '#3B82F6' }}>Popular</span>}
                 </div>
                 <div className="mt-3 flex items-baseline gap-1">
                   <span className="font-syne font-black text-3xl text-white">{inr(p.priceInr)}</span>
@@ -254,7 +254,7 @@ export default function UpgradePage() {
           onClick={subscribe}
           disabled={phase === 'opening'}
           className="w-full sm:w-auto px-10 py-4 rounded-xl font-bold text-black text-base inline-flex items-center justify-center gap-3"
-          style={{ background: phase === 'opening' ? 'rgb(var(--color-accent) / 0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)', boxShadow: phase === 'opening' ? 'none' : '0 0 30px rgba(59,130,246,0.3)' }}
+          style={{ background: phase === 'opening' ? 'rgb(var(--color-accent) / 0.5)' : '#3B82F6', boxShadow: phase === 'opening' ? 'none' : '0 0 30px rgba(59,130,246,0.3)' }}
         >
           {phase === 'opening' ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Pay ${inr(selected?.priceInr || 0)} today →`)}
         </button>

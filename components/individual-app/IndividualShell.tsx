@@ -151,7 +151,7 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
         {/* Mobile top bar */}
         <header
           className="md:hidden flex items-center justify-between px-4 py-3.5 sticky top-0 z-20"
-          style={{ background: `${tokens.background}E6`, backdropFilter: 'blur(12px)', borderBottom: `1px solid ${tokens.border}` }}
+          style={{ background: tokens.background, borderBottom: `1px solid ${tokens.border}` }}
         >
           <span
             className="font-syne font-black text-lg"

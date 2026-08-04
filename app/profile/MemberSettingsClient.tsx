@@ -234,7 +234,7 @@ export default function MemberSettingsClient({ profile, userId, hasPlan = false,
     <div className="min-h-screen" style={{ background: tokens.background }}>
       <header
         className="sticky top-0 z-40 px-4 md:px-6 py-4"
-        style={{ borderBottom: `1px solid ${tokens.border}`, background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}
+        style={{ borderBottom: `1px solid ${tokens.border}`, background: tokens.background }}
       >
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <a href="/member-dashboard" className="text-sm transition-colors" style={{ color: tokens.textSecondary }}>← Back</a>

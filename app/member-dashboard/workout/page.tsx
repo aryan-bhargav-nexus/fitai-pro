@@ -30,7 +30,7 @@ export default async function GymMemberWorkoutPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 px-4 md:px-6 py-4 border-b border-border bg-background/90" style={{ backdropFilter: 'blur(12px)' }}>
+      <header className="sticky top-0 z-30 px-4 md:px-6 py-4 border-b border-border bg-background">
         <div className="max-w-2xl mx-auto">
           <Link href="/member-dashboard" className="text-sm text-white/50 hover:text-white transition-colors">← Dashboard</Link>
         </div>

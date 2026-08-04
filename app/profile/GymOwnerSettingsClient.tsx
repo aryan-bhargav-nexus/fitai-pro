@@ -98,7 +98,7 @@ export default function GymOwnerSettingsClient({ profile, gymName, gymType, trai
 
   return (
     <div className="min-h-screen" style={{ background: tokens.background }}>
-      <header className="sticky top-0 z-40 px-4 md:px-6 py-4" style={{ borderBottom: `1px solid ${tokens.border}`, background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}>
+      <header className="sticky top-0 z-40 px-4 md:px-6 py-4" style={{ borderBottom: `1px solid ${tokens.border}`, background: tokens.background }}>
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <a href="/gym-dashboard" className="text-sm transition-colors" style={{ color: tokens.textSecondary }}>← Back</a>
           <div className="font-syne font-bold text-sm tracking-wide" style={{ color: tokens.textPrimary }}>Settings</div>

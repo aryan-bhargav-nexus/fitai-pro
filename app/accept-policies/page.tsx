@@ -65,7 +65,7 @@ function AcceptPoliciesInner() {
   return (
     <div className="min-h-screen flex items-center justify-center px-6 py-12 bg-background">
       <div className="w-full max-w-md">
-        <Link href="/" className="font-syne font-black text-2xl" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</Link>
+        <Link href="/" className="font-syne font-black text-2xl" style={{ background: '#3B82F6', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</Link>
 
         <h1 className="font-syne font-black text-3xl text-white mt-8 mb-2">Before you continue</h1>
         <p className="text-white/40 mb-8">Vytal has updated how it discloses its data practices. Please review and confirm to keep using your account.</p>
@@ -86,7 +86,7 @@ function AcceptPoliciesInner() {
             disabled={submitting}
             className="w-full py-4 rounded-xl font-bold text-black text-base transition-all duration-300 flex items-center justify-center gap-3"
             style={{
-              background: submitting ? 'rgb(var(--color-accent) / 0.5)' : 'linear-gradient(135deg, #3B82F6, #22D3EE)',
+              background: submitting ? 'rgb(var(--color-accent) / 0.5)' : '#3B82F6',
               boxShadow: submitting ? 'none' : '0 0 30px rgba(59,130,246,0.3)',
             }}
           >

@@ -20,7 +20,7 @@ function ResetPasswordInner() {
   const isIndividual = searchParams.get('ctx') === 'individual'
   const backHref = isIndividual ? '/individual/login' : '/login'
   const brand = isIndividual ? 'Vytal Individual' : 'Vytal'
-  const gradient = isIndividual ? INDIVIDUAL_COLORS.gradient : 'linear-gradient(135deg, #3B82F6, #22D3EE)'
+  const gradient = isIndividual ? INDIVIDUAL_COLORS.gradient : '#3B82F6'
   const bg = isIndividual ? INDIVIDUAL_COLORS.bg : 'rgb(var(--color-background))'
   const cardStyle = isIndividual
     ? { background: INDIVIDUAL_COLORS.card, border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, outline: 'none' }

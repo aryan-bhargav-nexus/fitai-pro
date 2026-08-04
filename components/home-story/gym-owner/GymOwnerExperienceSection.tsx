@@ -43,7 +43,7 @@ function WorkflowProgressDemo() {
         <motion.div
           aria-hidden="true"
           className="absolute left-0 top-1/2 h-px w-full origin-left -translate-y-1/2"
-          style={{ background: 'linear-gradient(90deg, #3B82F6, #22D3EE)' }}
+          style={{ background: '#3B82F6' }}
           initial={reduceMotion ? { opacity: 1, scaleX: 1 } : { scaleX: 0 }}
           whileInView={{ scaleX: 1 }}
           viewport={{ once: true, margin: '-60px' }}

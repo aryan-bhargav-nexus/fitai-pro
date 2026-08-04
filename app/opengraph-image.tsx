@@ -21,7 +21,7 @@ export default function OpengraphImage() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#000000',
+          background: '#0E0E10',
         }}
       >
         <div
@@ -29,14 +29,12 @@ export default function OpengraphImage() {
             fontSize: 104,
             fontWeight: 900,
             display: 'flex',
-            backgroundImage: 'linear-gradient(135deg, #3B82F6, #22D3EE)',
-            backgroundClip: 'text',
-            color: 'transparent',
+            color: '#3B82F6',
           }}
         >
           Vytal
         </div>
-        <div style={{ fontSize: 32, color: 'rgba(255,255,255,0.65)', marginTop: 20, display: 'flex' }}>
+        <div style={{ fontSize: 32, color: '#A1A3AD', marginTop: 20, display: 'flex' }}>
           Member Intelligence for Gyms
         </div>
       </div>
