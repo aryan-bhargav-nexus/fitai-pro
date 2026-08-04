@@ -50,10 +50,10 @@ export default function GymShell({ gymName, roleLabel, userName, onSignOut, brea
   ]
 
   const navItems: SidebarNavItem[] = [
-    { href: '/gym-dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/gym-dashboard?tab=members', label: 'Members', icon: Users },
-    { href: '/gym-dashboard?tab=intelligence', label: 'Attention', icon: ScanLine },
-    { href: '/gym-dashboard?tab=ai_queue', label: 'Plan Review', icon: Dumbbell },
+    { href: '/gym-dashboard', label: 'Overview', icon: LayoutDashboard },
+    { href: '/gym-dashboard/members', label: 'Members', icon: Users },
+    { href: '/gym-dashboard/attention', label: 'Attention', icon: ScanLine },
+    { href: '/gym-dashboard/plan-review', label: 'Plan Review', icon: Dumbbell },
   ]
   const secondaryNavItems: SidebarNavItem[] = [
     { href: '/profile', label: 'Settings', icon: Settings },

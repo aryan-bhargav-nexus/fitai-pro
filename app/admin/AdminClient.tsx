@@ -11,6 +11,18 @@ import WorkoutTab from '@/components/member/WorkoutTab'
 import NutritionTab from '@/components/member/NutritionTab'
 import DataRequestsPanel from '@/components/admin/DataRequestsPanel'
 import { BILLING_PLANS } from '@/lib/billing/plans'
+import Sidebar, { type SidebarNavItem } from '@/components/shell/Sidebar'
+import { LayoutDashboard, Boxes, Dumbbell, Users2, Settings } from 'lucide-react'
+
+const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
+  { href: '/admin', label: 'Console', icon: LayoutDashboard },
+  { href: '/admin/products', label: 'Products', icon: Boxes },
+  { href: '/admin/trainer', label: 'Trainer admin', icon: Dumbbell },
+  { href: '/admin/individual', label: 'Individual admin', icon: Users2 },
+]
+const ADMIN_SECONDARY_NAV_ITEMS: SidebarNavItem[] = [
+  { href: '/admin/settings', label: 'Settings', icon: Settings },
+]
 
 const PLAN_LABEL: Record<string, string> = Object.fromEntries(
   BILLING_PLANS.map(p => [p.key, p.label])
@@ -281,7 +293,17 @@ export default function AdminClient({
   ]
 
   return (
-    <div className="min-h-screen" style={{ background: 'rgb(var(--color-background))' }}>
+    <div className="min-h-screen flex" style={{ background: 'rgb(var(--color-background))' }}>
+      <Sidebar
+        context="gym"
+        logoLabel="VYTAL ADMIN"
+        items={ADMIN_NAV_ITEMS}
+        secondaryItems={ADMIN_SECONDARY_NAV_ITEMS}
+        userName="Super Admin"
+        userSubtitle="Platform"
+        userInitial="A"
+      />
+      <div className="flex-1 min-w-0">
       <header
         className="sticky top-0 z-40 px-4 sm:px-6 py-4"
         style={{ borderBottom: '1px solid rgb(var(--color-border))', background: 'rgba(0,0,0,0.95)', backdropFilter: 'blur(12px)' }}
@@ -864,6 +886,7 @@ export default function AdminClient({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   )
 }

@@ -7,14 +7,14 @@ import { createClient } from '@/lib/supabase/client'
 import MyDataSection from '@/components/member/MyDataSection'
 import { resolveBrandTokens } from '@/lib/design/theme'
 
-// Fixed context — this page (/profile) only ever renders for the Gym
-// member / trainer / owner / super_admin surfaces, never Individual (which
-// has its own settings page at /individual/app/settings). Safe to resolve
-// once at module scope since `resolveBrandTokens` is a pure function of a
-// static context, not a hook.
+// Vytal V2 Milestone 3A — the gym MEMBER settings experience (fitness-
+// oriented only, per spec): Goals, Body stats, Experience, Preferences,
+// Equipment, Medical/Allergies, Notifications, Privacy. Renamed from the
+// old role-agnostic ProfileClient.tsx, which this replaces — same fields,
+// same save logic (no backend change), reorganized into the sections the
+// brief names instead of one flat form.
 const tokens = resolveBrandTokens('gym')
 
-// Value sets must match the DB check constraints / onboarding.
 const GOALS = [
   { id: 'fat_loss', label: 'Fat Loss' },
   { id: 'muscle_gain', label: 'Muscle Gain' },
@@ -59,13 +59,22 @@ const fieldCls = 'w-full rounded-xl px-4 py-3 text-sm outline-none'
 const fieldStyle = { background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary } as const
 const labelStyle = { color: tokens.textMuted }
 
-function Card({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
+function Section({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
   return (
     <div className="rounded-2xl p-6 mb-6" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
       <h2 className="font-syne font-bold text-lg mb-1" style={{ color: tokens.textPrimary }}>{title}</h2>
       {desc && <p className="text-sm mb-5" style={{ color: tokens.textMuted }}>{desc}</p>}
       {!desc && <div className="mb-5" />}
       {children}
+    </div>
+  )
+}
+
+function ComingSoonRow({ label }: { label: string }) {
+  return (
+    <div className="flex items-center justify-between py-2.5" style={{ borderTop: `1px solid ${tokens.border}` }}>
+      <span className="text-sm" style={{ color: tokens.textSecondary }}>{label}</span>
+      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full" style={{ background: tokens.surfaceSubtle, color: tokens.textMuted }}>Coming soon</span>
     </div>
   )
 }
@@ -87,7 +96,12 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   )
 }
 
-export default function ProfileClient({ profile, userId, hasPlan = false }: { profile: any; userId: string; hasPlan?: boolean }) {
+interface LatestWeight {
+  weight_kg: number | null
+  created_at: string
+}
+
+export default function MemberSettingsClient({ profile, userId, hasPlan = false, latestWeight = null }: { profile: any; userId: string; hasPlan?: boolean; latestWeight?: LatestWeight | null }) {
   const supabase = createClient()
 
   const [name, setName] = useState(profile.name || '')
@@ -122,8 +136,8 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
   const toggle = (list: string[], set: (v: string[]) => void, item: string) =>
     set(list.includes(item) ? list.filter(i => i !== item) : [...list, item])
 
-  const tier = profile.plan_tier || (profile.role === 'super_admin' ? 'admin' : 'free')
-  const tierLabel = profile.role === 'super_admin' ? 'Super Admin' : (TIER_LABELS[tier] || tier)
+  const tier = profile.plan_tier || 'free'
+  const tierLabel = TIER_LABELS[tier] || tier
 
   async function handleSave() {
     if (!name.trim()) { toast.error('Name is required'); return }
@@ -150,15 +164,13 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
         .update({ ...core, diet_budget: dietBudget, supplements_ok: supplementsOk })
         .eq('user_id', userId)
       if (error) {
-        // Newer columns may not exist yet — retry with the core fields only.
         const { error: retryErr } = await supabase.from('profiles').update(core).eq('user_id', userId)
         if (retryErr) throw retryErr
       }
-      toast.success('Profile saved')
-      // Offer to re-adapt the plan to the new preferences (only if one exists).
+      toast.success('Settings saved')
       if (hasPlan) setShowRegen(true)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not save profile')
+      toast.error(err instanceof Error ? err.message : 'Could not save settings')
     } finally {
       setSaving(false)
     }
@@ -203,8 +215,6 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
     window.location.href = '/auth/signout'
   }
 
-  const backHref = profile.role === 'super_admin' ? '/admin' : '/member-dashboard'
-
   if (regenerating) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center text-center px-6" style={{ background: tokens.background }}>
@@ -227,18 +237,9 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
         style={{ borderBottom: `1px solid ${tokens.border}`, background: 'rgba(0,0,0,0.9)', backdropFilter: 'blur(12px)' }}
       >
         <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <a href={backHref} className="text-sm transition-colors" style={{ color: tokens.textSecondary }}>← Back</a>
-          <div
-            className="font-syne font-black text-2xl"
-            style={{ background: tokens.accentGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
-          >
-            Vytal
-          </div>
-          <button
-            onClick={handleSignOut}
-            className="px-3 py-1.5 rounded-xl text-sm transition-colors"
-            style={{ border: `1px solid ${tokens.border}`, color: tokens.textMuted }}
-          >
+          <a href="/member-dashboard" className="text-sm transition-colors" style={{ color: tokens.textSecondary }}>← Back</a>
+          <div className="font-syne font-bold text-sm tracking-wide" style={{ color: tokens.textPrimary }}>Settings</div>
+          <button onClick={handleSignOut} className="px-3 py-1.5 rounded-xl text-sm transition-colors" style={{ border: `1px solid ${tokens.border}`, color: tokens.textMuted }}>
             Sign out
           </button>
         </div>
@@ -246,11 +247,10 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
 
       <main className="max-w-3xl mx-auto px-4 md:px-6 py-8">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <h1 className="font-syne font-black text-3xl mb-1" style={{ color: tokens.textPrimary }}>Profile &amp; Settings</h1>
+          <h1 className="font-syne font-black text-3xl mb-1" style={{ color: tokens.textPrimary }}>Settings</h1>
           <p className="mb-8" style={{ color: tokens.textMuted }}>Update your details so your plans stay personalised to you.</p>
 
-          {/* ACCOUNT */}
-          <Card title="Account">
+          <Section title="Account">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelCls} style={labelStyle}>Email</label>
@@ -260,18 +260,13 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
                 <label className={labelCls} style={labelStyle}>Membership</label>
                 <div className="flex items-center gap-3">
                   <div className="rounded-xl px-4 py-3 text-sm flex-1" style={fieldStyle}>{tierLabel}</div>
-                  {profile.role !== 'super_admin' && (
-                    <a href="/upgrade" className="shrink-0 px-4 py-3 rounded-xl text-sm font-semibold text-black" style={{ background: tokens.accentGradient }}>
-                      Manage
-                    </a>
-                  )}
+                  <a href="/upgrade" className="shrink-0 px-4 py-3 rounded-xl text-sm font-semibold text-black" style={{ background: tokens.accentGradient }}>Manage</a>
                 </div>
               </div>
             </div>
-          </Card>
+          </Section>
 
-          {/* DETAILS */}
-          <Card title="Your details" desc="These drive how Vytal personalises your workout and nutrition.">
+          <Section title="Goals & experience" desc="These drive how Vytal personalises your workout and nutrition.">
             <div className="grid sm:grid-cols-2 gap-4 mb-4">
               <div>
                 <label className={labelCls} style={labelStyle}>Name</label>
@@ -282,22 +277,19 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
                 <input value={age} onChange={e => setAge(e.target.value)} type="number" min={18} max={120} className={fieldCls} style={fieldStyle} placeholder="18+" />
               </div>
             </div>
-
             <div className="mb-4">
               <label className={labelCls} style={labelStyle}>Gender</label>
               <div className="flex flex-wrap gap-2">
                 {GENDERS.map(g => <Chip key={g.id} active={gender === g.id} onClick={() => setGender(g.id)}>{g.label}</Chip>)}
               </div>
             </div>
-
             <div className="mb-4">
               <label className={labelCls} style={labelStyle}>Primary goal</label>
               <div className="flex flex-wrap gap-2">
                 {GOALS.map(g => <Chip key={g.id} active={goal === g.id} onClick={() => setGoal(g.id)}>{g.label}</Chip>)}
               </div>
             </div>
-
-            <div className="grid sm:grid-cols-2 gap-4 mb-4">
+            <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelCls} style={labelStyle}>Training experience</label>
                 <div className="flex flex-wrap gap-2">
@@ -309,58 +301,57 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
                 <input value={days} onChange={e => setDays(e.target.value)} type="number" min={1} max={7} className={fieldCls} style={fieldStyle} placeholder="1–7" />
               </div>
             </div>
-          </Card>
+          </Section>
 
-          {/* NUTRITION PREFS */}
-          <Card title="Nutrition preferences" desc="Used to build meals that fit your diet and budget.">
+          <Section title="Body stats" desc={latestWeight ? `Sourced from your latest BCA scan (${new Date(latestWeight.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}).` : 'Upload a Body Composition Analysis (BCA) scan to track this.'}>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls} style={labelStyle}>Weight</label>
+                <div className="rounded-xl px-4 py-3 text-sm font-mono" style={{ ...fieldStyle, color: tokens.textSecondary }}>
+                  {latestWeight?.weight_kg != null ? `${latestWeight.weight_kg} kg` : '— no scan yet'}
+                </div>
+              </div>
+            </div>
+          </Section>
+
+          <Section title="Preferences" desc="Used to build meals that fit your diet and budget.">
             <div className="mb-4">
               <label className={labelCls} style={labelStyle}>Dietary preference</label>
               <div className="flex flex-wrap gap-2">
                 {DIETS.map(d => <Chip key={d.id} active={diet === d.id} onClick={() => setDiet(d.id)}>{d.label}</Chip>)}
               </div>
             </div>
-
             <div className="mb-4">
               <label className={labelCls} style={labelStyle}>Monthly diet budget — ₹{dietBudget.toLocaleString('en-IN')}</label>
-              <input
-                type="range" min={3000} max={6000} step={250}
-                value={dietBudget} onChange={e => setDietBudget(parseInt(e.target.value))}
-                className="w-full"
-                style={{ accentColor: tokens.accent }}
-              />
+              <input type="range" min={3000} max={6000} step={250} value={dietBudget} onChange={e => setDietBudget(parseInt(e.target.value))} className="w-full" style={{ accentColor: tokens.accent }} />
               <div className="flex justify-between text-xs mt-1" style={{ color: tokens.textMuted }}><span>₹3,000</span><span>₹6,000</span></div>
             </div>
-
-            <div className="mb-4">
+            <div>
               <label className={labelCls} style={labelStyle}>Open to whey protein &amp; creatine?</label>
               <div className="flex gap-2">
                 <Chip active={supplementsOk} onClick={() => setSupplementsOk(true)}>Yes</Chip>
                 <Chip active={!supplementsOk} onClick={() => setSupplementsOk(false)}>No</Chip>
               </div>
             </div>
+          </Section>
 
+          <Section title="Equipment" desc="Your workouts only use gear you actually have.">
+            <div className="flex flex-wrap gap-2">
+              {EQUIPMENT.map(eq => <Chip key={eq} active={equipment.includes(eq)} onClick={() => toggle(equipment, setEquipment, eq)}>{eq}</Chip>)}
+            </div>
+          </Section>
+
+          <Section title="Medical & allergies" desc="Vytal is a fitness assistant, not a medical service — this helps it avoid unsafe suggestions.">
             <div className="mb-4">
               <label className={labelCls} style={labelStyle}>Allergens to avoid</label>
               <div className="flex flex-wrap gap-2">
                 {ALLERGENS.map(a => <Chip key={a} active={allergens.includes(a)} onClick={() => toggle(allergens, setAllergens, a)}>{a}</Chip>)}
               </div>
             </div>
-
-            <div>
+            <div className="mb-4">
               <label className={labelCls} style={labelStyle}>Other allergens (optional)</label>
               <input value={otherAllergens} onChange={e => setOtherAllergens(e.target.value)} className={fieldCls} style={fieldStyle} placeholder="e.g. kiwi, gelatin" />
             </div>
-          </Card>
-
-          {/* EQUIPMENT */}
-          <Card title="Available equipment" desc="Your workouts only use gear you actually have.">
-            <div className="flex flex-wrap gap-2">
-              {EQUIPMENT.map(eq => <Chip key={eq} active={equipment.includes(eq)} onClick={() => toggle(equipment, setEquipment, eq)}>{eq}</Chip>)}
-            </div>
-          </Card>
-
-          {/* HEALTH */}
-          <Card title="Health & safety" desc="Vytal is a fitness assistant, not a medical service — this helps it avoid unsafe suggestions.">
             <div className="mb-4">
               <label className={labelCls} style={labelStyle}>Injury history</label>
               <textarea value={injuries} onChange={e => setInjuries(e.target.value)} rows={2} className={fieldCls} style={fieldStyle} placeholder="Any past or current injuries" />
@@ -369,7 +360,7 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
               <label className={labelCls} style={labelStyle}>Medical considerations</label>
               <textarea value={medical} onChange={e => setMedical(e.target.value)} rows={2} className={fieldCls} style={fieldStyle} placeholder="Conditions or medication we should be aware of" />
             </div>
-          </Card>
+          </Section>
 
           <button
             onClick={handleSave}
@@ -388,22 +379,21 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
             >
               <div>
                 <div className="font-semibold" style={{ color: tokens.textPrimary }}>Preferences saved — adapt your plan?</div>
-                <div className="text-sm" style={{ color: tokens.textSecondary }}>
-                  Re-generate your workout &amp; nutrition to match. Reuses your latest report — no scan credit used.
-                </div>
+                <div className="text-sm" style={{ color: tokens.textSecondary }}>Re-generate your workout &amp; nutrition to match. Reuses your latest report — no scan credit used.</div>
               </div>
-              <button
-                onClick={handleRegenerate}
-                className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black"
-                style={{ background: tokens.accentGradient }}
-              >
+              <button onClick={handleRegenerate} className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: tokens.accentGradient }}>
                 Update my plan →
               </button>
             </motion.div>
           )}
 
-          {/* PASSWORD */}
-          <Card title="Change password">
+          <Section title="Notifications">
+            <ComingSoonRow label="Check-in reminders" />
+            <ComingSoonRow label="Plan update alerts" />
+            <ComingSoonRow label="Streak & badge notifications" />
+          </Section>
+
+          <Section title="Security">
             <div className="grid sm:grid-cols-2 gap-4 mb-4">
               <div>
                 <label className={labelCls} style={labelStyle}>New password</label>
@@ -422,8 +412,9 @@ export default function ProfileClient({ profile, userId, hasPlan = false }: { pr
             >
               {changingPass ? 'Updating…' : 'Update password'}
             </button>
-          </Card>
+          </Section>
 
+          <h2 className="font-syne font-bold text-lg mb-4" style={{ color: tokens.textPrimary }}>Privacy</h2>
           <MyDataSection />
 
           <div className="text-center pb-16">
