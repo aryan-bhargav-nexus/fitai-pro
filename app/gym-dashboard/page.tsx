@@ -23,13 +23,18 @@ export default async function GymDashboardPage() {
   // caller (Trainer Assignment — see lib/services/permissions.ts).
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, role, gym_id, audience, gyms(name, type)')
+    .select('id, role, gym_id, name, audience, gyms(name, type)')
     .eq('user_id', user.id)
     .eq('is_primary', true)
     .single()
 
   if (!profile || !['gym_owner', 'trainer'].includes(profile.role)) redirect('/login')
 
+  // id + role + gym_id (of the owner row), audience (fallback below), and
+  // gyms.name/type are read below or by GymDashboardClient — name added
+  // (Vytal OS Milestone 2) for GymShell's header/avatar-initial display,
+  // display-only, no new query.
+  //
   // Narrowed to exactly what GymDashboardClient renders (see MemberRow) —
   // was `profiles(*)` (56 columns) per member, plus full inbody_reports/
   // plans history with no ordering. inbody_reports is now ordered+limited

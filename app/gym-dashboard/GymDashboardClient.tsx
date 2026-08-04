@@ -24,6 +24,7 @@ import { Tabs } from '@/components/ui/Tabs'
 import EmptyState from '@/components/ui/EmptyState'
 import DropdownMenu from '@/components/ui/DropdownMenu'
 import CoachTip from '@/components/ui/CoachTip'
+import GymShell from '@/components/gym/GymShell'
 
 interface MemberRow {
   id: string
@@ -69,10 +70,11 @@ interface AdaptationRequest {
 }
 
 interface Props {
-  // Only `.role` and `.gym_id` are ever read from this — narrowed to match
+  // `.role` and `.gym_id` drive permissions/queries; `.name` is display-only
+  // (GymShell's header/avatar initial — Milestone 2) — narrowed to match
   // (previously typed as the full `Profile`, but the page only ever
-  // selected/needed these two fields from the owner's row).
-  ownerProfile: Pick<Profile, 'role' | 'gym_id'>
+  // selected/needed these fields from the owner's row).
+  ownerProfile: Pick<Profile, 'role' | 'gym_id' | 'name'>
   gymName: string
   audience?: string
   initialMembers: MemberRow[]
@@ -438,23 +440,29 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
 
   const attentionCount = adaptationRequests.length
 
-  return (
-    <div className="min-h-screen" style={{ background: tokens.background }}>
-      {/* ── HEADER ── */}
-      <header className="sticky top-0 z-40 px-4 md:px-6 py-4 bg-background/90" style={{ borderBottom: `1px solid ${tokens.border}`, backdropFilter: 'blur(12px)' }}>
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="font-syne font-black text-2xl" style={{ background: tokens.accentGradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Vytal</div>
-            <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: `${tokens.accent}1A`, color: tokens.accent, border: `1px solid ${tokens.accent}33` }}>{isOwner ? L.ownerRole : 'Trainer'}</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden md:block text-sm" style={{ color: tokens.textMuted }}>{gymName}</span>
-            <button onClick={signOut} className="px-3 py-1.5 rounded-xl text-sm transition-colors" style={{ border: `1px solid ${tokens.border}`, color: tokens.textMuted }}>Sign out</button>
-          </div>
-        </div>
-      </header>
+  // Vytal OS Milestone 2 (§18) — real actions only, no placeholder/fake
+  // command entries. "Go to X" jumps the existing dashTab state (these are
+  // client-state tabs, not routes yet — see GymShell's own comment); the
+  // create-member/create-trainer commands reuse the exact same setters the
+  // "+ Member"/"+ Trainer" buttons already call.
+  const commandItems = [
+    { id: 'go-attention', label: '🎯 Go to Attention', onSelect: () => setDashTab('intelligence') },
+    { id: 'go-members', label: `👥 Go to ${L.members}`, onSelect: () => setDashTab('members') },
+    { id: 'go-plan-review', label: '🤖 Go to Plan Review', onSelect: () => setDashTab('ai_queue') },
+    ...(isOwner ? [
+      { id: 'add-member', label: `+ ${L.addMember}`, onSelect: () => { setCreatedCreds(null); setShowModal(true) } },
+      { id: 'add-trainer', label: '+ Add Trainer', onSelect: () => { setTrainerCreds(null); setShowTrainerModal(true) } },
+    ] : []),
+  ]
 
-      <main className="max-w-6xl mx-auto px-4 md:px-6 py-8">
+  return (
+    <GymShell
+      gymName={gymName}
+      roleLabel={isOwner ? L.ownerRole : 'Trainer'}
+      userName={ownerProfile.name || gymName}
+      onSignOut={signOut}
+      commandItems={commandItems}
+    >
         {/* ── PAGE PURPOSE: "what needs my attention today?" ── */}
         <div className="mb-6">
           <h1 className="font-syne font-black text-3xl mb-1" style={{ color: tokens.textPrimary }}>{gymName}</h1>
@@ -645,7 +653,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
             )}
           </div>
         )}
-      </main>
 
       {/* ── QR MODAL ── */}
       <AnimatePresence>
@@ -918,6 +925,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </GymShell>
   )
 }
