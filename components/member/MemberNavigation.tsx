@@ -40,6 +40,7 @@ export default function MemberNavigation({ items, context = 'individual', varian
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? 'page' : undefined}
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
               style={{ color: active ? tokens.textPrimary : tokens.textSecondary, background: active ? `${tokens.accent}1F` : 'transparent' }}
             >

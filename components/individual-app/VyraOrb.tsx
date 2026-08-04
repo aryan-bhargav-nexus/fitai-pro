@@ -27,6 +27,12 @@ const STATE_CONFIG: Record<VyraVisualState, { scale: number[]; opacity: number[]
   thinking: { scale: [1, 1.08, 0.96, 1.08, 1], opacity: [0.8, 1, 0.8, 1, 0.8], duration: 1.6, boxShadow: '0 0 30px rgba(59,130,246,0.4)' },
   insight: { scale: [1, 1.15, 1], opacity: [0.9, 1, 0.9], duration: 0.9, boxShadow: '0 0 40px rgba(16,185,129,0.5)' },
   adaptation: { scale: [1, 1.06, 1], opacity: [0.85, 1, 0.85], duration: 2.2, boxShadow: '0 0 36px rgba(245,158,11,0.4)' },
+  // Vytal OS §17 — 'teaching': a grounded explanation, calmer than the
+  // adaptation (mutation-proposal) pulse since nothing is being changed.
+  teaching: { scale: [1, 1.05, 1], opacity: [0.88, 1, 0.88], duration: 2.6, boxShadow: '0 0 28px rgba(59,130,246,0.35)' },
+  // 'celebrating': warm, brief, distinctly more energetic — reserved for a
+  // future Gamification-milestone trigger (not yet wired to any event).
+  celebrating: { scale: [1, 1.2, 1.05, 1.2, 1], opacity: [0.9, 1, 0.95, 1, 0.9], duration: 1.0, boxShadow: '0 0 44px rgba(34,211,238,0.55)' },
 }
 
 export default function VyraOrb({ state, size = 40, context = 'individual' }: VyraOrbProps) {

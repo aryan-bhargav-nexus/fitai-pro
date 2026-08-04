@@ -74,6 +74,10 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
     setMessages(prev => [...prev, { id: `u-${Date.now()}`, role: 'user', content: messageText }])
     const assistantId = `a-${Date.now()}`
     let started = false
+    // Vytal OS §17 — distinguishes a grounded explanation ('teaching') from
+    // a mutation proposal ('adaptation') once the turn finishes, instead of
+    // settling straight back to 'idle' either way.
+    let hadAdaptation = false
 
     try {
       const res = await fetch('/api/vyra/chat', {
@@ -108,7 +112,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
           }
         } else if (event.type === 'proposal') {
           const isAdaptation = event.intent === 'workout_modification' || event.intent === 'nutrition_modification' || event.intent === 'schedule_change' || !!event.recurringConstraintProposal
-          if (isAdaptation) setOrbState('adaptation')
+          if (isAdaptation) { setOrbState('adaptation'); hadAdaptation = true }
           setMessages(prev => prev.map(m => m.id === assistantId ? {
             ...m,
             workoutProposal: event.workoutProposal ?? null,
@@ -133,6 +137,7 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
       }
 
       if (guardRef.current.isCurrent(requestId)) {
+        if (started && !hadAdaptation) setOrbState('teaching')
         setTimeout(() => { if (guardRef.current.isCurrent(requestId)) setOrbState('idle') }, 1200)
       }
     } catch (err) {
@@ -240,7 +245,10 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
           <button type="button" onClick={onClose} aria-label="Close" className="text-lg leading-none transition-colors" style={{ color: tokens.textMuted }}>×</button>
         </div>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        {/* Vytal OS §17/§27 — streamed responses were a plain, silent div;
+            aria-live="polite" lets assistive tech pick up the completed
+            answer instead of nothing. */}
+        <div ref={scrollRef} aria-live="polite" className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {messages.length === 0 && (
             <p className="text-xs leading-relaxed" style={{ color: tokens.textMuted }}>
               Ask about your plan, request a change, or just check in. {VYRA_NAME} only reasons over your own data — nothing invented, nothing silently changed.

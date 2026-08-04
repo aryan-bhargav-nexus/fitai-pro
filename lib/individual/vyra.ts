@@ -31,4 +31,9 @@ ${VYRA_NAME} is an intelligence companion that understands this person's fitness
 
 ${VYRA_NAME} never invents facts, never hides uncertainty, never diagnoses, and never silently changes a person's plan. Every material change is proposed, explained, and requires the person's explicit confirmation before it takes effect.`
 
-export type VyraVisualState = 'idle' | 'listening' | 'thinking' | 'insight' | 'adaptation'
+// Vytal OS (docs/specs/vytal-os-specification.md §17) adds 'teaching' —
+// a grounded explanation with no mutation attached, distinct from the
+// transient 'insight' flash — and 'celebrating' — reserved for a future
+// Gamification-milestone trigger; the type/orb config exist now so that
+// wiring is additive later, not a breaking change.
+export type VyraVisualState = 'idle' | 'listening' | 'thinking' | 'insight' | 'adaptation' | 'teaching' | 'celebrating'

@@ -121,6 +121,12 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  // Vytal OS Milestone 2 (§8) — lightweight client-side filters over the
+  // roster already fetched; no new query. Full server-side pagination,
+  // segments, and bulk actions are larger backend-adjacent work, out of
+  // scope for this pass — see chat report.
+  const [planStatusFilter, setPlanStatusFilter] = useState<'all' | 'has_plan' | 'no_plan'>('all')
+  const [goalFilter, setGoalFilter] = useState<string>('all')
 
   // --- add member modal ---
   const [showModal, setShowModal] = useState(false)
@@ -174,18 +180,36 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [loadingAIQueue, setLoadingAIQueue] = useState(false)
   const [reviewingId, setReviewingId] = useState<string | null>(null)
 
-  const filtered = members.filter(m =>
-    m.name?.toLowerCase().includes(search.toLowerCase()) ||
-    m.email?.toLowerCase().includes(search.toLowerCase())
-  )
+  const filtered = members.filter(m => {
+    const matchesSearch =
+      m.name?.toLowerCase().includes(search.toLowerCase()) ||
+      m.email?.toLowerCase().includes(search.toLowerCase())
+    const matchesPlanStatus =
+      planStatusFilter === 'all' ||
+      (planStatusFilter === 'has_plan' ? (m.plans?.length ?? 0) > 0 : (m.plans?.length ?? 0) === 0)
+    const matchesGoal = goalFilter === 'all' || m.primary_goal === goalFilter
+    return matchesSearch && matchesPlanStatus && matchesGoal
+  })
+
+  // Vytal OS Milestone 2 (§7) — "This Month" now carries a trend delta
+  // against last month, computed from data already in `members` (no new
+  // query), instead of a bare count with no sense of direction.
+  const now = new Date()
+  const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const thisMonthCount = members.filter(m => {
+    const d = new Date(m.created_at)
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+  }).length
+  const lastMonthCount = members.filter(m => {
+    const d = new Date(m.created_at)
+    return d.getMonth() === lastMonthDate.getMonth() && d.getFullYear() === lastMonthDate.getFullYear()
+  }).length
 
   const stats = {
     total: members.length,
     plansGenerated: members.filter(m => m.plans?.length > 0).length,
-    thisMonth: members.filter(m => {
-      const d = new Date(m.created_at); const n = new Date()
-      return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear()
-    }).length,
+    thisMonth: thisMonthCount,
+    thisMonthDelta: thisMonthCount - lastMonthCount,
     avgScore: Math.round(
       (members.map(m => m.inbody_reports?.[0]?.inbody_score).filter((s): s is number => s != null) as number[])
         .reduce((a, b) => a + b, 0) /
@@ -481,6 +505,46 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           </CoachTip>
         </div>
 
+        {/* ── QUICK ACTIONS (§7) — the small set of things an owner/trainer
+            actually does from here, every day; each button calls a handler
+            that already exists (no new behaviour). ── */}
+        <div className="mb-6 flex flex-wrap gap-2">
+          <button
+            onClick={openQRModal}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
+            style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }}
+          >
+            📱 Check-in QR
+          </button>
+          {attentionCount > 0 && (
+            <button
+              onClick={() => setDashTab('ai_queue')}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
+              style={{ background: `${tokens.warning}14`, border: `1px solid ${tokens.warning}40`, color: tokens.warning }}
+            >
+              🤖 Review {attentionCount} plan{attentionCount === 1 ? '' : 's'}
+            </button>
+          )}
+          {isOwner && (
+            <button
+              onClick={() => { setTrainerCreds(null); setShowTrainerModal(true) }}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
+              style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }}
+            >
+              + Trainer
+            </button>
+          )}
+          {isOwner && (
+            <button
+              onClick={() => { setCreatedCreds(null); setShowModal(true) }}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-black"
+              style={{ background: tokens.accentGradient }}
+            >
+              + {L.addMember}
+            </button>
+          )}
+        </div>
+
         <PendingCheckins />
 
         {/* ── ACTION CENTRE ── */}
@@ -500,13 +564,23 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         {/* ── OVERVIEW (secondary KPIs) ── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
           {[
-            { label: `Total ${L.members}`, value: stats.total, icon: '👥' },
-            { label: 'Plans Generated', value: stats.plansGenerated, icon: '📋' },
-            { label: 'This Month', value: stats.thisMonth, icon: '📅' },
-            { label: 'Avg BCA Score', value: stats.avgScore || '—', icon: '🏆' },
+            { label: `Total ${L.members}`, value: stats.total, icon: '👥', delta: null as number | null },
+            { label: 'Plans Generated', value: stats.plansGenerated, icon: '📋', delta: null },
+            { label: 'This Month', value: stats.thisMonth, icon: '📅', delta: stats.thisMonthDelta },
+            { label: 'Avg BCA Score', value: stats.avgScore || '—', icon: '🏆', delta: null },
           ].map((s, i) => (
             <div key={i} className="rounded-2xl p-4" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
-              <div className="text-lg mb-1.5 opacity-80">{s.icon}</div>
+              <div className="flex items-start justify-between">
+                <div className="text-lg mb-1.5 opacity-80">{s.icon}</div>
+                {s.delta !== null && s.delta !== 0 && (
+                  <span
+                    className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-full"
+                    style={{ color: s.delta > 0 ? tokens.success : tokens.textMuted, background: s.delta > 0 ? `${tokens.success}14` : tokens.surfaceSubtle }}
+                  >
+                    {s.delta > 0 ? '↑' : '↓'} {Math.abs(s.delta)} vs last month
+                  </span>
+                )}
+              </div>
               <div className="font-mono font-bold text-xl" style={{ color: tokens.textPrimary }}>{s.value}</div>
               <div className="text-xs mt-1" style={{ color: tokens.textMuted }}>{s.label}</div>
             </div>
@@ -531,14 +605,73 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                 )}
               </div>
             </div>
+
+            {/* ── FILTERS (§8) — client-side over the already-fetched roster ── */}
+            <div className="px-4 md:px-6 py-3 flex flex-wrap items-center gap-2" style={{ borderBottom: `1px solid ${tokens.border}` }}>
+              <span className="text-[11px] uppercase tracking-wider font-semibold mr-1" style={{ color: tokens.textMuted }}>Plan</span>
+              {([
+                { id: 'all', label: 'All' },
+                { id: 'has_plan', label: 'Has Plan' },
+                { id: 'no_plan', label: 'No Plan Yet' },
+              ] as const).map(f => (
+                <button
+                  key={f.id}
+                  onClick={() => setPlanStatusFilter(f.id)}
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
+                  style={planStatusFilter === f.id
+                    ? { background: tokens.accentGradient, color: '#000' }
+                    : { background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}
+                >
+                  {f.label}
+                </button>
+              ))}
+              <span className="text-[11px] uppercase tracking-wider font-semibold ml-3 mr-1" style={{ color: tokens.textMuted }}>Goal</span>
+              <select
+                value={goalFilter}
+                onChange={e => setGoalFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-full text-xs font-semibold outline-none"
+                style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }}
+              >
+                <option value="all">All goals</option>
+                {Object.entries(goalLabels).map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </select>
+              {(planStatusFilter !== 'all' || goalFilter !== 'all') && (
+                <button
+                  onClick={() => { setPlanStatusFilter('all'); setGoalFilter('all') }}
+                  className="text-xs font-medium ml-1 underline underline-offset-2"
+                  style={{ color: tokens.textMuted }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+
             {filtered.length === 0 ? (
-              <div className="p-6 md:p-8 flex justify-center">
-                <EmptyState
-                  context="gym"
-                  icon={<span className="text-3xl">👥</span>}
-                  title={search ? `No ${L.members.toLowerCase()} found` : `No ${L.members.toLowerCase()} yet`}
-                  description={search ? 'Try a different name or email.' : `Add your first ${L.members.toLowerCase().replace(/s$/, '')} to get started.`}
-                />
+              <div className="p-6 md:p-8 flex flex-col items-center gap-3">
+                {(() => {
+                  const hasFilters = !!search || planStatusFilter !== 'all' || goalFilter !== 'all'
+                  return (
+                    <>
+                      <EmptyState
+                        context="gym"
+                        icon={<span className="text-3xl">👥</span>}
+                        title={hasFilters ? `No ${L.members.toLowerCase()} match` : `No ${L.members.toLowerCase()} yet`}
+                        description={hasFilters ? 'Try a different search term or clear your filters.' : `Add your first ${L.members.toLowerCase().replace(/s$/, '')} to get started.`}
+                      />
+                      {hasFilters && (
+                        <button
+                          onClick={() => { setSearch(''); setPlanStatusFilter('all'); setGoalFilter('all') }}
+                          className="text-xs font-semibold underline underline-offset-2"
+                          style={{ color: tokens.accent }}
+                        >
+                          Clear search &amp; filters
+                        </button>
+                      )}
+                    </>
+                  )
+                })()}
               </div>
             ) : (
               <Table context="gym">
