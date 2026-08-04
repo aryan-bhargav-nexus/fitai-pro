@@ -15,6 +15,7 @@ import ProgressTab from '@/components/member/ProgressTab'
 import AttendanceHeatmap from '@/components/member/AttendanceHeatmap'
 import MemberStreakBadge from '@/components/gym/MemberStreakBadge'
 import MemberCheckinHistory from '@/components/gym/MemberCheckinHistory'
+import MemberTimeline from '@/components/gym/MemberTimeline'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import { getLabels } from '@/lib/audience-labels'
 import type { InBodyReport } from '@/types'
@@ -77,7 +78,7 @@ interface Props {
   trainers: { id: string; name: string }[]
 }
 
-type WorkspaceTab = 'overview' | 'workout' | 'nutrition' | 'progress' | 'attendance' | 'assessments' | 'plans'
+type WorkspaceTab = 'overview' | 'workout' | 'nutrition' | 'progress' | 'attendance' | 'assessments' | 'plans' | 'timeline'
 
 // Vytal OS Milestone 5 (§9) — Member Workspace: one member, one URL, tabs
 // switch via `?tab=` (deep-linkable, per §9 Interaction Rules). Progress and
@@ -235,6 +236,7 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
             { value: 'attendance', label: 'Attendance' },
             { value: 'assessments', label: 'Assessments' },
             { value: 'plans', label: 'Plans' },
+            { value: 'timeline', label: 'Timeline' },
           ]}
         />
       </div>
@@ -369,6 +371,8 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
           </div>
         ) : <NoPlanEmpty />
       )}
+
+      {tab === 'timeline' && <MemberTimeline memberId={member.id} />}
     </GymShell>
   )
 }

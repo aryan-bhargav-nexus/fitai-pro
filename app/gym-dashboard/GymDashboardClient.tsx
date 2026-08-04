@@ -19,7 +19,10 @@ import EmptyState from '@/components/ui/EmptyState'
 import DropdownMenu from '@/components/ui/DropdownMenu'
 import CoachTip from '@/components/ui/CoachTip'
 import Checkbox from '@/components/ui/Checkbox'
+import { Input } from '@/components/ui/Input'
+import Pagination from '@/components/ui/Pagination'
 import GymShell from '@/components/gym/GymShell'
+import { useSortableColumns } from '@/lib/hooks/useSortableColumns'
 
 interface MemberRow {
   id: string
@@ -100,6 +103,19 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [planStatusFilter, setPlanStatusFilter] = useState<'all' | 'has_plan' | 'no_plan'>('all')
   const [goalFilter, setGoalFilter] = useState<string>('all')
 
+  // Vytal OS §8 — saved-filter segments. "No Plan Yet"/"New This Month" are
+  // pure client-side presets over data already fetched; "Needs Attention"
+  // additionally pulls the member ids already computed by the Intelligence
+  // feed (§16) via one lightweight fetch, cached after first use — no new
+  // backend, matching the audit's "3 of 4 presets buildable now" verdict.
+  // ("Inactive 14+ Days" needs an attendance join the roster query doesn't
+  // have — documented as a real backend gap, not built.)
+  const [activeSegment, setActiveSegment] = useState<'none' | 'needs_attention' | 'no_plan' | 'new_this_month'>('none')
+  const [needsAttentionIds, setNeedsAttentionIds] = useState<Set<string> | null>(null)
+  const [loadingSegment, setLoadingSegment] = useState(false)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 20
+
   // Vytal OS Milestone 5 (§8) — bulk row-selection, giving
   // POST /api/assign-trainer (backend-complete, previously zero UI call
   // sites) its first real consumer. Owner-only, matching the API's own
@@ -134,6 +150,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [loadingAIQueue, setLoadingAIQueue] = useState(false)
   const [reviewingId, setReviewingId] = useState<string | null>(null)
 
+  const now0 = new Date()
   const filtered = members.filter(m => {
     const matchesSearch =
       m.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -142,8 +159,43 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
       planStatusFilter === 'all' ||
       (planStatusFilter === 'has_plan' ? (m.plans?.length ?? 0) > 0 : (m.plans?.length ?? 0) === 0)
     const matchesGoal = goalFilter === 'all' || m.primary_goal === goalFilter
-    return matchesSearch && matchesPlanStatus && matchesGoal
+    const matchesSegment =
+      activeSegment === 'none' ? true :
+      activeSegment === 'no_plan' ? (m.plans?.length ?? 0) === 0 :
+      activeSegment === 'new_this_month' ? (() => {
+        const d = new Date(m.created_at)
+        return d.getMonth() === now0.getMonth() && d.getFullYear() === now0.getFullYear()
+      })() :
+      activeSegment === 'needs_attention' ? (needsAttentionIds?.has(m.id) ?? false) :
+      true
+    return matchesSearch && matchesPlanStatus && matchesGoal && matchesSegment
   })
+
+  const memberSortAccessors = {
+    name: (m: MemberRow) => m.name?.toLowerCase() ?? '',
+    joined: (m: MemberRow) => m.created_at,
+    score: (m: MemberRow) => m.inbody_reports?.[0]?.inbody_score ?? null,
+  }
+  const { sorted, toggleSort, ariaSortFor } = useSortableColumns(filtered, memberSortAccessors)
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const paginated = sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  const selectSegment = async (segment: typeof activeSegment) => {
+    setPage(1)
+    if (activeSegment === segment) { setActiveSegment('none'); return }
+    setActiveSegment(segment)
+    if (segment === 'needs_attention' && !needsAttentionIds) {
+      setLoadingSegment(true)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const res = await fetch('/api/intelligence/feed', { headers: { Authorization: `Bearer ${session?.access_token}` } })
+        const data = await res.json()
+        if (res.ok) setNeedsAttentionIds(new Set((data.attention || []).map((i: { memberId: string }) => i.memberId)))
+      } catch { /* segment just shows no matches on failure */ }
+      finally { setLoadingSegment(false) }
+    }
+  }
 
   // Vytal OS Milestone 2 (§7) — "This Month" now carries a trend delta
   // against last month, computed from data already in `members` (no new
@@ -537,6 +589,27 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
               </div>
             </div>
 
+            {/* ── SEGMENTS (§8) — saved-filter presets over the already-fetched roster ── */}
+            <div className="px-4 md:px-6 py-3 flex flex-wrap items-center gap-2" style={{ borderBottom: `1px solid ${tokens.border}` }}>
+              <span className="text-[11px] uppercase tracking-wider font-semibold mr-1" style={{ color: tokens.textMuted }}>Segments</span>
+              {([
+                { id: 'needs_attention', label: loadingSegment && activeSegment === 'needs_attention' ? 'Needs Attention…' : 'Needs Attention' },
+                { id: 'no_plan', label: 'No Plan Yet' },
+                { id: 'new_this_month', label: 'New This Month' },
+              ] as const).map(s => (
+                <button
+                  key={s.id}
+                  onClick={() => selectSegment(s.id)}
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
+                  style={activeSegment === s.id
+                    ? { background: tokens.accentGradient, color: '#000' }
+                    : { background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+
             {/* ── FILTERS (§8) — client-side over the already-fetched roster ── */}
             <div className="px-4 md:px-6 py-3 flex flex-wrap items-center gap-2" style={{ borderBottom: `1px solid ${tokens.border}` }}>
               <span className="text-[11px] uppercase tracking-wider font-semibold mr-1" style={{ color: tokens.textMuted }}>Plan</span>
@@ -570,7 +643,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
               </select>
               {(planStatusFilter !== 'all' || goalFilter !== 'all') && (
                 <button
-                  onClick={() => { setPlanStatusFilter('all'); setGoalFilter('all') }}
+                  onClick={() => { setPlanStatusFilter('all'); setGoalFilter('all'); setActiveSegment('none') }}
                   className="text-xs font-medium ml-1 underline underline-offset-2"
                   style={{ color: tokens.textMuted }}
                 >
@@ -615,7 +688,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
             {filtered.length === 0 ? (
               <div className="p-6 md:p-8 flex flex-col items-center gap-3">
                 {(() => {
-                  const hasFilters = !!search || planStatusFilter !== 'all' || goalFilter !== 'all'
+                  const hasFilters = !!search || planStatusFilter !== 'all' || goalFilter !== 'all' || activeSegment !== 'none'
                   return (
                     <>
                       <EmptyState
@@ -626,7 +699,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                       />
                       {hasFilters && (
                         <button
-                          onClick={() => { setSearch(''); setPlanStatusFilter('all'); setGoalFilter('all') }}
+                          onClick={() => { setSearch(''); setPlanStatusFilter('all'); setGoalFilter('all'); setActiveSegment('none') }}
                           className="text-xs font-semibold underline underline-offset-2"
                           style={{ color: tokens.accent }}
                         >
@@ -644,24 +717,44 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                     {isOwner && (
                       <TableHeaderCell>
                         <Checkbox
-                          aria-label={selectedIds.size === filtered.length ? 'Deselect all members' : 'Select all members'}
-                          checked={filtered.length > 0 && selectedIds.size === filtered.length}
-                          indeterminate={selectedIds.size > 0 && selectedIds.size < filtered.length}
+                          aria-label={selectedIds.size === sorted.length ? 'Deselect all members' : 'Select all members'}
+                          checked={sorted.length > 0 && selectedIds.size === sorted.length}
+                          indeterminate={selectedIds.size > 0 && selectedIds.size < sorted.length}
                           onChange={() => {
                             setSelectedIds(prev =>
-                              prev.size === filtered.length ? new Set() : new Set(filtered.map(m => m.id))
+                              prev.size === sorted.length ? new Set() : new Set(sorted.map(m => m.id))
                             )
                           }}
                         />
                       </TableHeaderCell>
                     )}
-                    {['Name', 'Goal', 'Experience', 'Joined', 'BCA Score', ''].map((h, i) => (
-                      <TableHeaderCell key={i}>{h}</TableHeaderCell>
+                    {([
+                      { key: 'name', label: 'Name' },
+                      { key: null, label: 'Goal' },
+                      { key: null, label: 'Experience' },
+                      { key: 'joined', label: 'Joined' },
+                      { key: 'score', label: 'BCA Score' },
+                      { key: null, label: '' },
+                    ] as const).map((col, i) => (
+                      <TableHeaderCell key={i} aria-sort={col.key ? ariaSortFor(col.key) : undefined}>
+                        {col.key ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleSort(col.key as string)}
+                            className="flex items-center gap-1 font-semibold"
+                          >
+                            {col.label}
+                            <span className="text-[10px] opacity-60">
+                              {ariaSortFor(col.key) === 'ascending' ? '▲' : ariaSortFor(col.key) === 'descending' ? '▼' : ''}
+                            </span>
+                          </button>
+                        ) : col.label}
+                      </TableHeaderCell>
                     ))}
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((member) => {
+                  {paginated.map((member) => {
                     const score = member.inbody_reports?.[0]?.inbody_score
                     const hasPlan = member.plans?.length > 0
                     return (
@@ -717,6 +810,12 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   })}
                 </TableBody>
               </Table>
+            )}
+
+            {totalPages > 1 && (
+              <div className="px-4 md:px-6 py-4 flex justify-center" style={{ borderTop: `1px solid ${tokens.border}` }}>
+                <Pagination page={currentPage} totalPages={totalPages} onPageChange={setPage} context="gym" />
+              </div>
             )}
           </div>
         )}
@@ -835,8 +934,14 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Add New Member</h2>
                   <p className="text-white/40 text-sm mb-6">We&apos;ll create their account and show you login details to share.</p>
                   <div className="space-y-4 mb-6">
-                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label><input type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Alex Johnson" className="w-full px-4 py-3 rounded-xl text-white text-sm bg-surface border border-border" style={{ outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
-                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label><input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="alex@example.com" className="w-full px-4 py-3 rounded-xl text-white text-sm bg-surface border border-border" style={{ outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
+                    <div>
+                      <label htmlFor="new-member-name" className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label>
+                      <Input id="new-member-name" context="gym" type="text" value={newName} onChange={e => setNewName(e.target.value)} placeholder="Alex Johnson" />
+                    </div>
+                    <div>
+                      <label htmlFor="new-member-email" className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label>
+                      <Input id="new-member-email" context="gym" type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="alex@example.com" />
+                    </div>
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => setShowModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium border border-border">Cancel</button>
@@ -874,8 +979,14 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Add Trainer</h2>
                   <p className="text-white/40 text-sm mb-6">Trainers can view and edit member plans. They cannot add or remove members.</p>
                   <div className="space-y-4 mb-6">
-                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label><input type="text" value={trainerName} onChange={e => setTrainerName(e.target.value)} placeholder="Sam Trainer" className="w-full px-4 py-3 rounded-xl text-white text-sm bg-surface border border-border" style={{ outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
-                    <div><label className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label><input type="email" value={trainerEmail} onChange={e => setTrainerEmail(e.target.value)} placeholder="sam@gym.com" className="w-full px-4 py-3 rounded-xl text-white text-sm bg-surface border border-border" style={{ outline: 'none' }} onFocus={e => (e.target.style.borderColor = 'rgba(34,211,238,0.5)')} onBlur={e => (e.target.style.borderColor = '#1a1a1a')} /></div>
+                    <div>
+                      <label htmlFor="new-trainer-name" className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Full Name</label>
+                      <Input id="new-trainer-name" context="gym" type="text" value={trainerName} onChange={e => setTrainerName(e.target.value)} placeholder="Sam Trainer" />
+                    </div>
+                    <div>
+                      <label htmlFor="new-trainer-email" className="block text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">Email Address</label>
+                      <Input id="new-trainer-email" context="gym" type="email" value={trainerEmail} onChange={e => setTrainerEmail(e.target.value)} placeholder="sam@gym.com" />
+                    </div>
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => setShowTrainerModal(false)} className="flex-1 py-3 rounded-xl text-white/60 text-sm font-medium border border-border">Cancel</button>
