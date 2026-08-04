@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -6,24 +6,19 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
-import AssessmentTab from '@/components/member/AssessmentTab'
-import WorkoutTab from '@/components/member/WorkoutTab'
-import NutritionTab from '@/components/member/NutritionTab'
 import PendingCheckins from '@/components/gym/PendingCheckins'
-import MemberCheckinHistory from '@/components/gym/MemberCheckinHistory'
-import MemberStreakBadge from '@/components/gym/MemberStreakBadge'
-import IntelligenceFeed, { PRIORITY_STYLE } from '@/components/gym/IntelligenceFeed'
-import { SIGNAL_TYPE_LABELS } from '@/lib/intelligence/config'
+import IntelligenceFeed from '@/components/gym/IntelligenceFeed'
 import type { IntelligenceFeedItem } from '@/lib/intelligence/types'
 import type { Profile } from '@/types'
 import { getLabels } from '@/lib/audience-labels'
-import { MOTION_SHEET_SPRING, MOTION_STANDARD } from '@/lib/motion'
+import { MOTION_STANDARD } from '@/lib/motion'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import { Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell } from '@/components/ui/Table'
 import { Tabs } from '@/components/ui/Tabs'
 import EmptyState from '@/components/ui/EmptyState'
 import DropdownMenu from '@/components/ui/DropdownMenu'
 import CoachTip from '@/components/ui/CoachTip'
+import Checkbox from '@/components/ui/Checkbox'
 import GymShell from '@/components/gym/GymShell'
 
 interface MemberRow {
@@ -39,22 +34,6 @@ interface MemberRow {
   // Existence-only (query limits this embed to 1 row per-member) — only
   // `.length > 0` is ever checked, never a specific plan's fields.
   plans: Array<{ id: string }>
-}
-
-interface PlanVersionSummary {
-  id: string
-  version_number: number
-  change_source: string
-  change_reason: string | null
-  creator_name: string | null
-  created_at: string
-}
-
-interface PlanData {
-  id: string
-  trainer_assessment: string
-  workout_plan: string
-  nutrition_plan: string
 }
 
 interface AdaptationRequest {
@@ -78,6 +57,7 @@ interface Props {
   gymName: string
   audience?: string
   initialMembers: MemberRow[]
+  trainers: { id: string; name: string }[]
 }
 
 const goalLabels: Record<string, string> = {
@@ -93,17 +73,9 @@ const expLabels: Record<string, string> = {
   advanced: 'Advanced',
 }
 
-const sourceLabels: Record<string, string> = {
-  ai_generation: 'AI Generated',
-  gym_owner: 'Owner Edit',
-  trainer: 'Trainer Edit',
-  super_admin: 'Admin Edit',
-  ai_recommendation: 'AI Recommendation',
-}
-
 const QR_LIFETIME = 60
 
-export default function GymDashboardClient({ ownerProfile, gymName, audience = 'gym', initialMembers }: Props) {
+export default function GymDashboardClient({ ownerProfile, gymName, audience = 'gym', initialMembers, trainers }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const L = getLabels(audience)
@@ -128,6 +100,13 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [planStatusFilter, setPlanStatusFilter] = useState<'all' | 'has_plan' | 'no_plan'>('all')
   const [goalFilter, setGoalFilter] = useState<string>('all')
 
+  // Vytal OS Milestone 5 (§8) — bulk row-selection, giving
+  // POST /api/assign-trainer (backend-complete, previously zero UI call
+  // sites) its first real consumer. Owner-only, matching the API's own
+  // gym_owner-only check.
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [bulkReassigning, setBulkReassigning] = useState(false)
+
   // --- add member modal ---
   const [showModal, setShowModal] = useState(false)
   const [newName, setNewName] = useState('')
@@ -149,31 +128,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
   const [generatingQR, setGeneratingQR] = useState(false)
   const qrIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const qrCountdownRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
-  // --- member plan drawer ---
-  // Session 2, Part 5 — set only when the drawer was opened FROM the Action
-  // Centre (a member card's name), so the drawer can show "why Vytal
-  // flagged this member" using data the feed already fetched — no new
-  // network call, no new backend surface. Opening the same drawer from the
-  // Members tab leaves this null; the drawer degrades gracefully either way.
-  const [selectedIntelligenceItem, setSelectedIntelligenceItem] = useState<IntelligenceFeedItem | null>(null)
-  const [selectedMember, setSelectedMember] = useState<MemberRow | null>(null)
-  const [memberPlans, setMemberPlans] = useState<{ assessment: string; workout: string; nutrition: string } | null>(null)
-  const [loadingPlans, setLoadingPlans] = useState(false)
-  const [planTab, setPlanTab] = useState<'assessment' | 'workout' | 'nutrition'>('assessment')
-  const [planId, setPlanId] = useState<string | null>(null)
-
-  // --- plan edit state ---
-  const [isEditingPlan, setIsEditingPlan] = useState(false)
-  const [editAssessment, setEditAssessment] = useState('')
-  const [editWorkout, setEditWorkout] = useState('')
-  const [editNutrition, setEditNutrition] = useState('')
-  const [savingPlan, setSavingPlan] = useState(false)
-
-  // --- plan history state ---
-  const [showHistory, setShowHistory] = useState(false)
-  const [planHistory, setPlanHistory] = useState<PlanVersionSummary[]>([])
-  const [loadingHistory, setLoadingHistory] = useState(false)
 
   // --- AI queue state ---
   const [adaptationRequests, setAdaptationRequests] = useState<AdaptationRequest[]>([])
@@ -217,11 +171,14 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
     ),
   }
 
-  // Fetch AI queue when tab opens
+  // Vytal OS Milestone 4 (§7) — fetch once on mount, not only when the Plan
+  // Review tab opens, so the "Pending Actions" count above the fold (header
+  // copy, quick-action button, unified strip) reflects reality from first
+  // paint instead of showing 0 until the user has already clicked into the
+  // tab it's meant to summarize.
   useEffect(() => {
-    if (dashTab !== 'ai_queue') return
     fetchAIQueue()
-  }, [dashTab]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Session 2 (performance pass) — the QR modal's two intervals were only
   // ever cleared from closeQRModal; an in-app navigation away while the
@@ -376,86 +333,39 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
     } finally { setRemovingId(null) }
   }
 
-  const closeDrawer = () => {
-    setSelectedMember(null); setMemberPlans(null); setPlanId(null)
-    setIsEditingPlan(false); setEditAssessment(''); setEditWorkout(''); setEditNutrition('')
-    setShowHistory(false); setPlanHistory([]); setSelectedIntelligenceItem(null)
-  }
-
-  // Session 2, Part 5 — the Action Centre's entry point into the same
-  // member drawer the Members tab already uses. Reuses the gym's
-  // already-loaded member list (same gym, so the member is always present)
-  // rather than a second fetch.
-  const openMemberFromIntelligence = (item: IntelligenceFeedItem) => {
-    const member = members.find(m => m.id === item.memberId)
-    if (!member) { toast.error('Could not find that member.'); return }
-    viewMember(member)
-    setSelectedIntelligenceItem(item)
-  }
-
-  const viewMember = async (member: MemberRow) => {
-    setSelectedIntelligenceItem(null)
-    setSelectedMember(member); setMemberPlans(null); setPlanId(null)
-    setPlanTab('assessment'); setIsEditingPlan(false); setShowHistory(false); setPlanHistory([])
-    setLoadingPlans(true)
-    const { data } = await supabase
-      .from('plans')
-      .select('id, trainer_assessment, workout_plan, nutrition_plan')
-      .eq('member_id', member.id)
-      .eq('is_current', true)
-      .maybeSingle()
-    if (data) {
-      const p = data as PlanData
-      setPlanId(p.id)
-      setMemberPlans({ assessment: p.trainer_assessment, workout: p.workout_plan, nutrition: p.nutrition_plan })
+  // Bulk reassignment loops the single-member API (no bulk endpoint exists)
+  // but the permission check that matters — gym_owner-only, same gym — is
+  // already enforced server-side per call, so this stays safe even though
+  // it's N requests instead of one.
+  const bulkReassign = async (trainerId: string | null) => {
+    setBulkReassigning(true)
+    const ids = Array.from(selectedIds)
+    let failures = 0
+    for (const memberId of ids) {
+      try {
+        const res = await fetch('/api/assign-trainer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ memberId, trainerId }),
+        })
+        if (!res.ok) failures++
+      } catch { failures++ }
     }
-    setLoadingPlans(false)
+    setBulkReassigning(false)
+    setSelectedIds(new Set())
+    if (failures === 0) toast.success(`Reassigned ${ids.length} member${ids.length === 1 ? '' : 's'}`)
+    else toast.error(`Reassigned ${ids.length - failures}/${ids.length} — ${failures} failed`)
+    router.refresh()
   }
 
-  const startEditing = () => {
-    if (!memberPlans) return
-    setEditAssessment(memberPlans.assessment || '')
-    setEditWorkout(memberPlans.workout || '')
-    setEditNutrition(memberPlans.nutrition || '')
-    setIsEditingPlan(true); setShowHistory(false)
-  }
-
-  const cancelEditing = () => {
-    setIsEditingPlan(false); setEditAssessment(''); setEditWorkout(''); setEditNutrition('')
-  }
-
-  const savePlanChanges = async () => {
-    if (!planId) return
-    setSavingPlan(true)
-    try {
-      const res = await fetch(`/api/plans/${planId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ trainer_assessment: editAssessment, workout_plan: editWorkout, nutrition_plan: editNutrition }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to save plan')
-      setMemberPlans({ assessment: editAssessment, workout: editWorkout, nutrition: editNutrition })
-      setIsEditingPlan(false)
-      toast.success('Plan saved')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save plan')
-    } finally { setSavingPlan(false) }
-  }
-
-  const loadPlanHistory = async () => {
-    if (!planId) return
-    setShowHistory(true); setIsEditingPlan(false); setLoadingHistory(true)
-    try {
-      const res = await fetch(`/api/plans/${planId}/history`)
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to load history')
-      setPlanHistory(data.versions || [])
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load history')
-      setShowHistory(false)
-    } finally { setLoadingHistory(false) }
-  }
+  // Vytal OS Milestone 5 (§9) — the member drawer is now a routed page
+  // (/gym-dashboard/members/[id]); both the Members table and the
+  // Attention feed navigate there instead of opening client-state drawers.
+  // Deep-linking into a specific tab (e.g. a nutrition-adherence signal
+  // opening straight to Nutrition, per §7 Interaction Rules) is future
+  // work — Overview links back to the Attention feed instead for now.
+  const viewMember = (memberId: string) => router.push(`/gym-dashboard/members/${memberId}`)
+  const openMemberFromIntelligence = (item: IntelligenceFeedItem) => viewMember(item.memberId)
 
   const signOut = async () => {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
@@ -545,7 +455,28 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
           )}
         </div>
 
-        <PendingCheckins />
+        {/* ── PENDING ACTIONS (§7) — unifies check-in approvals and the AI
+            Plan Review queue into one "things waiting on you" landmark, per
+            spec §7/§27. The two queues keep their own detailed UI (the
+            check-in list here, the full Plan Review cards in their tab)
+            rather than being flattened into one list — but they now read as
+            one region with one heading, and the Plan Review half is visible
+            without switching tabs first. ── */}
+        <div role="region" aria-label="Pending actions" className="mb-6 space-y-3">
+          <PendingCheckins />
+          {attentionCount > 0 && (
+            <button
+              onClick={() => setDashTab('ai_queue')}
+              className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-left transition-colors"
+              style={{ background: `${tokens.warning}0D`, border: `1px solid ${tokens.warning}33` }}
+            >
+              <span className="text-sm font-medium" style={{ color: tokens.textPrimary }}>
+                🤖 {attentionCount} AI-proposed plan{attentionCount === 1 ? '' : 's'} waiting on your review
+              </span>
+              <span className="text-xs font-semibold shrink-0" style={{ color: tokens.warning }}>Review →</span>
+            </button>
+          )}
+        </div>
 
         {/* ── ACTION CENTRE ── */}
         <div className="mb-6">
@@ -648,6 +579,39 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
               )}
             </div>
 
+            {/* ── BULK ACTION BAR (§8) — only visible once ≥1 row is
+                selected; owner-only, matching /api/assign-trainer's own
+                gym_owner-only check. aria-live announces the count for
+                keyboard/screen-reader users per §8 Accessibility. ── */}
+            {isOwner && selectedIds.size > 0 && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="px-4 md:px-6 py-3 flex flex-wrap items-center gap-3"
+                style={{ borderBottom: `1px solid ${tokens.border}`, background: `${tokens.accent}0D` }}
+              >
+                <span className="text-sm font-medium" style={{ color: tokens.textPrimary }}>
+                  {selectedIds.size} member{selectedIds.size === 1 ? '' : 's'} selected
+                </span>
+                <DropdownMenu
+                  context="gym"
+                  align="start"
+                  trigger={
+                    <span className="px-3 py-1.5 rounded-xl text-xs font-semibold inline-block" style={{ background: tokens.accentGradient, color: '#000' }}>
+                      {bulkReassigning ? 'Reassigning…' : 'Reassign trainer ⌄'}
+                    </span>
+                  }
+                  items={[
+                    { label: 'General (unassigned)', onSelect: () => bulkReassign(null) },
+                    ...trainers.map(t => ({ label: t.name, onSelect: () => bulkReassign(t.id) })),
+                  ]}
+                />
+                <button onClick={() => setSelectedIds(new Set())} className="text-xs font-medium underline underline-offset-2" style={{ color: tokens.textMuted }}>
+                  Clear selection
+                </button>
+              </div>
+            )}
+
             {filtered.length === 0 ? (
               <div className="p-6 md:p-8 flex flex-col items-center gap-3">
                 {(() => {
@@ -677,6 +641,20 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
               <Table context="gym">
                 <TableHead context="gym">
                   <TableRow context="gym">
+                    {isOwner && (
+                      <TableHeaderCell>
+                        <Checkbox
+                          aria-label={selectedIds.size === filtered.length ? 'Deselect all members' : 'Select all members'}
+                          checked={filtered.length > 0 && selectedIds.size === filtered.length}
+                          indeterminate={selectedIds.size > 0 && selectedIds.size < filtered.length}
+                          onChange={() => {
+                            setSelectedIds(prev =>
+                              prev.size === filtered.length ? new Set() : new Set(filtered.map(m => m.id))
+                            )
+                          }}
+                        />
+                      </TableHeaderCell>
+                    )}
                     {['Name', 'Goal', 'Experience', 'Joined', 'BCA Score', ''].map((h, i) => (
                       <TableHeaderCell key={i}>{h}</TableHeaderCell>
                     ))}
@@ -688,6 +666,21 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                     const hasPlan = member.plans?.length > 0
                     return (
                       <TableRow key={member.id} context="gym" className="hover:bg-white/[0.02]">
+                        {isOwner && (
+                          <TableCell>
+                            <Checkbox
+                              aria-label={`Select ${member.name}`}
+                              checked={selectedIds.has(member.id)}
+                              onChange={() => {
+                                setSelectedIds(prev => {
+                                  const next = new Set(prev)
+                                  if (next.has(member.id)) next.delete(member.id); else next.add(member.id)
+                                  return next
+                                })
+                              }}
+                            />
+                          </TableCell>
+                        )}
                         <TableCell><div className="font-medium" style={{ color: tokens.textPrimary }}>{member.name}</div><div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>{member.email}</div></TableCell>
                         <TableCell className="text-sm" style={{ color: tokens.textSecondary }}>{member.primary_goal ? goalLabels[member.primary_goal] || member.primary_goal : '—'}</TableCell>
                         <TableCell className="text-sm" style={{ color: tokens.textSecondary }}>{member.training_experience ? expLabels[member.training_experience] || member.training_experience : '—'}</TableCell>
@@ -705,7 +698,7 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
                               </span>
                             }
                             items={[
-                              { label: hasPlan ? 'View plans' : 'Open member', onSelect: () => viewMember(member) },
+                              { label: hasPlan ? 'View plans' : 'Open member', onSelect: () => viewMember(member.id) },
                               ...(isOwner ? [{
                                 label: confirmingId === member.id ? 'Confirm removal?' : 'Remove member',
                                 tone: 'danger' as const,
@@ -897,167 +890,6 @@ export default function GymDashboardClient({ ownerProfile, gymName, audience = '
         )}
       </AnimatePresence>
 
-      {/* ── MEMBER PLAN DRAWER ── */}
-      <AnimatePresence>
-        {selectedMember && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-start justify-end bg-background/60" style={{ backdropFilter: 'blur(4px)' }} onClick={closeDrawer}>
-            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={MOTION_SHEET_SPRING} className="h-full w-full max-w-2xl overflow-y-auto" style={{ background: tokens.background, borderLeft: `1px solid ${tokens.border}` }} onClick={e => e.stopPropagation()}>
-              <div className="sticky top-0 px-6 py-4 flex items-center justify-between gap-3 bg-surface/95" style={{ borderBottom: `1px solid ${tokens.border}`, backdropFilter: 'blur(12px)' }}>
-                <div className="min-w-0">
-                  <h2 className="font-syne font-bold" style={{ color: tokens.textPrimary }}>{selectedMember.name}</h2>
-                  <p className="text-xs" style={{ color: tokens.textMuted }}>{selectedMember.email}</p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <MemberStreakBadge memberId={selectedMember.id} />
-                  <button onClick={closeDrawer} className="w-8 h-8 rounded-full flex items-center justify-center transition-colors" style={{ background: tokens.surface, color: tokens.textMuted }}>✕</button>
-                </div>
-              </div>
-              <div className="p-6">
-                {/* Session 2, Part 5 — member drill-down: WHY this member is
-                    here, using data the Action Centre already fetched (no
-                    extra network call). Only rendered when the drawer was
-                    opened from the Attention tab. */}
-                {selectedIntelligenceItem && (
-                  <div
-                    className="rounded-xl p-4 mb-6"
-                    style={{
-                      background: PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].bg,
-                      border: `1px solid ${PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].border}`,
-                    }}
-                  >
-                    <div className="flex items-center gap-2 mb-2">
-                      <span
-                        className="text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wider bg-background/25"
-                        style={{ color: PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].color }}
-                      >
-                        {PRIORITY_STYLE[selectedIntelligenceItem.priorityLevel].label}
-                      </span>
-                      <span className="text-white/50 text-xs uppercase tracking-wider">Why Vytal flagged this member</span>
-                    </div>
-                    <p className="text-white/90 text-sm font-medium mb-1">{selectedIntelligenceItem.primaryReason}</p>
-                    <p className="text-white/60 text-xs leading-relaxed mb-3">{selectedIntelligenceItem.primaryEvidence}</p>
-                    {selectedIntelligenceItem.secondarySignals.length > 0 && (
-                      <p className="text-white/40 text-xs mb-3">
-                        Also detected: {selectedIntelligenceItem.secondarySignals.map(s => SIGNAL_TYPE_LABELS[s.signalType] ?? s.signalType).join(', ')}
-                      </p>
-                    )}
-                    <div className="rounded-lg p-3 text-xs bg-background/25">
-                      <span className="text-white/40 uppercase tracking-wider font-semibold mr-2">Recommended</span>
-                      <span className="text-white/80">{selectedIntelligenceItem.recommendedActions[0]?.text}</span>
-                    </div>
-                    <p className="text-white/25 text-[11px] mt-3">Manage acknowledge / actioned / dismiss and notes from the Attention tab.</p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-3 mb-6">
-                  {[
-                    { label: 'Goal', value: selectedMember.primary_goal ? goalLabels[selectedMember.primary_goal] : '—' },
-                    { label: 'Experience', value: selectedMember.training_experience ? expLabels[selectedMember.training_experience] : '—' },
-                    { label: 'BCA Score', value: selectedMember.inbody_reports?.[0]?.inbody_score?.toString() || '—' },
-                    { label: 'Body Fat', value: selectedMember.inbody_reports?.[0]?.body_fat_percentage ? `${selectedMember.inbody_reports[0].body_fat_percentage}%` : '—' },
-                  ].map((item, i) => (
-                    <div key={i} className="rounded-xl p-3" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
-                      <div className="text-xs mb-1" style={{ color: tokens.textMuted }}>{item.label}</div>
-                      <div className="font-mono font-bold text-sm" style={{ color: tokens.textPrimary }}>{item.value}</div>
-                    </div>
-                  ))}
-                </div>
-
-                <MemberCheckinHistory memberId={selectedMember.id} />
-
-                {loadingPlans ? (
-                  <div className="flex items-center justify-center py-12"><LoadingSpinner size={32} /></div>
-                ) : memberPlans ? (
-                  <>
-                    {!isEditingPlan && !showHistory && (
-                      <div className="flex gap-2 mb-4">
-                        <button onClick={startEditing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-accent/[0.08] border border-accent/25 text-accent">✏️ Edit Plan</button>
-                        {planId && <button onClick={loadPlanHistory} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-fg/5 border border-border text-fg/40">🕐 History</button>}
-                      </div>
-                    )}
-
-                    {isEditingPlan && (
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-white/50 text-xs font-semibold uppercase tracking-wider">Editing Plan</span>
-                          <div className="flex gap-2">
-                            <button onClick={cancelEditing} className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-border text-fg/50">Cancel</button>
-                            <button onClick={savePlanChanges} disabled={savingPlan} className="px-3 py-1.5 rounded-xl text-xs font-bold text-black flex items-center gap-1.5" style={{ background: 'linear-gradient(135deg, #3B82F6, #22D3EE)' }}>
-                              {savingPlan ? <><LoadingSpinner size={12} /> Saving...</> : 'Save Changes'}
-                            </button>
-                          </div>
-                        </div>
-                        <Tabs
-                          context="gym"
-                          value={planTab}
-                          onValueChange={(v) => setPlanTab(v as typeof planTab)}
-                          items={[
-                            { value: 'assessment', label: 'Assessment' },
-                            { value: 'workout', label: 'Workout' },
-                            { value: 'nutrition', label: 'Nutrition' },
-                          ]}
-                        />
-                        <textarea
-                          value={planTab === 'assessment' ? editAssessment : planTab === 'workout' ? editWorkout : editNutrition}
-                          onChange={e => { if (planTab === 'assessment') setEditAssessment(e.target.value); else if (planTab === 'workout') setEditWorkout(e.target.value); else setEditNutrition(e.target.value) }}
-                          rows={18}
-                          className="w-full text-sm font-mono rounded-xl p-4 resize-none bg-card border border-accent/30 text-fg/[0.85] outline-none"
-                        />
-                      </div>
-                    )}
-
-                    {showHistory && (
-                      <div>
-                        <button onClick={() => setShowHistory(false)} className="flex items-center gap-1.5 text-xs text-white/40 hover:text-white mb-4 transition-colors">← Back to Plans</button>
-                        <h3 className="font-syne font-bold text-white text-sm mb-3">Edit History</h3>
-                        {loadingHistory ? <div className="flex items-center justify-center py-8"><LoadingSpinner size={24} /></div> : planHistory.length === 0 ? <p className="text-white/30 text-sm text-center py-8">No edit history yet.</p> : (
-                          <div className="space-y-2">
-                            {planHistory.map(v => (
-                              <div key={v.id} className="rounded-xl p-4 bg-card border border-border">
-                                <div className="flex items-center justify-between mb-1.5">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-accent/10 text-accent">v{v.version_number}</span>
-                                    <span className="text-white/60 text-xs">{sourceLabels[v.change_source] || v.change_source}</span>
-                                  </div>
-                                  <span className="text-white/30 text-xs">{new Date(v.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                                </div>
-                                {v.creator_name && <p className="text-white/30 text-xs">by {v.creator_name}</p>}
-                                {v.change_reason && <p className="text-white/25 text-xs mt-1 italic">&ldquo;{v.change_reason}&rdquo;</p>}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {!isEditingPlan && !showHistory && (
-                      <div className="space-y-3">
-                        <Tabs
-                          context="gym"
-                          value={planTab}
-                          onValueChange={(v) => setPlanTab(v as typeof planTab)}
-                          items={[
-                            { value: 'assessment', label: 'Assessment' },
-                            { value: 'workout', label: 'Workout' },
-                            { value: 'nutrition', label: 'Nutrition' },
-                          ]}
-                        />
-                        <div className="pt-2">
-                          {planTab === 'assessment' && <AssessmentTab assessment={memberPlans.assessment} />}
-                          {planTab === 'workout' && <WorkoutTab workoutPlan={memberPlans.workout} isFree={false} />}
-                          {planTab === 'nutrition' && <NutritionTab nutritionPlan={memberPlans.nutrition} />}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="py-12 text-center text-white/30"><div className="text-3xl mb-3">📋</div><p>No plans generated yet for this member.</p></div>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </GymShell>
   )
 }

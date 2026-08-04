@@ -54,7 +54,7 @@ export default function GymShell({ gymName, roleLabel, userName, onSignOut, brea
       {/* Skip-link, matching IndividualShell/GymMemberShell (§27). */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-medium"
+        className="skip-link"
         style={{ background: tokens.accentGradient, color: '#000' }}
       >
         Skip to content
@@ -66,6 +66,7 @@ export default function GymShell({ gymName, roleLabel, userName, onSignOut, brea
         subtitle={roleLabel}
         breadcrumbs={breadcrumbs}
         onOpenSearch={() => setPaletteOpen(true)}
+        showNotifications
         userInitial={firstName.charAt(0).toUpperCase()}
         userMenuItems={[
           { label: 'Profile', onSelect: () => { window.location.href = '/profile' } },

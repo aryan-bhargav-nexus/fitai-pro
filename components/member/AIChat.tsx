@@ -186,7 +186,10 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4" style={{ scrollbarWidth: 'thin' }}>
+            {/* Vytal OS §17/§27 — streamed responses were a plain, silent div;
+                aria-live="polite" lets assistive tech pick up the completed
+                answer instead of nothing (parity with VyraOverlay). */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite" style={{ scrollbarWidth: 'thin' }}>
               {messages.map(msg => (
                 <div
                   key={msg.id}

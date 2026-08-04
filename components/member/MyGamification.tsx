@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import StreakBadge from '@/components/ui/StreakBadge'
 import BadgeGrid, { type EarnedBadge } from '@/components/ui/BadgeGrid'
-import CoachTip from '@/components/ui/CoachTip'
+import MilestoneCelebration from '@/components/ui/MilestoneCelebration'
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
 
 interface StreakRow {
@@ -63,9 +63,9 @@ export default function MyGamification({ memberId, context = 'individual' }: { m
       </div>
 
       {justHitMilestone && (
-        <CoachTip context={context} title="Milestone!">
+        <MilestoneCelebration context={context} title="Milestone!">
           {current}-day streak — that&apos;s a real habit forming. Keep the momentum going.
-        </CoachTip>
+        </MilestoneCelebration>
       )}
 
       <BadgeGrid context={context} badges={badges} />

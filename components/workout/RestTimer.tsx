@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
 import { formatElapsed } from '@/lib/individual/workoutUi'
 
@@ -20,13 +20,28 @@ interface RestTimerProps {
 export default function RestTimer({ seconds, context = 'individual', onDismiss }: RestTimerProps) {
   const COLORS = resolveWorkoutColors(context)
   const [remaining, setRemaining] = useState(seconds)
+  // Announced separately from the visible countdown, and only at coarse
+  // 15s boundaries plus start/complete — a per-second aria-live update
+  // would be disruptive to screen-reader users (§10/§27).
+  const [announcement, setAnnouncement] = useState(`Resting, ${formatElapsed(seconds)} remaining`)
+  const lastAnnouncedRef = useRef(seconds)
 
   useEffect(() => {
     if (seconds <= 0) return
     // Anchored to a wall-clock end time, not a naive per-tick decrement —
     // stays correct even if the tab is backgrounded/throttled.
     const endAt = Date.now() + seconds * 1000
-    const tick = () => setRemaining(Math.max(0, Math.round((endAt - Date.now()) / 1000)))
+    const tick = () => {
+      const next = Math.max(0, Math.round((endAt - Date.now()) / 1000))
+      setRemaining(next)
+      if (next === 0) {
+        setAnnouncement('Rest complete')
+        lastAnnouncedRef.current = next
+      } else if (lastAnnouncedRef.current - next >= 15) {
+        setAnnouncement(`Resting, ${formatElapsed(next)} remaining`)
+        lastAnnouncedRef.current = next
+      }
+    }
     tick()
     const id = setInterval(tick, 250)
     return () => clearInterval(id)
@@ -48,6 +63,7 @@ export default function RestTimer({ seconds, context = 'individual', onDismiss }
       className="rounded-xl px-4 py-3 mb-3 flex items-center justify-between gap-3"
       style={{ background: 'rgb(var(--color-success) / 0.08)', border: `1px solid ${COLORS.emerald}40` }}
     >
+      <span className="sr-only" role="status" aria-live="polite">{announcement}</span>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: COLORS.emerald }}>

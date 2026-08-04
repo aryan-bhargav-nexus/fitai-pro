@@ -1,13 +1,56 @@
 'use client'
 
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
+import type { InBodyReport } from '@/types'
 
 interface AssessmentTabProps {
   assessment: string
   context?: BrandContext
+  /** Optional — same InBody history ProgressTab renders. When at least two
+   *  readings are present, shows a one-line delta-vs-prior-reading summary
+   *  above the assessment (Vytal OS §13) using the exact same delta logic
+   *  as ProgressTab's TrendCard, so the two surfaces never disagree. */
+  history?: InBodyReport[]
 }
 
-export default function AssessmentTab({ assessment, context = 'gym' }: AssessmentTabProps) {
+const DELTA_METRIC: { key: 'body_fat_percentage'; label: string; unit: string; goodDirection: 'up' | 'down' } =
+  { key: 'body_fat_percentage', label: 'Body fat', unit: '%', goodDirection: 'down' }
+
+function daysBetween(a: string, b: string): number {
+  return Math.round((+new Date(b) - +new Date(a)) / 86_400_000)
+}
+
+function DeltaSummary({ history, tokens }: { history: InBodyReport[]; tokens: ReturnType<typeof resolveBrandTokens> }) {
+  const pts = [...history]
+    .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
+    .map(r => ({ date: r.created_at, v: r[DELTA_METRIC.key] }))
+    .filter((p): p is { date: string; v: number } => typeof p.v === 'number')
+
+  if (pts.length < 2) return null
+
+  const prior = pts[pts.length - 2]
+  const latest = pts[pts.length - 1]
+  const delta = latest.v - prior.v
+  if (delta === 0) return null
+
+  const improved = DELTA_METRIC.goodDirection === 'up' ? delta > 0 : delta < 0
+  const color = improved ? tokens.success : tokens.danger
+  const days = daysBetween(prior.date, latest.date)
+
+  return (
+    <div
+      className="rounded-xl px-4 py-3 mb-5 text-sm"
+      style={{ background: `${color}14`, border: `1px solid ${color}40`, color: tokens.textSecondary }}
+    >
+      <span style={{ color, fontWeight: 600 }}>
+        {DELTA_METRIC.label} {delta > 0 ? '+' : ''}{delta.toFixed(1)}{DELTA_METRIC.unit}
+      </span>
+      {' '}since your last scan, {days} day{days === 1 ? '' : 's'} ago.
+    </div>
+  )
+}
+
+export default function AssessmentTab({ assessment, context = 'gym', history }: AssessmentTabProps) {
   const tokens = resolveBrandTokens(context)
 
   if (!assessment) {
@@ -23,6 +66,7 @@ export default function AssessmentTab({ assessment, context = 'gym' }: Assessmen
       className="rounded-2xl p-6 md:p-8"
       style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
     >
+      {history && <DeltaSummary history={history} tokens={tokens} />}
       <div className="markdown-content prose prose-invert max-w-none">
         {assessment.split('\n').map((line, i) => {
           if (line.startsWith('## ')) {

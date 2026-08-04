@@ -73,12 +73,27 @@ export default async function GymDashboardPage() {
     .limit(1, { referencedTable: 'plans' })
     .limit(MAX_GYM_MEMBER_LIST_ROWS)
 
+  // Vytal OS Milestone 5 (§8) — the gym's trainer roster, only fetched for
+  // owners (only a gym_owner can call /api/assign-trainer), so bulk
+  // reassignment on the Members table has real trainers to reassign to.
+  let trainers: { id: string; name: string }[] = []
+  if (profile.role === 'gym_owner') {
+    const { data } = await supabase
+      .from('profiles')
+      .select('id, name')
+      .eq('gym_id', profile.gym_id)
+      .eq('role', 'trainer')
+      .order('name', { ascending: true })
+    trainers = data || []
+  }
+
   return (
     <GymDashboardClient
       ownerProfile={profile}
       gymName={(profile.gyms as any)?.name || 'Your Gym'}
       audience={(profile.gyms as any)?.type || profile.audience || 'gym'}
       initialMembers={members || []}
+      trainers={trainers}
     />
   )
 }

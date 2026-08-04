@@ -1,11 +1,13 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Home, Dumbbell, Utensils, TrendingUp } from 'lucide-react'
+import { Home, Dumbbell, Utensils, TrendingUp, Search } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import MemberNavigation, { type MemberNavItem } from './MemberNavigation'
 import AIChatProvider from './AIChatProvider'
 import { resolveTokens } from '@/lib/design/memberTokens'
+import CommandPalette, { type CommandPaletteItem } from '@/components/ui/CommandPalette'
 
 // Phase 4B Part 5/6 — Vytal Gym's own routed application shell, built to
 // the same standard as IndividualShell (desktop sidebar + mobile bottom
@@ -34,12 +36,37 @@ interface GymMemberShellProps {
 export default function GymMemberShell({ name, userId, gymName, hasPlans, children }: GymMemberShellProps) {
   const tokens = resolveTokens('gym')
   const firstName = (name || 'there').split(' ')[0]
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
   const handleSignOut = async () => {
     const supabase = createClient()
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
     window.location.href = '/auth/signout'
   }
+
+  // Vytal OS §18 — Search/Command Palette is mounted once at the shell
+  // level, same as GymShell, so the member portal gets the same ⌘K entry
+  // point rather than a second, bespoke search UI.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const paletteItems: CommandPaletteItem[] = [
+    ...GYM_NAV.map((item): CommandPaletteItem => ({
+      id: `nav-${item.href}`,
+      label: `Go to ${item.label}`,
+      onSelect: () => { window.location.href = item.href },
+    })),
+    { id: 'shell-profile', label: 'Go to profile', onSelect: () => { window.location.href = '/profile' } },
+    { id: 'shell-sign-out', label: 'Sign out', onSelect: handleSignOut },
+  ]
 
   // AIChat's own internal floating button IS the VYRA entry point (Part 17/
   // 18) — no separate trigger component needed, same as the pre-existing
@@ -50,7 +77,7 @@ export default function GymMemberShell({ name, userId, gymName, hasPlans, childr
         {/* Vytal OS Milestone 1 (§6/§27) — skip-link, mirrors IndividualShell. */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-medium"
+          className="skip-link"
           style={{ background: tokens.accentGradient, color: '#000' }}
         >
           Skip to content
@@ -62,8 +89,20 @@ export default function GymMemberShell({ name, userId, gymName, hasPlans, childr
               Vytal
             </span>
           </Link>
-          {gymName && <p className="px-2 mb-7 text-[11px] text-white/35 truncate">{gymName}</p>}
-          {!gymName && <div className="mb-7" />}
+          {gymName && <p className="px-2 mb-2 text-[11px] text-white/35 truncate">{gymName}</p>}
+          {!gymName && <div className="mb-2" />}
+
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="flex items-center gap-2 px-3 py-2 mb-5 rounded-xl text-xs transition-colors"
+            style={{ color: tokens.textMuted, border: `1px solid ${tokens.border}` }}
+            aria-label="Search"
+          >
+            <Search className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="flex-1 text-left">Search</span>
+            <span className="text-[10px] opacity-60">⌘K</span>
+          </button>
 
           <MemberNavigation items={GYM_NAV} context="gym" variant="sidebar" />
 
@@ -92,9 +131,20 @@ export default function GymMemberShell({ name, userId, gymName, hasPlans, childr
               </span>
               {gymName && <span className="text-[10px] text-white/35 block -mt-0.5 truncate max-w-[160px]">{gymName}</span>}
             </div>
-            <Link href="/profile" aria-label="Profile" className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black shrink-0" style={{ background: tokens.accentGradient }}>
-              {firstName.charAt(0).toUpperCase()}
-            </Link>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                aria-label="Search"
+                className="w-8 h-8 rounded-full flex items-center justify-center"
+                style={{ color: tokens.textSecondary }}
+              >
+                <Search className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <Link href="/profile" aria-label="Profile" className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black shrink-0" style={{ background: tokens.accentGradient }}>
+                {firstName.charAt(0).toUpperCase()}
+              </Link>
+            </div>
           </header>
 
           <main id="main-content" className="flex-1 px-4 md:px-10 py-6 md:py-10 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">
@@ -103,6 +153,14 @@ export default function GymMemberShell({ name, userId, gymName, hasPlans, childr
 
           <MemberNavigation items={GYM_NAV} context="gym" variant="bottom" />
         </div>
+
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          items={paletteItems}
+          context="gym"
+          placeholder="Search your training, nutrition, progress…"
+        />
       </div>
   )
 

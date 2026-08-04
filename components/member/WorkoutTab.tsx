@@ -64,7 +64,6 @@ interface WorkoutTabProps {
 }
 
 export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorkout, activeWorkoutDayLabel, workoutTrackingEnabled, context = 'gym' }: WorkoutTabProps) {
-  const [completedDays, setCompletedDays] = useState<Set<string>>(new Set())
   const [expandedDay, setExpandedDay] = useState<string | null>(null)
   const tokens = resolveBrandTokens(context)
 
@@ -84,12 +83,6 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
 
   if (!plan || !plan.days) {
     return <div className="py-20 text-center" style={{ color: tokens.textMuted }}>No workout plan available.</div>
-  }
-
-  const toggleDay = (day: string) => {
-    const next = new Set(completedDays)
-    if (next.has(day)) next.delete(day); else next.add(day)
-    setCompletedDays(next)
   }
 
   const showGymEntryPoint = workoutTrackingEnabled !== undefined
@@ -137,7 +130,6 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
       )}
 
       {plan.days.map((day, i) => {
-        const isComplete = completedDays.has(day.day)
         const isExpanded = expandedDay === day.day
 
         return (
@@ -146,8 +138,7 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
             className="rounded-2xl overflow-hidden transition-all duration-300"
             style={{
               background: tokens.surface,
-              border: `1px solid ${isComplete ? `${tokens.success}4D` : tokens.border}`,
-              boxShadow: isComplete ? `0 0 20px ${tokens.success}0D` : 'none',
+              border: `1px solid ${tokens.border}`,
             }}
           >
             <div
@@ -155,16 +146,6 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
               onClick={() => setExpandedDay(isExpanded ? null : day.day)}
             >
               <div className="flex items-center gap-4">
-                <button
-                  onClick={e => { e.stopPropagation(); toggleDay(day.day) }}
-                  className="w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all duration-200"
-                  style={{
-                    borderColor: isComplete ? tokens.success : tokens.textMuted,
-                    background: isComplete ? tokens.success : 'transparent',
-                  }}
-                >
-                  {isComplete && <span className="text-black text-xs font-bold">✓</span>}
-                </button>
                 <div>
                   <div className="font-syne font-bold" style={{ color: tokens.textPrimary }}>{day.day}</div>
                   <div className="text-sm" style={{ color: tokens.textMuted }}>{day.focus}</div>

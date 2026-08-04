@@ -32,7 +32,7 @@ export default async function GymProgressPage() {
       <AttendanceHeatmap attendanceCount={attendanceStats.totalCheckins} recentDates={attendanceStats.checkinDates} />
       <ProgressTab history={history} context="gym" memberId={profile.id} />
       {assessment ? (
-        <AssessmentTab assessment={assessment} />
+        <AssessmentTab assessment={assessment} history={history} />
       ) : (
         <Card context="gym" padding="lg" className="text-center">
           <p className="text-white/30 text-sm">Your trainer&rsquo;s written assessment will appear here once available.</p>

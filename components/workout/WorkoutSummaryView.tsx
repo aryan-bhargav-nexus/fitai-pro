@@ -1,4 +1,8 @@
+'use client'
+
 import Link from 'next/link'
+import { motion, useReducedMotion } from 'framer-motion'
+import VyraOrb from '@/components/individual-app/VyraOrb'
 import { formatElapsed, type WorkoutSummaryData } from '@/lib/individual/workoutUi'
 import { resolveWorkoutColors, type WorkoutVisualContext } from './palette'
 
@@ -19,14 +23,26 @@ const BACK_LABEL: Record<WorkoutVisualContext, string> = {
 // not Gym's old flat dashboard root.
 export default function WorkoutSummaryView({ summary, dayLabel, context = 'individual' }: { summary: WorkoutSummaryData; dayLabel: string; context?: WorkoutVisualContext }) {
   const COLORS = resolveWorkoutColors(context)
+  const reduceMotion = useReducedMotion()
   return (
     <div className="max-w-md mx-auto text-center py-10">
-      <div
-        className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5 text-2xl text-black"
-        style={{ background: COLORS.gradient }}
-        aria-hidden="true"
-      >
-        ✓
+      {/* Vytal OS §17/§25 — the win moment a completed workout earns after
+          the effort the logger puts in getting here: VyraOrb's `celebrating`
+          state alongside a warmer entrance motion, not just a static tick. */}
+      <div className="relative w-16 h-16 mx-auto mb-5">
+        <motion.div
+          className="absolute inset-0 rounded-full flex items-center justify-center text-2xl text-black"
+          style={{ background: COLORS.gradient }}
+          initial={reduceMotion ? undefined : { scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: reduceMotion ? 0.2 : 0.4, ease: 'easeOut' }}
+          aria-hidden="true"
+        >
+          ✓
+        </motion.div>
+        <div className="absolute -top-1.5 -right-1.5">
+          <VyraOrb state="celebrating" size={18} context={context} />
+        </div>
       </div>
       <h1 className="font-syne font-black text-2xl text-white mb-1">Workout complete</h1>
       <p className="text-white/40 text-sm mb-8">{dayLabel} · {formatElapsed(summary.durationSeconds)}</p>

@@ -5,6 +5,7 @@ import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import DropdownMenu, { type DropdownMenuItem } from '@/components/ui/DropdownMenu'
 import Breadcrumb, { type BreadcrumbItem } from '@/components/ui/Breadcrumb'
+import NotificationBell from '@/components/shell/NotificationBell'
 
 interface WorkspaceHeaderProps {
   context: BrandContext
@@ -12,6 +13,10 @@ interface WorkspaceHeaderProps {
   subtitle?: string
   breadcrumbs?: BreadcrumbItem[]
   onOpenSearch?: () => void
+  /** Milestone 6 (§19) — Notification Centre data (Intelligence signals,
+   *  check-in requests) is gym-specific today; only shells with that data
+   *  pass this true, so no shell ever renders a bell with invented content. */
+  showNotifications?: boolean
   userInitial: string
   userMenuItems: DropdownMenuItem[]
 }
@@ -19,17 +24,16 @@ interface WorkspaceHeaderProps {
 // Vytal OS Milestone 2 (docs/specs/vytal-os-specification.md §6) — the one
 // shared authenticated-shell header: page title/breadcrumb, a Command
 // Palette trigger (real Ctrl/Cmd+K hint, wired by the calling shell — see
-// GymShell), ThemeToggle (existing, unchanged), and a user menu (existing
-// DropdownMenu, unchanged). No notification bell yet — that UI ships with
-// the Notification Centre milestone (§19) once it has real data to show;
-// adding an inert bell here now would be exactly the "invented feature"
-// this spec explicitly warns against.
+// GymShell), a Notification bell (Milestone 6, §19, gym-context shells
+// only), ThemeToggle (existing, unchanged), and a user menu (existing
+// DropdownMenu, unchanged).
 export default function WorkspaceHeader({
   context,
   title,
   subtitle,
   breadcrumbs,
   onOpenSearch,
+  showNotifications,
   userInitial,
   userMenuItems,
 }: WorkspaceHeaderProps) {
@@ -83,6 +87,8 @@ export default function WorkspaceHeader({
               </button>
             </>
           )}
+
+          {showNotifications && <NotificationBell context={context} />}
 
           <ThemeToggle />
 

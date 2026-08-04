@@ -1,8 +1,9 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Dumbbell, Utensils, TrendingUp, Sparkles } from 'lucide-react'
+import { Home, Dumbbell, Utensils, TrendingUp, Sparkles, Search } from 'lucide-react'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import VyraProvider from './VyraProvider'
 import VyraFloatingButton from './VyraFloatingButton'
@@ -10,6 +11,7 @@ import PwaWalkthroughTrigger from './pwa/PwaWalkthroughTrigger'
 import ProductTourProvider from './tour/ProductTourProvider'
 import ProductSwitcher from '@/components/identity/ProductSwitcher'
 import MemberNavigation from '@/components/member/MemberNavigation'
+import CommandPalette, { type CommandPaletteItem } from '@/components/ui/CommandPalette'
 import type { ContextLabel } from '@/lib/identity/multiProduct'
 
 // Vytal Individual's own application shell — Phase 1 Part 5. Built from
@@ -48,6 +50,29 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
   const isActive = (href: string) => (href === '/individual/app' ? pathname === href : pathname.startsWith(href))
   const firstName = (name || email || 'there').split(' ')[0]
   const tokens = resolveBrandTokens('individual')
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  // Vytal OS §18 — Search/Command Palette, mounted once at the shell level,
+  // same pattern as GymShell/GymMemberShell: one search surface, everywhere.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const paletteItems: CommandPaletteItem[] = [
+    ...PRIMARY_NAV.map((item): CommandPaletteItem => ({
+      id: `nav-${item.href}`,
+      label: `Go to ${item.label}`,
+      onSelect: () => { window.location.href = item.href },
+    })),
+    { id: 'shell-profile', label: 'Go to profile', onSelect: () => { window.location.href = '/individual/app/profile' } },
+  ]
 
   return (
     <VyraProvider>
@@ -58,7 +83,7 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
           straight to <main id="main-content">. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-medium"
+        className="skip-link"
         style={{ background: tokens.accentGradient, color: '#000' }}
       >
         Skip to content
@@ -76,6 +101,18 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
             Vytal Individual
           </span>
         </Link>
+
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="flex items-center gap-2 px-3 py-2 mb-5 rounded-xl text-xs transition-colors"
+          style={{ color: tokens.textMuted, border: `1px solid ${tokens.border}` }}
+          aria-label="Search"
+        >
+          <Search className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="flex-1 text-left">Search</span>
+          <span className="text-[10px] opacity-60">⌘K</span>
+        </button>
 
         <div className="flex-1">
           <MemberNavigation items={PRIMARY_NAV} context="individual" variant="sidebar" />
@@ -122,14 +159,25 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
           >
             Vytal Individual
           </span>
-          <Link
-            href="/individual/app/profile"
-            aria-label="Profile"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black"
-            style={{ background: tokens.accentGradient }}
-          >
-            {firstName.charAt(0).toUpperCase()}
-          </Link>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Search"
+              className="w-8 h-8 rounded-full flex items-center justify-center"
+              style={{ color: tokens.textSecondary }}
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <Link
+              href="/individual/app/profile"
+              aria-label="Profile"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black"
+              style={{ background: tokens.accentGradient }}
+            >
+              {firstName.charAt(0).toUpperCase()}
+            </Link>
+          </div>
         </header>
 
         <main id="main-content" className="flex-1 px-5 md:px-10 py-6 md:py-10 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">{children}</main>
@@ -141,6 +189,14 @@ export default function IndividualShell({ name, email, onboardingComplete, entit
 
       <VyraFloatingButton />
       <PwaWalkthroughTrigger onboardingComplete={onboardingComplete} entitlementActive={entitlementActive} />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={paletteItems}
+        context="individual"
+        placeholder="Search your training, nutrition, progress…"
+      />
     </div>
     </ProductTourProvider>
     </VyraProvider>
