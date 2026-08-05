@@ -13,6 +13,8 @@ import TrustSection from './trust/TrustSection'
 import TrainerPositioningSection from './trust/TrainerPositioningSection'
 import FinalCtaSection from './cta/FinalCtaSection'
 import ContextualCTA from './shared/ContextualCTA'
+import EditorialPhotographySection from './shared/EditorialPhotographySection'
+import CredibilityStrip from './shared/CredibilityStrip'
 
 // Website Phase 10 — the complete Gym story's body, extracted into one
 // shared component so it does not need duplicating across route files.
@@ -33,6 +35,12 @@ export default function HomeStoryExperience() {
 
       {/* CH1 Overview */}
       <HeroSection />
+      {/* Phase 2A — a fast credibility beat where a logo-wall / customer-count
+          "Trusted By" strip would normally sit. No fabricated numbers or
+          testimonials (matches TrustSection's existing no-fake-evidence
+          rule) — three concretely true product facts instead. */}
+      <CredibilityStrip />
+      <EditorialPhotographySection />
       {/* CH2 Why storing data isn't enough */}
       <ProblemSection />
       {/* CH3 How Vytal works (Arjun) + trainer positioning */}

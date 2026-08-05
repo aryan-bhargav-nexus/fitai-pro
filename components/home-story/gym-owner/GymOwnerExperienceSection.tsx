@@ -96,11 +96,13 @@ export default function GymOwnerExperienceSection() {
         </motion.p>
       </div>
 
-      <div className="max-w-lg mx-auto mb-14 md:mb-16">
-        <motion.p {...reveal(0)} className="text-white/30 text-[11px] uppercase tracking-widest text-center mb-3">
+      <div className="max-w-xl mx-auto mb-14 md:mb-16">
+        <motion.p {...reveal(0)} className="text-white/30 text-[11px] uppercase tracking-widest text-center mb-4">
           Multiple members, one prioritized view
         </motion.p>
-        <IntelligenceFeedMock />
+        <div className="rounded-3xl p-2 sm:p-3 bg-white/[0.02] border border-border/60">
+          <IntelligenceFeedMock />
+        </div>
       </div>
 
       <div className="max-w-lg mx-auto mb-16 md:mb-20">

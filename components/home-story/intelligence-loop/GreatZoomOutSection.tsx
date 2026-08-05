@@ -101,7 +101,7 @@ function DesktopZoomOutStage() {
   return (
     <div ref={wrapperRef} className="relative w-full" style={{ height: '280vh' }}>
       <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center">
-        <motion.div aria-hidden="true" className="absolute inset-0" style={{ opacity: vignetteOpacity, background: 'radial-gradient(ellipse 70% 60% at 50% 45%, rgba(59,130,246,0.12) 0%, transparent 70%)' }} />
+        <motion.div aria-hidden="true" className="absolute inset-0" style={{ opacity: vignetteOpacity, background: 'radial-gradient(ellipse 70% 60% at 50% 45%, rgba(255,255,255,0.05) 0%, transparent 70%)' }} />
 
         <motion.p
           className="absolute top-24 left-1/2 -translate-x-1/2 text-white/30 text-xs uppercase tracking-widest text-center px-4"
@@ -282,7 +282,7 @@ function MobileZoomOutExperience() {
   return (
     <div className="px-4">
       <div ref={recapRef} className="relative text-center mb-8 py-6">
-        <motion.div aria-hidden="true" className="absolute inset-0 -z-10" style={{ opacity: vignetteOpacity, background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(59,130,246,0.14) 0%, transparent 70%)' }} />
+        <motion.div aria-hidden="true" className="absolute inset-0 -z-10" style={{ opacity: vignetteOpacity, background: 'radial-gradient(ellipse 80% 60% at 50% 40%, rgba(255,255,255,0.06) 0%, transparent 70%)' }} />
         <motion.p className="text-white/30 text-[11px] uppercase tracking-widest mb-4" style={{ opacity: captionOpacity }}>
           Continuing from the Gym Owner Experience
         </motion.p>

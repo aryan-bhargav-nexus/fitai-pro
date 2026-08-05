@@ -8,8 +8,6 @@ interface GatewayPanelProps {
   title: string
   line: string
   cta: string
-  accent: string
-  accentSoft: string
   /** Seam between the two panels: top border on mobile (stacked), left border on desktop (side-by-side). */
   seam?: boolean
   delay?: number
@@ -19,7 +17,14 @@ interface GatewayPanelProps {
 // destination. Full height, majority-of-viewport, one click anywhere in its
 // half. Modelled on "choose your path" patterns (Netflix profile picker,
 // Stripe business/developer split) rather than a marketing-page feature card.
-export default function GatewayPanel({ href, title, line, cta, accent, accentSoft, seam, delay = 0 }: GatewayPanelProps) {
+//
+// Vytal V2 blue-audit: the two panels used to differentiate themselves with
+// colour (a blue glow, a green glow) — decorative branding hue, and green
+// specifically collided with the "green means success only" rule. Both
+// panels are now strictly monochrome; they differentiate through copy and
+// weight (width, order) only, and the hover state lifts via a flat white
+// wash + content translate instead of a radial glow.
+export default function GatewayPanel({ href, title, line, cta, seam, delay = 0 }: GatewayPanelProps) {
   const reduceMotion = useReducedMotion()
 
   return (
@@ -31,17 +36,8 @@ export default function GatewayPanel({ href, title, line, cta, accent, accentSof
     >
       <Link
         href={href}
-        className={`group relative flex items-center justify-center min-h-[46vh] sm:min-h-0 h-full w-full px-8 py-16 sm:py-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-white border-border ${seam ? 'border-t sm:border-t-0 sm:border-l' : ''}`}
+        className={`group relative flex items-center justify-center min-h-[46vh] sm:min-h-0 h-full w-full px-8 py-16 sm:py-0 overflow-hidden transition-colors duration-500 hover:bg-white/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-white border-border ${seam ? 'border-t sm:border-t-0 sm:border-l' : ''}`}
       >
-        <div
-          className="absolute inset-0 transition-opacity duration-500"
-          style={{ background: `radial-gradient(ellipse 90% 65% at 50% 55%, ${accentSoft} 0%, transparent 70%)`, opacity: 0.55 }}
-        />
-        <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-          style={{ background: `radial-gradient(ellipse 90% 65% at 50% 50%, ${accentSoft} 0%, transparent 62%)` }}
-        />
-
         <motion.div
           className="relative z-10 flex flex-col items-center text-center max-w-sm"
           whileHover={reduceMotion ? undefined : { y: -6 }}
@@ -53,7 +49,7 @@ export default function GatewayPanel({ href, title, line, cta, accent, accentSof
           <p className="text-white/50 text-sm sm:text-base leading-relaxed mb-9">
             {line}
           </p>
-          <div className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: accent }}>
+          <div className="inline-flex items-center gap-2 text-sm font-semibold text-white/70 group-hover:text-white transition-colors">
             {cta}
             <span className="transition-transform duration-300 group-hover:translate-x-1.5">→</span>
           </div>

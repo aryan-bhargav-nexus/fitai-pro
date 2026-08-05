@@ -14,6 +14,7 @@ import TrainerWhoFor from '@/components/trainers/TrainerWhoFor'
 import TrainerPlans from '@/components/trainers/TrainerPlans'
 import TrainerFaq from '@/components/trainers/TrainerFaq'
 import TrainerFinalCta from '@/components/trainers/TrainerFinalCta'
+import EditorialPhotographySection from '@/components/home-story/shared/EditorialPhotographySection'
 
 const TITLE = 'Vytal for Personal Trainers — An Intelligence Layer for Your Coaching Practice'
 const DESCRIPTION = 'An intelligence layer for independent personal trainers: personalized client training and nutrition, Trainer Intelligence, progress tracking and BCA intelligence — without replacing the coach.'
@@ -58,6 +59,7 @@ export default function TrainersPage() {
       <TrainerHowItWorks />
       <TrainerIntelligenceSection />
       <TrainerNotReplace />
+      <EditorialPhotographySection variant="trainer" />
       <TrainerClientExperience />
       <TrainerComparison />
       <TrainerBca />

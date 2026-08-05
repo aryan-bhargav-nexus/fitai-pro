@@ -1,13 +1,26 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
+import { Dumbbell } from 'lucide-react'
 import { BOOK_DEMO_HREF } from '../navigation/HomeNav'
 import TrainerIntelligenceHeroMock from './TrainerIntelligenceHeroMock'
+import PhotographyBlock from '@/components/marketing/PhotographyBlock'
 
 // Hero strategic objective (Part 7): explain Vytal in ~5-10 seconds —
 // what it is, who it's for, why it matters — without generic AI framing.
 // The product (Trainer Intelligence) is the visual centerpiece, not an
 // abstract animation, per the Founder's explicit modification.
+//
+// Phase 2A (Homepage) — the brief asks for photography as a first-class
+// hero element, but the earlier product-centrism decision above is still
+// correct and shouldn't be undone: a fabricated dashboard is more
+// convincing than a fabricated photograph, and Trainer Intelligence is the
+// actual thing being sold. Photography is added as a supporting frame
+// beside the copy (a "who this is for" beat) rather than displacing the
+// product mock, which stays the dominant right-hand element. On smaller
+// viewports the photography frame drops out entirely rather than stacking
+// three deep — the product mock and the CTA matter more on mobile than an
+// illustrative photo.
 export default function HeroSection() {
   const reduceMotion = useReducedMotion()
 
@@ -16,20 +29,24 @@ export default function HeroSection() {
     : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay, ease: 'easeOut' as const } }
 
   return (
-    <section id="hero" className="relative isolate w-full pt-32 pb-20 md:pt-40 md:pb-28 px-4 sm:px-6 overflow-hidden bg-background">
+    <section id="hero" className="relative isolate w-full pt-36 pb-24 md:pt-48 md:pb-32 px-4 sm:px-6 overflow-hidden bg-background">
       {/* Flat matte-black hero (brand-kit brief: no decorative glows, no
           gradients) — the dashboard mockup itself is the visual weight. */}
-      <div className="max-w-6xl mx-auto relative z-10 grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-12 lg:gap-10 items-center">
+      <div className="max-w-6xl mx-auto relative z-10 grid lg:grid-cols-[auto_minmax(0,0.85fr)_minmax(0,1.05fr)] gap-12 lg:gap-10 items-center">
+        <div className="hidden lg:block w-32 self-stretch">
+          <PhotographyBlock caption="Strength floor" icon={Dumbbell} aspect="3 / 5" className="h-full" />
+        </div>
+
         <div className="text-center lg:text-left">
-          <motion.div {...fadeUp(0)} className="inline-block mb-5 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest border border-border text-white/60">
+          <motion.div {...fadeUp(0)} className="inline-block mb-6 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest border border-border text-white/60">
             Member Intelligence for Gyms
           </motion.div>
 
-          <motion.h1 {...fadeUp(0.1)} className="font-syne font-black text-white text-[2.1rem] leading-[1.12] sm:text-5xl sm:leading-[1.1] md:text-6xl md:leading-[1.08] mb-6">
+          <motion.h1 {...fadeUp(0.1)} className="font-syne font-black text-white text-[2.35rem] leading-[1.1] sm:text-5xl sm:leading-[1.08] md:text-[3.75rem] md:leading-[1.05] mb-7 tracking-tight">
             Know who needs attention.<br />Know why.<br />Know what to do next.
           </motion.h1>
 
-          <motion.p {...fadeUp(0.2)} className="text-white/55 text-base sm:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 mb-9">
+          <motion.p {...fadeUp(0.2)} className="text-white/55 text-base sm:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 mb-10">
             Vytal turns member check-ins, attendance and body-composition data into explainable
             intelligence your trainers can act on.
           </motion.p>

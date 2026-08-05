@@ -12,6 +12,7 @@ import Act08Adaptation from '@/components/individual/marketing/Act08Adaptation'
 import Act09Pricing from '@/components/individual/marketing/Act09Pricing'
 import Act10FinalCta from '@/components/individual/marketing/Act10FinalCta'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import EditorialPhotographySection from '@/components/home-story/shared/EditorialPhotographySection'
 
 const TITLE = 'Vytal Individual | Personal Fitness Intelligence, Powered by VYRA'
 const DESCRIPTION = 'Training and nutrition plans built around your equipment, goals and body — plus VYRA, your companion throughout, explaining every recommendation and never changing your plan without asking.'
@@ -76,6 +77,7 @@ export default function IndividualPage() {
       <Act03PersonalIntelligence />
       <Act04Training />
       <Act05Nutrition />
+      <EditorialPhotographySection variant="individual" />
       <Act06Vyra />
       <Act07Bca />
       <Act08Adaptation />

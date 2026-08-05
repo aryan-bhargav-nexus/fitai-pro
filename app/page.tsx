@@ -52,8 +52,6 @@ export default function GatewayPage() {
           title="For Gyms & Personal Trainers"
           line="Know who needs attention, why, and what to do next — for every member or client you coach."
           cta="Explore Vytal for Gyms & Trainers"
-          accent="#3B82F6"
-          accentSoft="rgba(59,130,246,0.16)"
           delay={0.2}
         />
         <GatewayPanel
@@ -61,8 +59,6 @@ export default function GatewayPage() {
           title="For Individuals"
           line="Your own training, nutrition and AI companion — built around you."
           cta="Explore Vytal Individual"
-          accent="#10B981"
-          accentSoft="rgba(16,185,129,0.16)"
           seam
           delay={0.28}
         />
