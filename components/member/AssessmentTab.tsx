@@ -2,6 +2,7 @@
 
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
 import type { InBodyReport } from '@/types'
+import CoachTip from '@/components/ui/CoachTip'
 
 interface AssessmentTabProps {
   assessment: string
@@ -50,6 +51,31 @@ function DeltaSummary({ history, tokens }: { history: InBodyReport[]; tokens: Re
   )
 }
 
+// Vytal V2 — Plateau Warning: a contextual VYRA card, not a floating overlay
+// the member has to go open. Fires only on real data already loaded for
+// this tab (the same InBody history DeltaSummary/ProgressTab use) — three
+// or more consecutive readings with near-zero body-fat movement, never an
+// invented signal.
+function PlateauWarning({ history, context }: { history: InBodyReport[]; context: BrandContext }) {
+  const pts = [...history]
+    .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
+    .map(r => r[DELTA_METRIC.key])
+    .filter((v): v is number => typeof v === 'number')
+
+  if (pts.length < 3) return null
+  const lastThree = pts.slice(-3)
+  const spread = Math.max(...lastThree) - Math.min(...lastThree)
+  if (spread > 0.6) return null // real, if small, movement — not a plateau
+
+  return (
+    <div className="mb-5">
+      <CoachTip context={context} title="Plateau warning">
+        {DELTA_METRIC.label} has barely moved across your last 3 scans. Worth a conversation with your trainer about adjusting the plan before the next one.
+      </CoachTip>
+    </div>
+  )
+}
+
 export default function AssessmentTab({ assessment, context = 'gym', history }: AssessmentTabProps) {
   const tokens = resolveBrandTokens(context)
 
@@ -67,6 +93,7 @@ export default function AssessmentTab({ assessment, context = 'gym', history }: 
       style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
     >
       {history && <DeltaSummary history={history} tokens={tokens} />}
+      {history && <PlateauWarning history={history} context={context} />}
       <div className="markdown-content prose prose-invert max-w-none">
         {assessment.split('\n').map((line, i) => {
           if (line.startsWith('## ')) {
@@ -74,11 +101,11 @@ export default function AssessmentTab({ assessment, context = 'gym', history }: 
               <h2
                 key={i}
                 className="text-base font-bold uppercase tracking-wider mt-8 mb-4 pb-3 flex items-center gap-2"
-                style={{ color: tokens.accent, borderBottom: `1px solid ${tokens.border}` }}
+                style={{ color: tokens.textPrimary, borderBottom: `1px solid ${tokens.border}` }}
               >
                 <span
                   className="w-1.5 h-1.5 rounded-full"
-                  style={{ background: tokens.accent, display: 'inline-block' }}
+                  style={{ background: tokens.textMuted, display: 'inline-block' }}
                 />
                 {line.replace('## ', '')}
               </h2>

@@ -15,7 +15,7 @@ import type { VytalTokens } from '@/lib/design/memberTokens'
 export type BrandContext = 'individual' | 'gym' | 'trainer' | 'marketing'
 
 const STATUS = {
-  success: '#10B981',
+  success: '#23C55E',
   warning: '#F59E0B',
   danger: '#EF4444',
 } as const

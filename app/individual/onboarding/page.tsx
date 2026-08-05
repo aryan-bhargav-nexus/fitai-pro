@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
+import { Flame, Dumbbell, Zap, type LucideIcon } from 'lucide-react'
 
 // Vytal Individual's own onboarding — Phase 2 Part 2. A dedicated flow, not
 // the Gym member wizard reused: its own copy, its own visual identity, its
@@ -21,11 +22,11 @@ type Gender = 'male' | 'female' | 'other'
 type Diet = 'vegetarian' | 'vegan' | 'eggetarian' | 'non_vegetarian'
 type BodyType = 'leaner' | 'athletic' | 'fuller' | 'prefer_not_to_say'
 
-const goals: { id: Goal; icon: string; label: string; desc: string }[] = [
-  { id: 'fat_loss', icon: '🔥', label: 'Fat Loss', desc: 'Burn fat, reveal muscle' },
-  { id: 'muscle_gain', icon: '💪', label: 'Muscle Gain', desc: 'Build lean mass' },
-  { id: 'strength', icon: '🏋️', label: 'Strength', desc: 'Get stronger' },
-  { id: 'fitness', icon: '⚡', label: 'Fitness', desc: 'Overall health' },
+const goals: { id: Goal; icon: LucideIcon; label: string; desc: string }[] = [
+  { id: 'fat_loss', icon: Flame, label: 'Fat Loss', desc: 'Burn fat, reveal muscle' },
+  { id: 'muscle_gain', icon: Dumbbell, label: 'Muscle Gain', desc: 'Build lean mass' },
+  { id: 'strength', icon: Dumbbell, label: 'Strength', desc: 'Get stronger' },
+  { id: 'fitness', icon: Zap, label: 'Fitness', desc: 'Overall health' },
 ]
 
 const experiences: { id: Experience; label: string; desc: string }[] = [
@@ -354,7 +355,7 @@ export default function IndividualOnboardingPage() {
                   <button key={g.id} type="button" onClick={() => setGoal(g.id)}
                     className="rounded-xl p-4 text-left transition-all"
                     style={{ background: INDIVIDUAL_COLORS.card, border: `1px solid ${goal === g.id ? INDIVIDUAL_COLORS.blue : INDIVIDUAL_COLORS.cardBorder}` }}>
-                    <div className="text-xl mb-1">{g.icon}</div>
+                    <g.icon size={20} className="mb-1 text-white/70" aria-hidden="true" />
                     <div className="text-white text-sm font-semibold">{g.label}</div>
                     <div className="text-white/40 text-xs">{g.desc}</div>
                   </button>
@@ -400,7 +401,7 @@ export default function IndividualOnboardingPage() {
 
               <button type="button" disabled={!canContinueStep1} onClick={() => setStep(2)}
                 className="w-full py-4 rounded-xl font-bold text-black text-base transition-all"
-                style={{ background: canContinueStep1 ? INDIVIDUAL_COLORS.gradient : 'rgba(59,130,246,0.3)', cursor: canContinueStep1 ? 'pointer' : 'not-allowed' }}>
+                style={{ background: '#F5F5F7', opacity: canContinueStep1 ? 1 : 0.4, cursor: canContinueStep1 ? 'pointer' : 'not-allowed' }}>
                 Continue →
               </button>
             </motion.div>
@@ -482,7 +483,7 @@ export default function IndividualOnboardingPage() {
                 </button>
                 <button type="button" disabled={!canContinueStep2} onClick={() => setStep(3)}
                   className="flex-1 py-4 rounded-xl font-bold text-black text-base transition-all"
-                  style={{ background: canContinueStep2 ? INDIVIDUAL_COLORS.gradient : 'rgba(59,130,246,0.3)', cursor: canContinueStep2 ? 'pointer' : 'not-allowed' }}>
+                  style={{ background: '#F5F5F7', opacity: canContinueStep2 ? 1 : 0.4, cursor: canContinueStep2 ? 'pointer' : 'not-allowed' }}>
                   Continue →
                 </button>
               </div>
@@ -565,7 +566,7 @@ export default function IndividualOnboardingPage() {
                 </button>
                 <button type="button" disabled={!canFinish} onClick={startGeneration}
                   className="flex-1 py-4 rounded-xl font-bold text-black text-base transition-all"
-                  style={{ background: canFinish ? INDIVIDUAL_COLORS.gradient : 'rgba(59,130,246,0.3)', cursor: canFinish ? 'pointer' : 'not-allowed' }}>
+                  style={{ background: '#F5F5F7', opacity: canFinish ? 1 : 0.4, cursor: canFinish ? 'pointer' : 'not-allowed' }}>
                   Generate my plan →
                 </button>
               </div>

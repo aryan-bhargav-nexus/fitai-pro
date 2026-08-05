@@ -27,10 +27,10 @@ import { getLabels } from '@/lib/audience-labels'
 import type { InBodyReport } from '@/types'
 
 const goalLabels: Record<string, string> = {
-  fat_loss: '🔥 Fat Loss',
-  muscle_gain: '💪 Muscle Gain',
-  strength: '🏋️ Strength',
-  fitness: '⚡ Fitness',
+  fat_loss: 'Fat Loss',
+  muscle_gain: 'Muscle Gain',
+  strength: 'Strength',
+  fitness: 'Fitness',
 }
 
 const expLabels: Record<string, string> = {
@@ -295,7 +295,7 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
                   <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.textMuted }}>Editing plan</span>
                   <div className="flex gap-2">
                     <button onClick={() => setIsEditingPlan(false)} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: `1px solid ${tokens.border}`, color: tokens.textMuted }}>Cancel</button>
-                    <button onClick={savePlanChanges} disabled={savingPlan} className="px-3 py-1.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5" style={{ background: tokens.accentGradient }}>
+                    <button onClick={savePlanChanges} disabled={savingPlan} className="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5" style={{ background: '#F5F5F7', color: '#0E0E10' }}>
                       {savingPlan ? <><LoadingSpinner size={12} /> Saving...</> : 'Save Changes'}
                     </button>
                   </div>

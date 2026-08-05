@@ -156,7 +156,7 @@ export default async function IndividualSubscriptionPage() {
           <Link
             href="/upgrade"
             className="inline-block px-5 py-2.5 rounded-xl font-semibold text-black text-sm"
-            style={{ background: tokens.accentGradient }}
+            style={{ background: '#F5F5F7' }}
           >
             {isFree || isPendingAuth || isComplimentary ? 'Choose a plan' : 'Change plan'}
           </Link>

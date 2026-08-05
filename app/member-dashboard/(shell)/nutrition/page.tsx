@@ -6,6 +6,7 @@ import Paywall from '@/components/member/Paywall'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import CoachTip from '@/components/ui/CoachTip'
+import { Dna } from 'lucide-react'
 
 export default async function GymNutritionPage() {
   const supabase = createClient()
@@ -17,7 +18,7 @@ export default async function GymNutritionPage() {
   if (!plans) {
     return (
       <Card context="gym" padding="lg" className="text-center">
-        <div className="text-4xl mb-4">🧬</div>
+        <Dna size={32} className="mx-auto mb-4 text-white/40" aria-hidden="true" />
         <h2 className="font-syne font-bold text-xl text-white mb-3">No plans yet</h2>
         <p className="text-white/40 mb-6">Complete your onboarding to generate your personalised plans.</p>
         <Link href="/onboard"><Button variant="primary" context="gym">Start Onboarding →</Button></Link>

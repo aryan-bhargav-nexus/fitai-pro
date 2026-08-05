@@ -25,7 +25,7 @@ export default async function AdminProductsPage() {
   return (
     <div className="min-h-screen px-6 py-16 bg-background">
       <div className="max-w-2xl mx-auto">
-        <div className="font-syne font-black text-2xl mb-1" style={{ background: '#3B82F6', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+        <div className="font-syne font-black text-2xl mb-1 text-fg">
           Vytal Admin
         </div>
         <p className="text-white/40 text-sm mb-10">Choose which product you want to administer.</p>

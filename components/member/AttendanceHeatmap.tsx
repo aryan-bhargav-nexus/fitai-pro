@@ -19,7 +19,7 @@ export default function AttendanceHeatmap({ attendanceCount, recentDates, contex
     <Card context={context}>
       <div className="flex items-center justify-between mb-3">
         <span className="text-white/50 text-sm font-medium">This month</span>
-        <span className="font-mono font-bold text-lg" style={{ color: tokens.accent }}>{attendanceCount} check-ins</span>
+        <span className="font-mono font-bold text-lg" style={{ color: tokens.textPrimary }}>{attendanceCount} check-ins</span>
       </div>
       <div className="flex gap-1 flex-wrap">
         {Array.from({ length: 30 }, (_, i) => {

@@ -161,14 +161,7 @@ function SignupInner() {
           style={{ background: 'radial-gradient(ellipse at center, rgba(59,130,246,0.06) 0%, transparent 70%)' }}
         />
         <div className="relative z-10 text-center px-12">
-          <div
-            className="font-syne font-black text-5xl mb-4"
-            style={{
-              background: 'linear-gradient(135deg, #93C5FD, #22D3EE)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
+          <div className="font-syne font-black text-5xl mb-4 text-fg">
             Vytal
           </div>
           <p className="text-white/40 text-lg max-w-xs mx-auto leading-relaxed">
@@ -185,14 +178,7 @@ function SignupInner() {
           className="w-full max-w-sm"
         >
           <div className="lg:hidden mb-8">
-            <div
-              className="font-syne font-black text-3xl mb-2"
-              style={{
-                background: 'linear-gradient(135deg, #93C5FD, #22D3EE)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
-            >
+            <div className="font-syne font-black text-3xl mb-2 text-fg">
               Vytal
             </div>
           </div>

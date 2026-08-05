@@ -39,7 +39,11 @@ export function TableBody({ className, children, ...props }: HTMLAttributes<HTML
 export function TableRow({ context = 'individual', className, children, ...props }: HTMLAttributes<HTMLTableRowElement> & { context?: BrandContext }) {
   const tokens = resolveBrandTokens(context)
   return (
-    <tr className={clsx('transition-colors', className)} style={{ borderTop: `1px solid ${tokens.border}` }} {...props}>
+    <tr
+      className={clsx('transition-colors hover:bg-surface-elevated/60', className)}
+      style={{ borderTop: `1px solid ${tokens.border}` }}
+      {...props}
+    >
       {children}
     </tr>
   )
@@ -47,7 +51,7 @@ export function TableRow({ context = 'individual', className, children, ...props
 
 export function TableHeaderCell({ className, children, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th className={clsx('px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-white/40', className)} {...props}>
+    <th className={clsx('px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-fg-muted', className)} {...props}>
       {children}
     </th>
   )
@@ -55,7 +59,7 @@ export function TableHeaderCell({ className, children, ...props }: ThHTMLAttribu
 
 export function TableCell({ className, children, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td className={clsx('px-4 py-3.5 align-middle text-white/90 text-sm', className)} {...props}>
+    <td className={clsx('px-4 py-3.5 align-middle text-fg text-sm', className)} {...props}>
       {children}
     </td>
   )

@@ -9,6 +9,7 @@ import MedicalDisclaimer from '@/components/ui/MedicalDisclaimer'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import CoachTip from '@/components/ui/CoachTip'
+import { Dna } from 'lucide-react'
 
 // Phase 4B Part 6 — Gym Training, split out of the old single-tab dashboard
 // into its own route. A validated gym_v1 plan renders the new card-based
@@ -34,7 +35,7 @@ export default async function GymTrainingPage() {
   if (!plans) {
     return (
       <Card context="gym" padding="lg" className="text-center">
-        <div className="text-4xl mb-4">🧬</div>
+        <Dna size={32} className="mx-auto mb-4 text-white/40" aria-hidden="true" />
         <h2 className="font-syne font-bold text-xl text-white mb-3">No plans yet</h2>
         <p className="text-white/40 mb-6">Complete your onboarding to generate your personalised plans.</p>
         <Link href="/onboard"><Button variant="primary" context="gym">Start Onboarding →</Button></Link>

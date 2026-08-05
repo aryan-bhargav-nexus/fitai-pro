@@ -54,7 +54,7 @@ export default function NextBlockButton() {
     return (
       <div className="mt-5 max-w-md mx-auto">
         <p className="text-sm mb-4" style={{ color: tokens.textMuted }}>{exhausted}</p>
-        <Link href="/upgrade" className="inline-block px-6 py-3 rounded-xl font-bold text-black text-sm" style={{ background: tokens.accentGradient }}>
+        <Link href="/upgrade" className="inline-block px-6 py-3 rounded-xl font-bold text-black text-sm" style={{ background: '#F5F5F7' }}>
           View plans
         </Link>
       </div>
@@ -66,8 +66,8 @@ export default function NextBlockButton() {
       type="button"
       onClick={start}
       disabled={loading}
-      className="inline-block mt-5 px-6 py-3 rounded-xl font-bold text-black text-sm"
-      style={{ background: loading ? `${tokens.accent}66` : tokens.accentGradient }}
+      className="inline-block mt-5 px-6 py-3 rounded-xl font-bold text-black text-sm disabled:opacity-60"
+      style={{ background: '#F5F5F7' }}
     >
       {loading ? 'Starting your next block...' : 'Start your next block'}
     </button>

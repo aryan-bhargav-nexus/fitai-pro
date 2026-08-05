@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { Lock } from 'lucide-react'
 import Card from '@/components/ui/Card'
 import Chip from '@/components/ui/Chip'
 import Button from '@/components/ui/Button'
@@ -61,7 +62,7 @@ export default function GymTrainingView({ plan, isFree = false, hasActiveWorkout
 
       {isFree && (
         <Card context="gym" padding="lg" className="text-center" style={{ borderStyle: 'dashed', borderColor: `${tokens.accent}55` }}>
-          <div className="text-2xl mb-2">🔒</div>
+          <Lock size={20} className="mx-auto mb-2 text-white/40" aria-hidden="true" />
           <div className="text-white font-semibold mb-1">The rest of your week is locked</div>
           <p className="text-white/50 text-sm mb-4">This is a 3-day free preview. Subscribe to unlock your full weekly split, progression and personalised nutrition.</p>
           <Link href="/upgrade"><Button variant="primary" context="gym">Subscribe to unlock →</Button></Link>

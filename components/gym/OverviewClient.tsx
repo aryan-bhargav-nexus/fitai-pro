@@ -95,9 +95,9 @@ export default function OverviewClient({ ownerProfile, gymName, audience = 'gym'
   }
 
   const commandItems = [
-    { id: 'go-attention', label: '🎯 Go to Attention', onSelect: () => router.push('/gym-dashboard/attention') },
-    { id: 'go-members', label: `👥 Go to ${L.members}`, onSelect: () => router.push('/gym-dashboard/members') },
-    { id: 'go-plan-review', label: '🤖 Go to Plan Review', onSelect: () => router.push('/gym-dashboard/plan-review') },
+    { id: 'go-attention', label: 'Go to Attention', onSelect: () => router.push('/gym-dashboard/attention') },
+    { id: 'go-members', label: `Go to ${L.members}`, onSelect: () => router.push('/gym-dashboard/members') },
+    { id: 'go-plan-review', label: 'Go to Plan Review', onSelect: () => router.push('/gym-dashboard/plan-review') },
   ]
 
   return (
@@ -130,30 +130,27 @@ export default function OverviewClient({ ownerProfile, gymName, audience = 'gym'
         <StatCard context="gym" icon={Gauge} label="Avg BCA Score" value={stats.avgScore || '—'} />
       </div>
 
-      {!!attentionCount && (
-        <button
-          onClick={() => router.push('/gym-dashboard/plan-review')}
-          className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-left transition-colors mb-6"
-          style={{ background: `${tokens.warning}0D`, border: `1px solid ${tokens.warning}33` }}
+      {/* Primary Intelligence — one surface, not two saying the same thing.
+          Previously a standalone warning banner duplicated this CoachTip's
+          copy verbatim; folded into a single VYRA-styled surface with the
+          review action attached directly to it. */}
+      <div className="mb-6">
+        <CoachTip
+          context="gym"
+          title={isOwner ? 'Today’s focus' : 'Coaching moment'}
+          action={attentionCount ? { label: 'Review →', onClick: () => router.push('/gym-dashboard/plan-review') } : undefined}
         >
-          <span className="text-sm font-medium" style={{ color: tokens.textPrimary }}>
-            🤖 {attentionCount} AI-proposed plan{attentionCount === 1 ? '' : 's'} waiting on your review
-          </span>
-          <span className="text-xs font-semibold shrink-0" style={{ color: tokens.warning }}>Review →</span>
-        </button>
-      )}
+          {attentionCount
+            ? `Start with Plan Review — ${attentionCount} AI-proposed adaptation${attentionCount === 1 ? '' : 's'} need${attentionCount === 1 ? 's' : ''} your approval before members see them.`
+            : 'No pending reviews right now. Check the Attention page for members who may need a nudge or a check-in.'}
+        </CoachTip>
+      </div>
 
       {/* Two-column body — brand kit's chart + activity-feed pairing. Main
-          column carries the coach prompt, quick actions and growth trend;
-          side column is the real-time operational queue. */}
+          column carries quick actions and the growth trend; side column is
+          the real-time operational queue. */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
-          <CoachTip context="gym" title={isOwner ? 'Today’s focus' : 'Coaching moment'}>
-            {attentionCount
-              ? `Start with Plan Review — ${attentionCount} AI-proposed adaptation${attentionCount === 1 ? '' : 's'} need${attentionCount === 1 ? 's' : ''} your approval before members see them.`
-              : 'No pending reviews right now. Check the Attention page for members who may need a nudge or a check-in.'}
-          </CoachTip>
-
           <QuickActionModals gymId={ownerProfile.gym_id} isOwner={isOwner} addMemberLabel={L.addMember} />
 
           <LineChartCard

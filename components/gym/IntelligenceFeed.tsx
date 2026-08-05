@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import toast from 'react-hot-toast'
-import { Target, Flame, Eye, Sprout } from 'lucide-react'
+import { Target, Flame, Eye, Sprout, CheckCircle2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import StatCard from '@/components/ui/StatCard'
@@ -141,7 +141,7 @@ export default function IntelligenceFeed({ onOpenMember }: { onOpenMember?: (ite
           {showAttention && (
             attention.length === 0 ? (
               <div className="rounded-2xl py-16 text-center bg-card border border-border">
-                <div className="text-4xl mb-3">✅</div>
+                <CheckCircle2 size={32} className="mx-auto mb-3 text-white/30" aria-hidden="true" />
                 <p className="text-white/30">
                   {filter !== 'all'
                     ? 'No intelligence items match these filters.'
@@ -309,7 +309,7 @@ function IntelligenceCard({
               </button>
             )}
             {item.workflowStatus !== 'actioned' && (
-              <button onClick={() => onAct('actioned')} disabled={isBusy('actioned')} className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-accent-gradient">
+              <button onClick={() => onAct('actioned')} disabled={isBusy('actioned')} className="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0E0E10] bg-[#F5F5F7]">
                 {isBusy('actioned') ? '…' : 'Mark Actioned'}
               </button>
             )}

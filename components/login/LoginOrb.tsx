@@ -3,8 +3,10 @@
 import { useEffect, useRef } from 'react'
 
 // A slowly rotating 3D sphere of points with real depth cueing — points nearer
-// the camera are larger, brighter and cyan; points behind fade to deep blue.
-// Renders on a 2D canvas (no dependencies) but reads as a premium 3D globe.
+// the camera are larger and brighter; points behind fade to deep blue. Single
+// blue accent throughout (no secondary hue), per the brand kit's "cyan must
+// be minimal" rule. Renders on a 2D canvas (no dependencies) but reads as a
+// premium 3D globe.
 export default function LoginOrb() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -61,7 +63,7 @@ export default function LoginOrb() {
 
       // Soft ambient glow behind the sphere.
       const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.7)
-      glow.addColorStop(0, 'rgba(34,211,238,0.10)')
+      glow.addColorStop(0, 'rgba(96,165,250,0.10)')
       glow.addColorStop(0.45, 'rgba(59,130,246,0.05)')
       glow.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = glow
@@ -83,10 +85,10 @@ export default function LoginOrb() {
         const depth = (p.z + 1) / 2 // 0 = far, 1 = near
         const size = (0.5 + depth * 2.0) * dpr * p.scale
         const alpha = 0.12 + depth * 0.72
-        // Blend deep-blue (far) → cyan (near).
-        const rC = Math.round(59 + depth * (34 - 59))
-        const gC = Math.round(130 + depth * (211 - 130))
-        const bC = Math.round(246 + depth * (238 - 246))
+        // Deep-blue (far) → lighter blue (near) — single accent hue, varying only in tint.
+        const rC = Math.round(59 + depth * (96 - 59))
+        const gC = Math.round(130 + depth * (165 - 130))
+        const bC = 246
         ctx.beginPath()
         ctx.arc(p.sx, p.sy, Math.max(0.3, size), 0, Math.PI * 2)
         ctx.fillStyle = `rgba(${rC},${gC},${bC},${alpha})`

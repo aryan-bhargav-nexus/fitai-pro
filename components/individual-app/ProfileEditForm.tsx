@@ -234,8 +234,8 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
           Cancel
         </button>
         <button type="button" disabled={saving} onClick={save}
-          className="flex-1 py-3.5 rounded-xl font-bold text-black text-sm"
-          style={{ background: saving ? `${tokens.accent}66` : tokens.accentGradient }}>
+          className="flex-1 py-3.5 rounded-xl font-bold text-black text-sm disabled:opacity-60"
+          style={{ background: '#F5F5F7' }}>
           {saving ? 'Saving...' : 'Save changes'}
         </button>
       </div>

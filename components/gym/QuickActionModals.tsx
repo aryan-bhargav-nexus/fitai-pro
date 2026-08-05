@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { Input } from '@/components/ui/Input'
 import { resolveBrandTokens } from '@/lib/design/theme'
+import { QrCode } from 'lucide-react'
 
 const QR_LIFETIME = 60
 
@@ -136,7 +137,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
           className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
           style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }}
         >
-          📱 Check-in QR
+          <QrCode size={16} aria-hidden="true" /> Check-in QR
         </button>
         {isOwner && (
           <button
@@ -150,8 +151,8 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
         {isOwner && (
           <button
             onClick={() => { setCreatedCreds(null); setShowModal(true) }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white"
-            style={{ background: tokens.accentGradient }}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold"
+            style={{ background: '#F5F5F7', color: '#0E0E10' }}
           >
             + {addMemberLabel}
           </button>
@@ -189,7 +190,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="w-full max-w-md rounded-2xl p-6 bg-surface-elevated border border-border" onClick={e => e.stopPropagation()}>
               {createdCreds ? (
                 <>
-                  <h2 className="font-syne font-bold text-xl text-white mb-2">Member created ✅</h2>
+                  <h2 className="font-syne font-bold text-xl text-white mb-2">Member created</h2>
                   <p className="text-white/40 text-sm mb-6">Share these login details.</p>
                   <div className="space-y-3 mb-6">
                     <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div><div className="px-4 py-3 rounded-xl font-mono text-sm break-all bg-surface border border-border text-accent">{createdCreds.email}</div></div>
@@ -233,7 +234,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="w-full max-w-md rounded-2xl p-6 bg-surface-elevated border border-border" onClick={e => e.stopPropagation()}>
               {trainerCreds ? (
                 <>
-                  <h2 className="font-syne font-bold text-xl text-white mb-2">Trainer created ✅</h2>
+                  <h2 className="font-syne font-bold text-xl text-white mb-2">Trainer created</h2>
                   <p className="text-white/40 text-sm mb-6">Share these login details.</p>
                   <div className="space-y-3 mb-6">
                     <div><div className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-1">Email</div><div className="px-4 py-3 rounded-xl font-mono text-sm break-all bg-surface border border-border text-accent-light">{trainerCreds.email}</div></div>

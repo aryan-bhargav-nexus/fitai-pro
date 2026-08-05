@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import ListCard from '@/components/ui/ListCard'
+import { getPlan } from '@/lib/billing/plans'
 
 // Vytal V2 Milestone 3A — the Trainer settings experience, distinct from
 // both the Member and Gym Owner settings pages. Qualifications/
@@ -39,6 +40,65 @@ function ComingSoonSection({ title, items }: { title: string; items: string[] })
           <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full" style={{ background: tokens.surfaceSubtle, color: tokens.textMuted }}>Coming soon</span>
         </div>
       ))}
+    </Section>
+  )
+}
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
+// Vytal V2 — Trainer is a PAID_AUDIENCES product (lib/billing/plans.ts) with
+// a real Razorpay subscription flow (/get-started?audience=trainer,
+// /api/razorpay/*), but this settings page previously had no subscription
+// section at all — plan_tier/subscription_status/current_period_end are
+// already selected on `profile` by app/profile/page.tsx's `select('*')`, so
+// this reads existing data rather than adding any new backend. Read-only:
+// the cancel-subscription API (app/api/individual/subscription/cancel) is
+// hard-locked to audience==='individual' today, so "Manage plan" routes back
+// through the same checkout entry point rather than a cancel action that
+// doesn't exist for this audience yet.
+function TrainerSubscriptionSection({ profile }: { profile: any }) {
+  const status: string = profile.subscription_status || 'inactive'
+  const plan = getPlan(profile.plan_tier)
+  const isActive = status === 'active'
+  const isPastDue = status === 'past_due'
+  const isPending = status === 'pending_authorization'
+  const hasSubscription = isActive || isPastDue || isPending
+
+  return (
+    <Section title="Subscription">
+      <div className="flex items-center justify-between mb-1">
+        <div className="text-white font-syne font-bold text-xl">
+          {hasSubscription && plan ? plan.label : 'No active plan'}
+        </div>
+        {isActive && (
+          <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: `${tokens.success}26`, color: tokens.success }}>Active</span>
+        )}
+        {isPastDue && (
+          <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: `${tokens.danger}26`, color: tokens.danger }}>Payment issue</span>
+        )}
+        {isPending && (
+          <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full" style={{ background: tokens.surfaceSubtle, color: tokens.textMuted }}>Awaiting authorization</span>
+        )}
+      </div>
+      {isActive && plan && (
+        <p className="text-sm mb-1" style={{ color: tokens.textMuted }}>₹{plan.priceInr}/month · up to {plan.memberCap} clients</p>
+      )}
+      {isActive && profile.current_period_end && (
+        <p className="text-xs mb-4" style={{ color: tokens.textMuted }}>Renews {fmtDate(profile.current_period_end)}</p>
+      )}
+      {isPastDue && (
+        <p className="text-sm mb-4" style={{ color: tokens.textMuted }}>Your last payment didn&rsquo;t go through — update your payment method to avoid interruption.</p>
+      )}
+      {!hasSubscription && (
+        <p className="text-sm mb-4" style={{ color: tokens.textMuted }}>Subscribe to bring more clients onto Vytal.</p>
+      )}
+      <a
+        href="/get-started?audience=trainer"
+        className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold"
+        style={{ background: '#F5F5F7', color: '#0E0E10' }}
+      >
+        {hasSubscription ? 'Manage plan →' : 'Choose a plan →'}
+      </a>
     </Section>
   )
 }
@@ -121,10 +181,12 @@ export default function TrainerSettingsClient({ profile, gymName, assignedMember
               <div className="rounded-xl px-4 py-3 text-sm" style={{ ...fieldStyle, color: tokens.textSecondary }}>{profile.email}</div>
             </div>
           </div>
-          <button onClick={handleSave} disabled={saving} className="mt-4 px-5 py-2.5 rounded-xl text-sm font-bold text-black disabled:opacity-60" style={{ background: tokens.accentGradient }}>
+          <button onClick={handleSave} disabled={saving} className="mt-4 px-5 py-2.5 rounded-xl text-sm font-bold disabled:opacity-60" style={{ background: '#F5F5F7', color: '#0E0E10' }}>
             {saving ? 'Saving…' : 'Save changes'}
           </button>
         </Section>
+
+        <TrainerSubscriptionSection profile={profile} />
 
         <ComingSoonSection title="Qualifications" items={['Certifications & credentials']} />
         <ComingSoonSection title="Specialisations" items={['Training specialities']} />

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
+import { Beef, Wheat, Droplet, Droplets, Pill, Lightbulb, Check, X, type LucideIcon } from 'lucide-react'
 
 interface MealOption {
   name?: string
@@ -73,10 +74,11 @@ function CalorieRing({ calories, goal = 2200, tokens }: { calories: number; goal
 
     const start = -Math.PI / 2
     const end = start + Math.PI * 2 * pct
-    const grad = ctx.createLinearGradient(0, 0, 160, 160)
-    grad.addColorStop(0, tokens.accent)
-    grad.addColorStop(1, tokens.accentSecondary)
-    ctx.strokeStyle = grad
+    // Brand kit CHARTS spec — no gradients; the ring is the one active blue
+    // series for this card, drawn as a flat stroke rather than a two-stop
+    // gradient (which previously rendered flat anyway since accent ==
+    // accentSecondary, but coded misleadingly as a gradient).
+    ctx.strokeStyle = tokens.accent
     ctx.lineWidth = lineWidth
     ctx.lineCap = 'round'
     ctx.beginPath()
@@ -88,7 +90,7 @@ function CalorieRing({ calories, goal = 2200, tokens }: { calories: number; goal
     <div className="relative inline-block">
       <canvas ref={canvasRef} width={160} height={160} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono font-black text-2xl" style={{ color: tokens.accent }}>{calories.toLocaleString()}</span>
+        <span className="font-mono font-black text-2xl" style={{ color: tokens.textPrimary }}>{calories.toLocaleString()}</span>
         <span className="text-xs" style={{ color: tokens.textMuted }}>kcal / day</span>
       </div>
     </div>
@@ -101,13 +103,13 @@ function CalorieRing({ calories, goal = 2200, tokens }: { calories: number; goal
 // consistent regardless of which product surface is rendering them.
 const MACRO_COLOR = { protein: '#4ade80', carbs: '#60a5fa', fats: '#f59e0b' } as const
 
-function MacroCard({ label, grams, color, icon, tokens }: { label: string; grams: number; color: string; icon: string; tokens: ReturnType<typeof resolveBrandTokens> }) {
+function MacroCard({ label, grams, color, icon: Icon, tokens }: { label: string; grams: number; color: string; icon: LucideIcon; tokens: ReturnType<typeof resolveBrandTokens> }) {
   return (
     <div
       className="flex-1 rounded-2xl p-4 text-center"
       style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
     >
-      <div className="text-xl mb-2">{icon}</div>
+      <Icon size={20} className="mx-auto mb-2" style={{ color: tokens.textMuted }} aria-hidden="true" />
       <div className="font-mono font-black text-xl" style={{ color }}>{grams}g</div>
       <div className="text-xs mt-1" style={{ color: tokens.textMuted }}>{label}</div>
     </div>
@@ -145,13 +147,13 @@ export default function NutritionTab({ nutritionPlan, context = 'gym' }: Nutriti
             )}
             <div className="flex gap-3 flex-1 w-full">
               {plan.protein_g !== undefined && (
-                <MacroCard label="Protein" grams={plan.protein_g} color={MACRO_COLOR.protein} icon="🥩" tokens={tokens} />
+                <MacroCard label="Protein" grams={plan.protein_g} color={MACRO_COLOR.protein} icon={Beef} tokens={tokens} />
               )}
               {plan.carbs_g !== undefined && (
-                <MacroCard label="Carbs" grams={plan.carbs_g} color={MACRO_COLOR.carbs} icon="🌾" tokens={tokens} />
+                <MacroCard label="Carbs" grams={plan.carbs_g} color={MACRO_COLOR.carbs} icon={Wheat} tokens={tokens} />
               )}
               {plan.fats_g !== undefined && (
-                <MacroCard label="Fats" grams={plan.fats_g} color={MACRO_COLOR.fats} icon="🥑" tokens={tokens} />
+                <MacroCard label="Fats" grams={plan.fats_g} color={MACRO_COLOR.fats} icon={Droplet} tokens={tokens} />
               )}
             </div>
           </div>
@@ -260,7 +262,7 @@ export default function NutritionTab({ nutritionPlan, context = 'gym' }: Nutriti
         {plan.foods_to_eat && plan.foods_to_eat.length > 0 && (
           <div className="rounded-2xl p-5" style={{ background: tokens.surface, border: `1px solid ${tokens.success}33` }}>
             <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: tokens.success }}>
-              <span>✓</span> Foods to Eat
+              <Check size={16} aria-hidden="true" /> Foods to Eat
             </h3>
             <div className="space-y-1.5">
               {plan.foods_to_eat.map((f, i) => (
@@ -275,7 +277,7 @@ export default function NutritionTab({ nutritionPlan, context = 'gym' }: Nutriti
         {plan.foods_to_avoid && plan.foods_to_avoid.length > 0 && (
           <div className="rounded-2xl p-5" style={{ background: tokens.surface, border: `1px solid ${tokens.danger}33` }}>
             <h3 className="font-semibold mb-3 flex items-center gap-2" style={{ color: tokens.danger }}>
-              <span>✕</span> Foods to Avoid
+              <X size={16} aria-hidden="true" /> Foods to Avoid
             </h3>
             <div className="space-y-1.5">
               {plan.foods_to_avoid.map((f, i) => (
@@ -292,13 +294,13 @@ export default function NutritionTab({ nutritionPlan, context = 'gym' }: Nutriti
         <div className="rounded-2xl p-5" style={{ background: `${tokens.accent}0D`, border: `1px solid ${tokens.accent}26` }}>
           {plan.hydration && (
             <div className="mb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: tokens.accent }}>💧 Hydration</div>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-1 flex items-center gap-1.5" style={{ color: tokens.textPrimary }}><Droplets size={12} aria-hidden="true" /> Hydration</div>
               <p className="text-sm" style={{ color: tokens.textSecondary }}>{plan.hydration}</p>
             </div>
           )}
           {plan.supplements && plan.supplements.length > 0 && (
             <div className="mb-4">
-              <div className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.accent }}>💊 Supplements</div>
+              <div className="text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5" style={{ color: tokens.textPrimary }}><Pill size={12} aria-hidden="true" /> Supplements</div>
               <div className="flex flex-wrap gap-2">
                 {plan.supplements.map((s, i) => (
                   <span
@@ -320,7 +322,7 @@ export default function NutritionTab({ nutritionPlan, context = 'gym' }: Nutriti
 
       {plan.supplement_suggestions && plan.supplement_suggestions.length > 0 && (
         <div className="rounded-2xl p-5" style={{ background: `${tokens.warning}0D`, border: `1px solid ${tokens.warning}40` }}>
-          <div className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.warning }}>💡 Optional supplement suggestions</div>
+          <div className="text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5" style={{ color: tokens.warning }}><Lightbulb size={12} aria-hidden="true" /> Optional supplement suggestions</div>
           <p className="text-xs mb-3" style={{ color: tokens.textMuted }}>You chose a food-only plan, so these aren&apos;t built in — but based on your goal they could help. Completely optional, and whole-food alternatives are already in your meals.</p>
           <div className="space-y-2">
             {plan.supplement_suggestions.map((s, i) => (

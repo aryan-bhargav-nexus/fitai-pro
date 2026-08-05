@@ -103,7 +103,7 @@ export default function BcaUploadForm() {
         ) : (
           <p className="text-sm mb-3" style={{ color: tokens.textMuted }}>Drag &amp; drop your BCA report photo, or</p>
         )}
-        <label className="inline-block px-5 py-2.5 rounded-xl font-semibold text-black text-sm cursor-pointer" style={{ background: tokens.accentGradient }}>
+        <label className="inline-block px-5 py-2.5 rounded-xl font-semibold text-black text-sm cursor-pointer" style={{ background: '#F5F5F7' }}>
           {imagePreview ? 'Choose a different photo' : 'Choose a photo'}
           <input type="file" accept="image/*" className="hidden" onChange={e => handleFile(e.target.files?.[0] || null)} />
         </label>
@@ -113,8 +113,8 @@ export default function BcaUploadForm() {
         type="button"
         disabled={!imageFile}
         onClick={submit}
-        className="w-full py-4 rounded-xl font-bold text-black text-base mt-4 transition-all"
-        style={{ background: imageFile ? tokens.accentGradient : `${tokens.accent}4D`, cursor: imageFile ? 'pointer' : 'not-allowed' }}
+        className="w-full py-4 rounded-xl font-bold text-black text-base mt-4 transition-all disabled:opacity-40"
+        style={{ background: '#F5F5F7', cursor: imageFile ? 'pointer' : 'not-allowed' }}
       >
         Analyze my BCA →
       </button>

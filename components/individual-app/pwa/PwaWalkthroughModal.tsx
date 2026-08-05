@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { Smartphone } from 'lucide-react'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import { type Platform, usesManualAddToHomeScreenInstructions } from '@/lib/individual/platformDetect'
 
@@ -78,8 +79,8 @@ export default function PwaWalkthroughModal({ platform, installPromptEvent, onCl
         className="w-full max-w-sm rounded-3xl p-7"
         style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
       >
-        <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5 text-2xl" style={{ background: tokens.accentGradient }}>
-          📲
+        <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}` }}>
+          <Smartphone size={22} style={{ color: tokens.textPrimary }} aria-hidden="true" />
         </div>
         <h2 id="pwa-walkthrough-title" className="font-syne font-black text-xl mb-2" style={{ color: tokens.textPrimary }}>
           Add Vytal to your Home Screen
@@ -108,8 +109,8 @@ export default function PwaWalkthroughModal({ platform, installPromptEvent, onCl
               type="button"
               onClick={handleInstall}
               disabled={installing}
-              className="w-full py-3 rounded-xl font-semibold text-black text-sm"
-              style={{ background: installing ? `${tokens.accentSecondary}66` : tokens.accentGradient }}
+              className="w-full py-3 rounded-xl font-semibold text-black text-sm disabled:opacity-60"
+              style={{ background: '#F5F5F7' }}
             >
               {installing ? 'Opening install…' : 'Install now'}
             </button>

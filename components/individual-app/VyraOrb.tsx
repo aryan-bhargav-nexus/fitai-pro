@@ -32,7 +32,8 @@ const STATE_CONFIG: Record<VyraVisualState, { scale: number[]; opacity: number[]
   teaching: { scale: [1, 1.05, 1], opacity: [0.88, 1, 0.88], duration: 2.6, boxShadow: '0 0 28px rgba(59,130,246,0.35)' },
   // 'celebrating': warm, brief, distinctly more energetic — reserved for a
   // future Gamification-milestone trigger (not yet wired to any event).
-  celebrating: { scale: [1, 1.2, 1.05, 1.2, 1], opacity: [0.9, 1, 0.95, 1, 0.9], duration: 1.0, boxShadow: '0 0 44px rgba(34,211,238,0.55)' },
+  // Single blue accent (no cyan) per the brand kit's "cyan must be minimal" rule.
+  celebrating: { scale: [1, 1.2, 1.05, 1.2, 1], opacity: [0.9, 1, 0.95, 1, 0.9], duration: 1.0, boxShadow: '0 0 44px rgba(59,130,246,0.55)' },
 }
 
 export default function VyraOrb({ state, size = 40, context = 'individual' }: VyraOrbProps) {

@@ -252,7 +252,7 @@ export default function DemoExperience() {
         </div>
 
         <div className="text-center mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Link href="/book-demo" className="px-7 py-3.5 rounded-full font-semibold text-black text-sm bg-accent-gradient" style={{ boxShadow: '0 0 30px rgba(59,130,246,0.35)' }}>
+          <Link href="/book-demo" className="px-7 py-3.5 rounded-full font-semibold text-black text-sm bg-[#F5F5F7]">
             Book a live demo →
           </Link>
           <Link href="/signup" className="px-7 py-3.5 rounded-full font-semibold text-white text-sm bg-fg/[0.04] border border-fg/15">

@@ -82,7 +82,7 @@ export default function BcaReminderBanner({ kind, remaining }: BcaReminderBanner
         <Link
           href={outOfScans ? '/upgrade' : '/individual/app/bca'}
           className="px-4 py-2.5 rounded-xl font-semibold text-black text-xs whitespace-nowrap"
-          style={{ background: tokens.accentGradient }}
+          style={{ background: '#F5F5F7' }}
         >
           {outOfScans ? 'Upgrade' : copy.cta}
         </Link>

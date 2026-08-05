@@ -16,7 +16,7 @@ export const INDIVIDUAL_COLORS = {
   emerald: '#3B82F6',
   gradient: '#3B82F6',
   textMuted: '#A1A3AD',
-  textFaint: '#6b6e76',
+  textFaint: '#73757D',
 } as const
 
 // Brand kit calls for almost no glassmorphism — solid bordered surface,

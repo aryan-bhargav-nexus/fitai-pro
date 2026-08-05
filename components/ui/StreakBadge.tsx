@@ -1,4 +1,5 @@
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
+import { Flame, Sprout } from 'lucide-react'
 
 interface StreakBadgeProps {
   current: number
@@ -25,7 +26,7 @@ export default function StreakBadge({ current, longest, context = 'individual', 
         border: `1px solid ${active ? `${tokens.warning}40` : tokens.border}`,
       }}
     >
-      <span className={size === 'sm' ? 'text-sm' : 'text-base'}>{active ? '🔥' : '🌱'}</span>
+      {active ? <Flame size={size === 'sm' ? 14 : 16} aria-hidden="true" /> : <Sprout size={size === 'sm' ? 14 : 16} aria-hidden="true" />}
       <span className={`font-mono font-bold ${size === 'sm' ? 'text-xs' : 'text-sm'}`} style={{ color: active ? tokens.warning : tokens.textMuted }}>
         {active ? `${current}-day streak` : 'No active streak'}
       </span>

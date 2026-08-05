@@ -4,6 +4,7 @@ import { useState } from 'react'
 import ResumeWorkoutBanner from '@/components/workout/ResumeWorkoutBanner'
 import StartDayWorkoutButton from '@/components/workout/StartDayWorkoutButton'
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
+import { PenLine, Lock } from 'lucide-react'
 
 interface Exercise {
   name: string
@@ -102,7 +103,7 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
           <div className="rounded-2xl p-5 mb-2" style={{ background: `${tokens.warning}14`, border: `1px solid ${tokens.warning}40` }}>
             <div className="font-syne font-bold text-base mb-1" style={{ color: tokens.textPrimary }}>Workout tracking isn&rsquo;t available yet</div>
             <p className="text-sm mb-4" style={{ color: tokens.textSecondary }}>Update your workout plan to enable workout tracking — set logging, timers and resume all need your plan in the new format first.</p>
-            <a href="/onboard?rescan=1" className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: tokens.accentGradient }}>Update my plan →</a>
+            <a href="/onboard?rescan=1" className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: '#F5F5F7' }}>Update my plan →</a>
           </div>
         ) : null
       )}
@@ -209,8 +210,8 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
                   </div>
                 )}
                 {day.notes && (
-                  <div className="mt-3 p-3 rounded-xl text-xs italic" style={{ background: tokens.surfaceSubtle, color: tokens.textMuted }}>
-                    📝 {day.notes}
+                  <div className="mt-3 p-3 rounded-xl text-xs italic flex items-start gap-1.5" style={{ background: tokens.surfaceSubtle, color: tokens.textMuted }}>
+                    <PenLine size={12} className="mt-0.5 shrink-0" aria-hidden="true" /> {day.notes}
                   </div>
                 )}
                 {showGymEntryPoint && workoutTrackingEnabled && !hasActiveWorkout && (
@@ -224,10 +225,10 @@ export default function WorkoutTab({ workoutPlan, isFree = false, hasActiveWorko
 
       {isFree && (
         <a href="/upgrade" className="block rounded-2xl p-6 text-center mt-2" style={{ background: tokens.surfaceSubtle, border: `1px dashed ${tokens.accent}59` }}>
-          <div className="text-2xl mb-2">🔒</div>
+          <Lock size={20} className="mx-auto mb-2 text-white/50" aria-hidden="true" />
           <div className="font-semibold mb-1" style={{ color: tokens.textPrimary }}>The rest of your week is locked</div>
           <div className="text-sm mb-4" style={{ color: tokens.textSecondary }}>This is a 3-day free preview. Subscribe to unlock your full weekly split, progression and personalised nutrition.</div>
-          <span className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: tokens.accentGradient }}>Subscribe to unlock →</span>
+          <span className="inline-block px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: '#F5F5F7' }}>Subscribe to unlock →</span>
         </a>
       )}
 

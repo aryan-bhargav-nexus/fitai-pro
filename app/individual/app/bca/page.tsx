@@ -39,7 +39,7 @@ export default async function IndividualBcaPage() {
               ? "Your free preview included one BCA analysis, and it's been used. Subscribe to unlock ongoing BCA analysis and plan refreshes."
               : "You've used all the plan refreshes included in your current plan this period. They renew next cycle, or you can upgrade for more."}
           </p>
-          <Link href="/upgrade" className="inline-block px-6 py-3 rounded-xl font-bold text-black text-sm" style={{ background: tokens.accentGradient }}>
+          <Link href="/upgrade" className="inline-block px-6 py-3 rounded-xl font-bold text-black text-sm" style={{ background: '#F5F5F7' }}>
             View plans
           </Link>
         </div>

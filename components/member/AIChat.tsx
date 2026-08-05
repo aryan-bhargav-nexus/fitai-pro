@@ -10,6 +10,7 @@ import { readVyraStream, createStreamRequestGuard } from '@/lib/vyra/stream'
 import { VYRA_NAME, VYRA_POSITIONING } from '@/lib/individual/vyra'
 import VyraOrb from '@/components/individual-app/VyraOrb'
 import { resolveBrandTokens } from '@/lib/design/theme'
+import { VYRA_TRIGGER_POSITION_CLASS } from '@/lib/design/layout'
 
 // This widget only ever renders on the Gym member surface (Individual has
 // its own VyraOverlay) — safe to resolve once at module scope.
@@ -140,12 +141,10 @@ export default function AIChat({ memberId, open: controlledOpen, onOpenChange, i
       <button
         onClick={() => setOpen(!open)}
         aria-label={open ? `Close ${VYRA_NAME}` : `Open ${VYRA_NAME}`}
-        className="fixed right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl"
+        className={`${VYRA_TRIGGER_POSITION_CLASS} bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl`}
         style={{
-          bottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
           background: open ? tokens.surface : 'transparent',
-          border: open ? `1px solid ${tokens.accent}4D` : 'none',
-          boxShadow: open ? 'none' : `0 0 30px ${tokens.accent}66`,
+          border: open ? `1px solid ${tokens.border}` : 'none',
         }}
       >
         {open ? <X size={20} color={tokens.accent} aria-hidden="true" /> : <VyraOrb state={streaming ? 'thinking' : 'idle'} size={56} context="gym" />}

@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { CORE_QUESTIONS, OPTIONAL_NOTE_MAX_LENGTH, OPTIONAL_NOTE_PROMPT, type CoreDimension } from '@/lib/checkins/questions'
 import { determineFollowups, type CoreAnswers } from '@/lib/checkins/followupRules'
 import { resolveBrandTokens } from '@/lib/design/theme'
+import { Zap, BatteryCharging, Dumbbell, Salad, Dna, CheckCircle2, type LucideIcon } from 'lucide-react'
 
 type Phase = 'loading' | 'idle' | 'not_eligible' | 'flow' | 'note' | 'submitting' | 'done'
 
@@ -28,12 +29,12 @@ interface HistoryItem {
   optional_note: string | null
 }
 
-const DIMENSION_LABELS: { key: keyof HistoryItem; label: string; emoji: string }[] = [
-  { key: 'energy_score', label: 'Energy', emoji: '⚡' },
-  { key: 'recovery_score', label: 'Recovery', emoji: '🔋' },
-  { key: 'soreness_score', label: 'Soreness', emoji: '💪' },
-  { key: 'workout_difficulty_score', label: 'Workout fit', emoji: '🏋️' },
-  { key: 'nutrition_adherence_score', label: 'Nutrition', emoji: '🥗' },
+const DIMENSION_LABELS: { key: keyof HistoryItem; label: string; icon: LucideIcon }[] = [
+  { key: 'energy_score', label: 'Energy', icon: Zap },
+  { key: 'recovery_score', label: 'Recovery', icon: BatteryCharging },
+  { key: 'soreness_score', label: 'Soreness', icon: Dumbbell },
+  { key: 'workout_difficulty_score', label: 'Workout fit', icon: Dumbbell },
+  { key: 'nutrition_adherence_score', label: 'Nutrition', icon: Salad },
 ]
 
 export default function WeeklyCheckin() {
@@ -116,8 +117,8 @@ export default function WeeklyCheckin() {
                   <div className="text-xs mb-2" style={{ color: tokens.textSecondary }}>{new Date(h.completed_at).toLocaleDateString('en-GB')}</div>
                   <div className="flex flex-wrap gap-3">
                     {DIMENSION_LABELS.map(d => (
-                      <div key={d.key} className="text-xs" style={{ color: tokens.textSecondary }}>
-                        {d.emoji} {d.label}: <span className="font-mono">{h[d.key]}</span>
+                      <div key={d.key} className="text-xs flex items-center gap-1" style={{ color: tokens.textSecondary }}>
+                        <d.icon size={12} aria-hidden="true" /> {d.label}: <span className="font-mono">{h[d.key]}</span>
                       </div>
                     ))}
                   </div>
@@ -202,7 +203,7 @@ export default function WeeklyCheckin() {
     return (
       <div className={card} style={cardStyle}>
         <div className="flex items-center gap-3">
-          <span className="text-xl">🧬</span>
+          <Dna size={20} style={{ color: tokens.textMuted }} aria-hidden="true" />
           <div>
             <div className="font-semibold text-sm" style={{ color: tokens.textPrimary }}>Weekly check-in</div>
             <div className="text-xs mt-0.5" style={{ color: tokens.textMuted }}>
@@ -221,7 +222,7 @@ export default function WeeklyCheckin() {
       <div className={card} style={{ background: `${tokens.accent}14`, border: `1px solid ${tokens.accent}4D` }}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="text-xl">🧬</span>
+            <Dna size={20} style={{ color: tokens.textMuted }} aria-hidden="true" />
             <div>
               <div className="font-semibold" style={{ color: tokens.textPrimary }}>Your weekly Vytal check-in is ready</div>
               <div className="text-sm" style={{ color: tokens.textSecondary }}>5 quick questions — about a minute.</div>
@@ -230,7 +231,7 @@ export default function WeeklyCheckin() {
           <button
             onClick={start}
             className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black"
-            style={{ background: tokens.accentGradient }}
+            style={{ background: '#F5F5F7' }}
           >
             Start check-in
           </button>
@@ -244,7 +245,7 @@ export default function WeeklyCheckin() {
     return (
       <div className={card} style={{ background: `${tokens.success}14`, border: `1px solid ${tokens.success}4D` }}>
         <div className="flex items-center gap-3">
-          <span className="text-xl">✅</span>
+          <CheckCircle2 size={20} style={{ color: tokens.success }} aria-hidden="true" />
           <div>
             <div className="font-semibold" style={{ color: tokens.textPrimary }}>Check-in complete</div>
             <div className="text-sm" style={{ color: tokens.textSecondary }}>Thanks for the update — see you next week.</div>
@@ -320,7 +321,7 @@ export default function WeeklyCheckin() {
               onClick={submit}
               disabled={phase === 'submitting'}
               className="w-full py-3.5 rounded-xl font-bold text-black text-sm disabled:opacity-60"
-              style={{ background: tokens.accentGradient }}
+              style={{ background: '#F5F5F7' }}
             >
               {phase === 'submitting' ? 'Saving…' : 'Complete check-in'}
             </button>

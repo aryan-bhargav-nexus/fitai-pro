@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import { Dna } from 'lucide-react'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
+import CoachTip from '@/components/ui/CoachTip'
 import VyraOrb from '@/components/individual-app/VyraOrb'
 import TodayWorkoutHero from './TodayWorkoutHero'
 import NutritionSnapshotCard from './NutritionSnapshotCard'
@@ -59,7 +61,7 @@ export default function GymHomeClient({
 
       {!hasPlan ? (
         <Card context="gym" padding="lg" className="text-center">
-          <div className="text-4xl mb-4">🧬</div>
+          <Dna size={32} className="mx-auto mb-4 text-white/40" aria-hidden="true" />
           <h2 className="font-syne font-bold text-xl text-white mb-3">No plans yet</h2>
           <p className="text-white/40 mb-6">Complete your onboarding to generate your personalised plans.</p>
           <Link href="/onboard"><Button variant="primary" context="gym">Start Onboarding →</Button></Link>
@@ -85,6 +87,8 @@ export default function GymHomeClient({
             trackingEnabled={trackingEnabled}
             hasPlan={hasPlan}
           />
+
+          <RecoveryAlert hasActiveWorkout={hasActiveWorkout} trackingEnabled={trackingEnabled} recentSessions={recentSessions} />
 
           {!isFree && nutrition && (
             <NutritionSnapshotCard
@@ -188,6 +192,24 @@ function VyraHomeCard({ nextDayLabel, hasNutrition }: { nextDayLabel: string | n
         </button>
       </div>
     </Card>
+  )
+}
+
+// Vytal V2 — Recovery Alert: a contextual VYRA card derived entirely from
+// the same recentSessions data RecentActivityCard already renders (no new
+// fetch). Fires only when there's a plan to train against, no session is
+// currently in progress, and the last completed session was 4+ days ago —
+// a real gap, not an invented one.
+function RecoveryAlert({ hasActiveWorkout, trackingEnabled, recentSessions }: { hasActiveWorkout: boolean; trackingEnabled: boolean; recentSessions: WorkoutHistoryItem[] }) {
+  if (hasActiveWorkout || !trackingEnabled || recentSessions.length === 0) return null
+  const last = recentSessions[0]
+  const days = Math.floor((Date.now() - new Date(last.started_at).getTime()) / 86_400_000)
+  if (days < 4) return null
+
+  return (
+    <CoachTip context="gym" title="Recovery alert">
+      It&apos;s been {days} days since your last logged workout. A short session today keeps the plan&apos;s momentum going.
+    </CoachTip>
   )
 }
 

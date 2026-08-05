@@ -12,7 +12,12 @@ import NutritionTab from '@/components/member/NutritionTab'
 import DataRequestsPanel from '@/components/admin/DataRequestsPanel'
 import { BILLING_PLANS } from '@/lib/billing/plans'
 import Sidebar, { type SidebarNavItem } from '@/components/shell/Sidebar'
-import { LayoutDashboard, Boxes, Dumbbell, Users2, Settings } from 'lucide-react'
+import StatCard from '@/components/ui/StatCard'
+import {
+  LayoutDashboard, Boxes, Dumbbell, Users2, Settings,
+  Building2, Users, ClipboardList, ShieldAlert, TriangleAlert, Bot, Lock, Salad,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
   { href: '/admin', label: 'Console', icon: LayoutDashboard },
@@ -282,14 +287,14 @@ export default function AdminClient({
   const visibleActivity = showFlaggedOnly ? activity.filter(a => a.flagged) : activity
   const visibleErrors = hideResolved ? errors.filter(e => !e.resolved) : errors
 
-  const tabs: { id: Tab; label: string; icon: string; count: number; alert?: boolean }[] = [
-    { id: 'gyms', label: 'Gyms', icon: '🏢', count: gyms.length },
-    { id: 'members', label: 'Members', icon: '👥', count: members.length },
-    { id: 'plans', label: 'Plans', icon: '📋', count: plans.length },
-    { id: 'abuse', label: 'Abuse Watch', icon: '🛡️', count: flaggedCount, alert: flaggedCount > 0 },
-    { id: 'alerts', label: 'Alerts', icon: '🚨', count: unresolvedCount, alert: unresolvedCount > 0 },
-    { id: 'prompts', label: 'AI Prompts', icon: '🤖', count: prompts.length },
-    { id: 'privacy', label: 'Privacy Requests', icon: '🔒', count: 0 },
+  const tabs: { id: Tab; label: string; icon: LucideIcon; count: number; alert?: boolean }[] = [
+    { id: 'gyms', label: 'Gyms', icon: Building2, count: gyms.length },
+    { id: 'members', label: 'Members', icon: Users, count: members.length },
+    { id: 'plans', label: 'Plans', icon: ClipboardList, count: plans.length },
+    { id: 'abuse', label: 'Abuse Watch', icon: ShieldAlert, count: flaggedCount, alert: flaggedCount > 0 },
+    { id: 'alerts', label: 'Alerts', icon: TriangleAlert, count: unresolvedCount, alert: unresolvedCount > 0 },
+    { id: 'prompts', label: 'AI Prompts', icon: Bot, count: prompts.length },
+    { id: 'privacy', label: 'Privacy Requests', icon: Lock, count: 0 },
   ]
 
   return (
@@ -311,14 +316,7 @@ export default function AdminClient({
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <div className="flex flex-col leading-tight shrink-0">
-              <div
-                className="font-syne font-black text-2xl"
-                style={{
-                  background: '#3B82F6',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-              >
+              <div className="font-syne font-black text-2xl" style={{ color: 'rgb(var(--color-fg))' }}>
                 Vytal
               </div>
             </div>
@@ -374,14 +372,14 @@ export default function AdminClient({
             { label: 'Errors 24h', value: errors24h, danger: errors24h > 0 },
             { label: 'Prompts', value: prompts.length },
           ].map((s, i) => (
-            <div
+            <StatCard
               key={i}
-              className="rounded-xl p-4 text-center"
-              style={{ background: 'rgb(var(--color-card))', border: `1px solid ${(s as any).danger ? 'rgb(var(--color-danger) / 0.3)' : 'rgb(var(--color-border))'}` }}
-            >
-              <div className="font-mono font-black text-xl" style={{ color: (s as any).danger ? 'rgb(var(--color-danger))' : 'rgb(var(--color-accent))' }}>{s.value}</div>
-              <div className="text-white/30 text-xs mt-1">{s.label}</div>
-            </div>
+              context="gym"
+              label={s.label}
+              value={s.value}
+              deltaTone={s.danger ? 'danger' : undefined}
+              delta={s.danger && s.value > 0 ? 'needs review' : undefined}
+            />
           ))}
         </div>
 
@@ -392,16 +390,16 @@ export default function AdminClient({
               onClick={() => setActiveTab(tab.id)}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 whitespace-nowrap"
               style={{
-                background: activeTab === tab.id ? '#3B82F6' : 'transparent',
-                color: activeTab === tab.id ? '#000' : 'rgb(var(--color-fg) / 0.5)',
+                background: activeTab === tab.id ? 'rgb(var(--color-surface-elevated))' : 'transparent',
+                color: activeTab === tab.id ? 'rgb(var(--color-fg))' : 'rgb(var(--color-fg) / 0.5)',
               }}
             >
-              {tab.icon} {tab.label}
+              <tab.icon size={15} aria-hidden="true" /> {tab.label}
               <span
                 className="text-xs font-mono px-1.5 py-0.5 rounded-full"
                 style={{
-                  background: activeTab === tab.id ? 'rgba(0,0,0,0.2)' : (tab.alert ? 'rgb(var(--color-danger) / 0.15)' : '#1a1a1a'),
-                  color: activeTab === tab.id ? '#000' : (tab.alert ? 'rgb(var(--color-danger))' : 'rgb(var(--color-fg) / 0.3)'),
+                  background: tab.alert ? 'rgb(var(--color-danger) / 0.15)' : 'rgb(var(--color-background))',
+                  color: tab.alert ? 'rgb(var(--color-danger))' : 'rgb(var(--color-fg) / 0.4)',
                 }}
               >
                 {tab.count}
@@ -416,8 +414,8 @@ export default function AdminClient({
               <h2 className="font-syne font-bold text-white">All Gyms</h2>
               <button
                 onClick={() => setShowCreateGym(true)}
-                className="px-4 py-2 rounded-xl font-semibold text-sm text-black"
-                style={{ background: '#3B82F6' }}
+                className="px-4 py-2 rounded-xl font-semibold text-sm"
+                style={{ background: '#F5F5F7', color: '#0E0E10' }}
               >
                 + Add Gym
               </button>
@@ -530,7 +528,7 @@ export default function AdminClient({
                       <td className="px-6 py-4 text-white/40 text-sm">{(m.gyms as any)?.name || '—'}</td>
                       <td className="px-6 py-4">
                         <span className={`text-xs ${m.onboarding_complete ? 'text-green-400' : 'text-white/30'}`}>
-                          {m.onboarding_complete ? '✓ Onboarded' : '⏳ Pending'}
+                          {m.onboarding_complete ? 'Onboarded' : 'Pending'}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-white/30 text-sm">{new Date(m.created_at).toLocaleDateString()}</td>
@@ -646,7 +644,7 @@ export default function AdminClient({
                       <td className="px-6 py-4 text-white/40 text-sm">{a.lastGeneratedAt ? new Date(a.lastGeneratedAt).toLocaleDateString() : '—'}</td>
                       <td className="px-6 py-4">
                         {a.flagged ? (
-                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgb(var(--color-danger) / 0.12)', color: 'rgb(var(--color-danger))', border: '1px solid rgb(var(--color-danger) / 0.3)' }}>⚠ Flagged</span>
+                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'rgb(var(--color-danger) / 0.12)', color: 'rgb(var(--color-danger))', border: '1px solid rgb(var(--color-danger) / 0.3)' }}>Flagged</span>
                         ) : (
                           <span className="text-xs text-white/25">OK</span>
                         )}
@@ -704,7 +702,7 @@ export default function AdminClient({
                 )
               })}
               {visibleErrors.length === 0 && (
-                <div className="p-10 text-center text-white/30">🎉 No {hideResolved ? 'unresolved ' : ''}errors. All clear.</div>
+                <div className="p-10 text-center text-white/30">No {hideResolved ? 'unresolved ' : ''}errors. All clear.</div>
               )}
             </div>
           </div>
@@ -743,8 +741,8 @@ export default function AdminClient({
                     <button
                       onClick={savePrompt}
                       disabled={savingPrompt}
-                      className="px-5 py-2.5 rounded-xl font-semibold text-sm text-black flex items-center gap-2"
-                      style={{ background: '#3B82F6' }}
+                      className="px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2"
+                      style={{ background: '#F5F5F7', color: '#0E0E10' }}
                     >
                       {savingPrompt ? <><LoadingSpinner size={16} /> Saving...</> : 'Save Prompt'}
                     </button>
@@ -797,20 +795,20 @@ export default function AdminClient({
               {/* Same tabbed view a client sees */}
               <div className="flex gap-1 mb-5 p-1 rounded-2xl inline-flex" style={{ background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))' }}>
                 {([
-                  { id: 'assessment' as const, label: 'Assessment', icon: '📋' },
-                  { id: 'workout' as const, label: 'Workout', icon: '🏋️' },
-                  { id: 'nutrition' as const, label: 'Nutrition', icon: '🥗' },
+                  { id: 'assessment' as const, label: 'Assessment', icon: ClipboardList },
+                  { id: 'workout' as const, label: 'Workout', icon: Dumbbell },
+                  { id: 'nutrition' as const, label: 'Nutrition', icon: Salad },
                 ]).map(t => (
                   <button
                     key={t.id}
                     onClick={() => setPlanTab(t.id)}
                     className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all"
                     style={{
-                      background: planTab === t.id ? '#3B82F6' : 'transparent',
-                      color: planTab === t.id ? '#000' : 'rgb(var(--color-fg) / 0.5)',
+                      background: planTab === t.id ? 'rgb(var(--color-surface-elevated))' : 'transparent',
+                      color: planTab === t.id ? 'rgb(var(--color-fg))' : 'rgb(var(--color-fg) / 0.5)',
                     }}
                   >
-                    <span>{t.icon}</span><span>{t.label}</span>
+                    <t.icon size={14} aria-hidden="true" /><span>{t.label}</span>
                   </button>
                 ))}
               </div>
@@ -859,7 +857,7 @@ export default function AdminClient({
                       className="w-full px-4 py-3 rounded-xl text-white text-sm"
                       style={{ background: 'rgb(var(--color-surface))', border: '1px solid rgb(var(--color-border))', outline: 'none' }}
                       onFocus={e => (e.target.style.borderColor = 'rgba(59,130,246,0.5)')}
-                      onBlur={e => (e.target.style.borderColor = '#1a1a1a')}
+                      onBlur={e => (e.target.style.borderColor = 'rgb(var(--color-border))')}
                     />
                     {f.hint && <p className="text-white/30 text-xs mt-1.5">{f.hint}</p>}
                   </div>
@@ -876,8 +874,8 @@ export default function AdminClient({
                 <button
                   onClick={createGym}
                   disabled={creating}
-                  className="flex-[2] py-3 rounded-xl font-bold text-black text-sm flex items-center justify-center gap-2"
-                  style={{ background: '#3B82F6' }}
+                  className="flex-[2] py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2"
+                  style={{ background: '#F5F5F7', color: '#0E0E10' }}
                 >
                   {creating ? <><LoadingSpinner size={16} /> Creating...</> : 'Create Gym →'}
                 </button>

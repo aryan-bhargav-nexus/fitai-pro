@@ -21,8 +21,8 @@ function loadRazorpay(): Promise<boolean> {
 
 const AUD: Record<string, { title: string; org: string; accent: string }> = {
   gym: { title: 'your gym', org: 'Gym name', accent: '#3B82F6' },
-  academy: { title: 'your academy', org: 'Academy name', accent: '#22D3EE' },
-  trainer: { title: 'your practice', org: 'Practice / your name', accent: '#60A5FA' },
+  academy: { title: 'your academy', org: 'Academy name', accent: '#3B82F6' },
+  trainer: { title: 'your practice', org: 'Practice / your name', accent: '#3B82F6' },
 }
 
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
@@ -188,8 +188,8 @@ function GetStartedInner() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-4 rounded-xl font-bold text-black text-base flex items-center justify-center gap-3 mt-2"
-                style={{ background: loading ? `${meta.accent}88` : `linear-gradient(135deg, ${meta.accent}, #22D3EE)` }}
+                className="w-full py-4 rounded-xl font-bold text-black text-base flex items-center justify-center gap-3 mt-2 disabled:opacity-60"
+                style={{ background: '#F5F5F7' }}
               >
                 {loading ? (<><LoadingSpinner size={20} />Please wait...</>) : (`Continue to payment — ${inr(selectedPlan?.priceInr || 0)}/mo →`)}
               </button>

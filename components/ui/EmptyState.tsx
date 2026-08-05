@@ -23,14 +23,14 @@ export default function EmptyState({ title, description, action, context = 'indi
       className="rounded-2xl p-8 md:p-12 text-center max-w-lg"
       style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}
     >
-      {icon && <div className="mb-4 flex justify-center">{icon}</div>}
-      <h2 className="font-syne font-bold text-xl text-white mb-3">{title}</h2>
-      <p className="text-white/50 text-sm leading-relaxed mb-6">{description}</p>
+      {icon && <div className="mb-4 flex justify-center" style={{ color: tokens.textMuted }} aria-hidden="true">{icon}</div>}
+      <h2 className="font-syne font-bold text-xl mb-3" style={{ color: tokens.textPrimary }}>{title}</h2>
+      <p className="text-sm leading-relaxed mb-6" style={{ color: tokens.textSecondary }}>{description}</p>
       {action && (
         <Link
           href={action.href}
-          className="inline-block px-5 py-2.5 rounded-xl font-semibold text-black text-sm"
-          style={{ background: tokens.accentGradient }}
+          className="inline-block px-5 py-2.5 rounded-xl font-semibold text-sm"
+          style={{ background: '#F5F5F7', color: '#0E0E10' }}
         >
           {action.label}
         </Link>

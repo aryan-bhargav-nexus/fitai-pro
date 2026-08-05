@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import { getLabels } from '@/lib/audience-labels'
+import { Camera, Flame, Dumbbell, Zap, Sprout, Sparkles } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 type Goal = 'fat_loss' | 'muscle_gain' | 'strength' | 'fitness'
 type Experience = 'beginner' | 'intermediate' | 'advanced'
@@ -19,17 +21,17 @@ const diets: { id: Diet; label: string }[] = [
   { id: 'vegan', label: 'Vegan (no animal products)' },
 ]
 
-const goals = [
-  { id: 'fat_loss' as Goal, icon: '🔥', label: 'Fat Loss', desc: 'Burn fat, reveal muscle' },
-  { id: 'muscle_gain' as Goal, icon: '💪', label: 'Muscle Gain', desc: 'Build lean mass' },
-  { id: 'strength' as Goal, icon: '🏋️', label: 'Strength', desc: 'Get stronger' },
-  { id: 'fitness' as Goal, icon: '⚡', label: 'Fitness', desc: 'Overall health' },
+const goals: { id: Goal; icon: LucideIcon; label: string; desc: string }[] = [
+  { id: 'fat_loss', icon: Flame, label: 'Fat Loss', desc: 'Burn fat, reveal muscle' },
+  { id: 'muscle_gain', icon: Dumbbell, label: 'Muscle Gain', desc: 'Build lean mass' },
+  { id: 'strength', icon: Dumbbell, label: 'Strength', desc: 'Get stronger' },
+  { id: 'fitness', icon: Zap, label: 'Fitness', desc: 'Overall health' },
 ]
 
-const experiences = [
-  { id: 'beginner' as Experience, label: 'Beginner', desc: '0-1 years', icon: '🌱' },
-  { id: 'intermediate' as Experience, label: 'Intermediate', desc: '1-3 years', icon: '💫' },
-  { id: 'advanced' as Experience, label: 'Advanced', desc: '3+ years', icon: '🔥' },
+const experiences: { id: Experience; label: string; desc: string; icon: LucideIcon }[] = [
+  { id: 'beginner', label: 'Beginner', desc: '0-1 years', icon: Sprout },
+  { id: 'intermediate', label: 'Intermediate', desc: '1-3 years', icon: Sparkles },
+  { id: 'advanced', label: 'Advanced', desc: '3+ years', icon: Flame },
 ]
 
 const sportsList = [
@@ -334,14 +336,7 @@ export default function OnboardPage() {
       <div className="sticky top-0 z-10 px-6 py-4 border-b border-border bg-background">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div className="flex flex-col leading-tight">
-            <div
-              className="font-syne font-black text-xl"
-              style={{
-                background: '#3B82F6',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
-            >
+            <div className="font-syne font-black text-xl text-fg">
               Vytal
             </div>
           </div>
@@ -388,7 +383,7 @@ export default function OnboardPage() {
                           boxShadow: goal === g.id ? '0 0 20px rgba(59,130,246,0.15)' : 'none',
                         }}
                       >
-                        <div className="text-2xl mb-2">{g.icon}</div>
+                        <g.icon size={24} className="mb-2 text-white/70" aria-hidden="true" />
                         <div className="font-semibold text-white text-sm">{g.label}</div>
                         <div className="text-white/40 text-xs mt-1">{g.desc}</div>
                       </button>
@@ -405,7 +400,7 @@ export default function OnboardPage() {
                         onClick={() => setExperience(e.id)}
                         className={`p-4 rounded-2xl text-center transition-all duration-200 border-[1.5px] ${experience === e.id ? 'bg-accent/12 border-accent/60' : 'bg-card border-border'}`}
                       >
-                        <div className="text-xl mb-1">{e.icon}</div>
+                        <e.icon size={20} className="mb-1 text-white/70" aria-hidden="true" />
                         <div className="font-semibold text-white text-sm">{e.label}</div>
                         <div className="text-white/30 text-xs">{e.desc}</div>
                       </button>
@@ -546,7 +541,7 @@ export default function OnboardPage() {
                     setStep(2)
                   }}
                   className="w-full py-4 rounded-xl font-bold text-black text-base"
-                  style={{ background: '#3B82F6', boxShadow: '0 0 30px rgba(59,130,246,0.3)' }}
+                  style={{ background: '#F5F5F7' }}
                 >
                   Continue →
                 </button>
@@ -737,7 +732,7 @@ export default function OnboardPage() {
                       setStep(3)
                     }}
                     className="flex-[2] py-4 rounded-xl font-bold text-black text-base"
-                    style={{ background: '#3B82F6', boxShadow: '0 0 30px rgba(59,130,246,0.3)' }}
+                    style={{ background: '#F5F5F7' }}
                   >
                     Continue →
                   </button>
@@ -766,8 +761,8 @@ export default function OnboardPage() {
                     onDragLeave={() => setDragging(false)}
                     onDrop={handleDrop}
                     style={{
-                      border: `2px dashed ${dragging ? '#3B82F6' : imagePreview ? 'rgba(59,130,246,0.6)' : 'rgba(59,130,246,0.25)'}`,
-                      background: dragging ? 'rgba(59,130,246,0.05)' : 'rgba(17,17,17,0.8)',
+                      border: `2px dashed ${dragging || imagePreview ? 'rgb(var(--color-fg) / 0.4)' : 'rgb(var(--color-border))'}`,
+                      background: dragging ? 'rgb(var(--color-surface-elevated))' : 'rgba(17,17,17,0.8)',
                       minHeight: 260,
                     }}
                   >
@@ -781,18 +776,18 @@ export default function OnboardPage() {
                     {imagePreview ? (
                       <div className="relative">
                         <img src={imagePreview} alt="Body composition report" className="w-full max-h-64 object-contain p-4" />
-                        <div className="absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-semibold text-black" style={{ background: '#3B82F6' }}>
+                        <div className="absolute top-3 right-3 px-2 py-1 rounded-full text-xs font-semibold text-black" style={{ background: '#F5F5F7' }}>
                           ✓ Ready
                         </div>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-                        <div className="text-5xl mb-4">📸</div>
+                        <Camera size={32} className="mb-4 text-white/30" aria-hidden="true" />
                         <p className="text-white/70 font-semibold mb-2">Drag & drop or click to upload</p>
                         <p className="text-white/30 text-sm">JPG, PNG, HEIC — any body composition report photo (e.g. InBody)</p>
                         <div
                           className="mt-6 px-6 py-2.5 rounded-full text-sm font-semibold"
-                          style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', color: '#3B82F6' }}
+                          style={{ background: 'rgb(var(--color-surface-elevated))', border: '1px solid rgb(var(--color-border))', color: 'rgb(var(--color-fg))' }}
                         >
                           Choose Photo
                         </div>
@@ -820,11 +815,8 @@ export default function OnboardPage() {
                   <button
                     onClick={startGeneration}
                     disabled={!imageFile}
-                    className="flex-[2] py-4 rounded-xl font-bold text-black text-base transition-all duration-300"
-                    style={{
-                      background: imageFile ? '#3B82F6' : 'rgba(59,130,246,0.3)',
-                      boxShadow: imageFile ? '0 0 40px rgba(59,130,246,0.5)' : 'none',
-                    }}
+                    className="flex-[2] py-4 rounded-xl font-bold text-black text-base transition-all duration-300 disabled:opacity-40"
+                    style={{ background: '#F5F5F7' }}
                   >
                     ✦ Generate My Plans
                   </button>

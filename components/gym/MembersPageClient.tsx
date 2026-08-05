@@ -14,6 +14,7 @@ import Pagination from '@/components/ui/Pagination'
 import QuickActionModals from '@/components/gym/QuickActionModals'
 import GymShell from '@/components/gym/GymShell'
 import { useSortableColumns } from '@/lib/hooks/useSortableColumns'
+import { Users } from 'lucide-react'
 import type { Profile } from '@/types'
 
 interface MemberRow {
@@ -36,10 +37,10 @@ interface Props {
 }
 
 const goalLabels: Record<string, string> = {
-  fat_loss: '🔥 Fat Loss',
-  muscle_gain: '💪 Muscle Gain',
-  strength: '🏋️ Strength',
-  fitness: '⚡ Fitness',
+  fat_loss: 'Fat Loss',
+  muscle_gain: 'Muscle Gain',
+  strength: 'Strength',
+  fitness: 'Fitness',
 }
 const expLabels: Record<string, string> = {
   beginner: 'Beginner',
@@ -236,7 +237,7 @@ export default function MembersPageClient({ ownerProfile, gymName, audience = 'g
             <DropdownMenu
               context="gym"
               align="start"
-              trigger={<span className="px-3 py-1.5 rounded-xl text-xs font-semibold inline-block" style={{ background: tokens.accentGradient, color: '#fff' }}>{bulkReassigning ? 'Reassigning…' : 'Reassign trainer ⌄'}</span>}
+              trigger={<span className="px-3 py-1.5 rounded-xl text-xs font-semibold inline-block" style={{ background: '#F5F5F7', color: '#0E0E10' }}>{bulkReassigning ? 'Reassigning…' : 'Reassign trainer ⌄'}</span>}
               items={[{ label: 'General (unassigned)', onSelect: () => bulkReassign(null) }, ...trainers.map(t => ({ label: t.name, onSelect: () => bulkReassign(t.id) }))]}
             />
             <button onClick={() => setSelectedIds(new Set())} className="text-xs font-medium underline underline-offset-2" style={{ color: tokens.textMuted }}>Clear selection</button>
@@ -249,7 +250,7 @@ export default function MembersPageClient({ ownerProfile, gymName, audience = 'g
               const hasFilters = !!search || planStatusFilter !== 'all' || goalFilter !== 'all' || activeSegment !== 'none'
               return (
                 <>
-                  <EmptyState context="gym" icon={<span className="text-3xl">👥</span>} title={hasFilters ? `No ${L.members.toLowerCase()} match` : `No ${L.members.toLowerCase()} yet`} description={hasFilters ? 'Try a different search term or clear your filters.' : `Add your first ${L.members.toLowerCase().replace(/s$/, '')} to get started.`} />
+                  <EmptyState context="gym" icon={<Users size={32} />} title={hasFilters ? `No ${L.members.toLowerCase()} match` : `No ${L.members.toLowerCase()} yet`} description={hasFilters ? 'Try a different search term or clear your filters.' : `Add your first ${L.members.toLowerCase().replace(/s$/, '')} to get started.`} />
                   {hasFilters && (
                     <button onClick={() => { setSearch(''); setPlanStatusFilter('all'); setGoalFilter('all'); setActiveSegment('none') }} className="text-xs font-semibold underline underline-offset-2" style={{ color: tokens.accent }}>
                       Clear search &amp; filters

@@ -133,7 +133,7 @@ export default function MyDataSection() {
           onClick={submitRequest}
           disabled={submitting}
           className="px-5 py-2.5 rounded-xl text-sm font-semibold text-black transition-opacity disabled:opacity-60"
-          style={{ background: tokens.accentGradient }}
+          style={{ background: '#F5F5F7' }}
         >
           {submitting ? 'Submitting…' : 'Submit request'}
         </button>

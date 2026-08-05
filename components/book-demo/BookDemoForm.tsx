@@ -93,8 +93,8 @@ export default function BookDemoForm() {
         className="rounded-2xl p-8 text-center bg-card border border-accent/25"
         role="status"
       >
-        <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-accent-gradient">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10l4 4 8-8" stroke="#000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-[#F5F5F7]">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10l4 4 8-8" stroke="#0E0E10" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </div>
         <h3 className="font-syne font-black text-2xl text-white mb-2">You&rsquo;re on the list.</h3>
         <p className="text-white/50 text-sm leading-relaxed max-w-sm mx-auto">
@@ -184,7 +184,7 @@ export default function BookDemoForm() {
       <button
         type="submit"
         disabled={status === 'submitting'}
-        className="w-full sm:w-auto px-8 py-3.5 rounded-full font-semibold text-black text-sm text-center transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white bg-accent-gradient"
+        className="w-full sm:w-auto px-8 py-3.5 rounded-full font-semibold text-black text-sm text-center transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white bg-[#F5F5F7]"
       >
         {status === 'submitting' ? 'Submitting…' : 'Request Demo'}
       </button>

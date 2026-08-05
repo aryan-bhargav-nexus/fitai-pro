@@ -10,7 +10,7 @@ export const TRAINER_COLORS = {
   accentSoft: 'rgba(59,130,246,0.12)',
   gradient: '#3B82F6',
   textMuted: '#A1A3AD',
-  textFaint: 'rgba(245,245,247,0.3)',
+  textFaint: '#73757D',
 } as const
 
 // Brand kit calls for almost no glassmorphism — solid bordered surface.

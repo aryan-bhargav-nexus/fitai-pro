@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import EmptyState from '@/components/ui/EmptyState'
 import GymShell from '@/components/gym/GymShell'
+import { Bot } from 'lucide-react'
 import { getLabels } from '@/lib/audience-labels'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import type { Profile } from '@/types'
@@ -92,7 +93,7 @@ export default function PlanReviewPageClient({ ownerProfile, gymName, audience =
         <div className="flex items-center justify-center py-16"><LoadingSpinner size={32} /></div>
       ) : adaptationRequests.length === 0 ? (
         <div className="flex justify-center py-8">
-          <EmptyState context="gym" icon={<span className="text-3xl">🤖</span>} title="All clear" description="No pending AI adaptations right now." />
+          <EmptyState context="gym" icon={<Bot size={32} />} title="All clear" description="No pending AI adaptations right now." />
         </div>
       ) : (
         <div className="space-y-4">
@@ -110,7 +111,7 @@ export default function PlanReviewPageClient({ ownerProfile, gymName, audience =
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button onClick={() => reviewAdaptation(req.id, 'reject')} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ background: `${tokens.danger}14`, border: `1px solid ${tokens.danger}4D`, color: tokens.danger }}>Reject</button>
-                  <button onClick={() => reviewAdaptation(req.id, 'approve')} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-bold text-white" style={{ background: tokens.accentGradient }}>
+                  <button onClick={() => reviewAdaptation(req.id, 'approve')} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-bold" style={{ background: '#F5F5F7', color: '#0E0E10' }}>
                     {reviewingId === req.id ? '…' : '✓ Approve & Apply'}
                   </button>
                 </div>

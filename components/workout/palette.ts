@@ -16,7 +16,7 @@ export const GYM_COLORS = {
   emerald: '#3B82F6',
   gradient: '#3B82F6',
   textMuted: '#A1A3AD',
-  textFaint: 'rgba(245,245,247,0.4)',
+  textFaint: '#73757D',
 } as const
 
 export type WorkoutVisualContext = 'individual' | 'gym'

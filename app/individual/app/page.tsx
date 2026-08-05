@@ -130,7 +130,7 @@ export default async function IndividualHomePage() {
         <div className="grid sm:grid-cols-2 gap-4">
           <Link href="/individual/app/training" className="block">
             <Card context="individual" variant="interactive">
-              <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: tokens.accent }}>Training</div>
+              <div className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: tokens.textMuted }}>Training</div>
               <p className="text-white/70 text-sm leading-relaxed">
                 {workout?.plan_name || (workout?.days?.length ? `${workout.days.length}-day plan ready` : 'Your current plan is ready')}
               </p>

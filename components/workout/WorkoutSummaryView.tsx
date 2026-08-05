@@ -57,7 +57,7 @@ export default function WorkoutSummaryView({ summary, dayLabel, context = 'indiv
       <Link
         href={BACK_ROUTE[context]}
         className="inline-flex items-center justify-center w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-black text-sm min-h-[48px]"
-        style={{ background: COLORS.gradient }}
+        style={{ background: '#F5F5F7' }}
       >
         {BACK_LABEL[context]}
       </Link>

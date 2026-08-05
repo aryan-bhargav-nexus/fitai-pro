@@ -124,7 +124,7 @@ export default function AdminSettingsClient({ profile, gymCount, profileCount }:
               <div className="rounded-xl px-4 py-3 text-sm" style={{ ...fieldStyle, color: tokens.textSecondary }}>{profile.email}</div>
             </div>
           </div>
-          <button onClick={handleSave} disabled={saving} className="px-5 py-2.5 rounded-xl text-sm font-bold text-black disabled:opacity-60" style={{ background: tokens.accentGradient }}>
+          <button onClick={handleSave} disabled={saving} className="px-5 py-2.5 rounded-xl text-sm font-bold disabled:opacity-60" style={{ background: '#F5F5F7', color: '#0E0E10' }}>
             {saving ? 'Saving…' : 'Save changes'}
           </button>
         </Section>

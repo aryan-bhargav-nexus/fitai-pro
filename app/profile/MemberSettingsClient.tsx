@@ -260,7 +260,7 @@ export default function MemberSettingsClient({ profile, userId, hasPlan = false,
                 <label className={labelCls} style={labelStyle}>Membership</label>
                 <div className="flex items-center gap-3">
                   <div className="rounded-xl px-4 py-3 text-sm flex-1" style={fieldStyle}>{tierLabel}</div>
-                  <a href="/upgrade" className="shrink-0 px-4 py-3 rounded-xl text-sm font-semibold text-black" style={{ background: tokens.accentGradient }}>Manage</a>
+                  <a href="/upgrade" className="shrink-0 px-4 py-3 rounded-xl text-sm font-semibold text-black" style={{ background: '#F5F5F7' }}>Manage</a>
                 </div>
               </div>
             </div>
@@ -366,7 +366,7 @@ export default function MemberSettingsClient({ profile, userId, hasPlan = false,
             onClick={handleSave}
             disabled={saving}
             className="w-full rounded-xl py-3.5 font-semibold text-black text-sm mb-10 transition-opacity disabled:opacity-60"
-            style={{ background: tokens.accentGradient, boxShadow: `0 0 30px ${tokens.accent}4D` }}
+            style={{ background: '#F5F5F7' }}
           >
             {saving ? 'Saving…' : 'Save changes'}
           </button>
@@ -381,7 +381,7 @@ export default function MemberSettingsClient({ profile, userId, hasPlan = false,
                 <div className="font-semibold" style={{ color: tokens.textPrimary }}>Preferences saved — adapt your plan?</div>
                 <div className="text-sm" style={{ color: tokens.textSecondary }}>Re-generate your workout &amp; nutrition to match. Reuses your latest report — no scan credit used.</div>
               </div>
-              <button onClick={handleRegenerate} className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: tokens.accentGradient }}>
+              <button onClick={handleRegenerate} className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black" style={{ background: '#F5F5F7' }}>
                 Update my plan →
               </button>
             </motion.div>

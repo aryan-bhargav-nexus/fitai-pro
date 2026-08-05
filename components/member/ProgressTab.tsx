@@ -3,6 +3,8 @@
 import type { InBodyReport } from '@/types'
 import { resolveWorkoutColors, type WorkoutVisualContext } from '@/components/workout/palette'
 import MyGamification from '@/components/member/MyGamification'
+import CoachTip from '@/components/ui/CoachTip'
+import { LineChart } from 'lucide-react'
 
 function fmtDate(s: string) {
   return new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })
@@ -16,11 +18,15 @@ interface MetricDef {
   goodDirection: 'up' | 'down'
 }
 
+// Brand kit CHARTS spec — monochrome grid, muted secondary lines, one active
+// blue "hero" series (Muscle Mass, the metric the workout/nutrition plan is
+// most directly optimizing for) rather than every metric competing for the
+// same accent.
 const METRICS: MetricDef[] = [
-  { key: 'body_fat_percentage', label: 'Body Fat', unit: '%', color: '#22D3EE', goodDirection: 'down' },
+  { key: 'body_fat_percentage', label: 'Body Fat', unit: '%', color: '#73757D', goodDirection: 'down' },
   { key: 'smm_kg', label: 'Muscle Mass', unit: ' kg', color: '#3B82F6', goodDirection: 'up' },
-  { key: 'weight_kg', label: 'Weight', unit: ' kg', color: '#9b8038', goodDirection: 'down' },
-  { key: 'inbody_score', label: 'BCA Score', unit: '', color: '#22D3EE', goodDirection: 'up' },
+  { key: 'weight_kg', label: 'Weight', unit: ' kg', color: '#73757D', goodDirection: 'down' },
+  { key: 'inbody_score', label: 'BCA Score', unit: '', color: '#73757D', goodDirection: 'up' },
 ]
 
 function TrendCard({ history, def, cardBg, cardBorder }: { history: InBodyReport[]; def: MetricDef; cardBg: string; cardBorder: string }) {
@@ -58,7 +64,7 @@ function TrendCard({ history, def, cardBg, cardBorder }: { history: InBodyReport
           {flat ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}${def.unit}`}
         </span>
       </div>
-      <div className="font-mono font-black text-2xl mb-2" style={{ color: 'rgb(var(--color-accent))' }}>
+      <div className="font-mono font-black text-2xl mb-2" style={{ color: 'rgb(var(--color-fg))' }}>
         {last}{def.unit}
       </div>
       {pts.length >= 2 ? (
@@ -97,7 +103,7 @@ export default function ProgressTab({ history, context = 'gym', memberId }: Prog
       <div className="space-y-6">
         {memberId && <MyGamification memberId={memberId} context={context} />}
         <div className="rounded-2xl p-10 text-center" style={{ background: COLORS.card, border: `1px solid ${COLORS.cardBorder}` }}>
-          <div className="text-4xl mb-4">📈</div>
+          <LineChart size={32} className="mx-auto mb-4" style={{ color: COLORS.textFaint }} aria-hidden="true" />
           <h2 className="font-syne font-bold text-xl text-white mb-2">No data yet</h2>
           <p className="text-white/40">Upload a Body Composition Analysis (BCA) report to start tracking your progress.</p>
         </div>
@@ -107,9 +113,36 @@ export default function ProgressTab({ history, context = 'gym', memberId }: Prog
 
   const ordered = [...history].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
 
+  // Vytal V2 — VYRA's default presence on Progress is a contextual insight
+  // card, not the floating overlay (which used to be the only way to learn
+  // "is this trend good"). Computed entirely from the report history already
+  // loaded for this tab — no new fetch, no invented data.
+  const weeklyInsight = (() => {
+    if (history.length < 2) return null
+    let best: { label: string; delta: number; unit: string } | null = null
+    for (const def of METRICS) {
+      const pts = history
+        .map(r => r[def.key] as number | null)
+        .filter((v): v is number => typeof v === 'number')
+      if (pts.length < 2) continue
+      const delta = pts[pts.length - 1] - pts[0]
+      const improved = def.goodDirection === 'up' ? delta > 0 : delta < 0
+      if (improved && (!best || Math.abs(delta) > Math.abs(best.delta))) {
+        best = { label: def.label, delta, unit: def.unit }
+      }
+    }
+    if (!best || best.delta === 0) return null
+    return `${best.label} has moved ${best.delta > 0 ? '+' : ''}${best.delta.toFixed(1)}${best.unit} in the right direction since your first scan — keep the current plan running.`
+  })()
+
   return (
     <div className="space-y-6">
       {memberId && <MyGamification memberId={memberId} context={context} />}
+      {weeklyInsight && (
+        <CoachTip context={context} title="Weekly insight">
+          {weeklyInsight}
+        </CoachTip>
+      )}
       {history.length < 2 && (
         <div className="rounded-xl px-4 py-3 text-sm text-white/50" style={{ background: 'rgb(var(--color-accent) / 0.06)', border: '1px solid rgb(var(--color-accent) / 0.15)' }}>
           Add another BCA report after your next scan to see your trend over time.

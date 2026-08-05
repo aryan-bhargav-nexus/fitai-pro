@@ -38,7 +38,7 @@ export interface VytalTokens {
 }
 
 const STATUS = {
-  success: '#10B981',
+  success: '#23C55E',
   warning: '#F59E0B',
   danger: '#EF4444',
 } as const

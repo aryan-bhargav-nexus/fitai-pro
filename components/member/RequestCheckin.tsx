@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
 import { resolveBrandTokens } from '@/lib/design/theme'
+import { CheckCircle2, Clock, MapPin } from 'lucide-react'
 
 type Status = 'loading' | 'none' | 'pending' | 'approved'
 
@@ -58,7 +59,7 @@ export default function RequestCheckin() {
     return (
       <div className={box} style={{ background: `${tokens.success}14`, border: `1px solid ${tokens.success}4D` }}>
         <div className="flex items-center gap-3">
-          <span className="text-xl">✅</span>
+          <CheckCircle2 size={20} style={{ color: tokens.success }} aria-hidden="true" />
           <div>
             <div className="font-semibold" style={{ color: tokens.textPrimary }}>Checked in today</div>
             <div className="text-sm" style={{ color: tokens.textSecondary }}>Your streak and Vytal Score are counting this visit.</div>
@@ -72,7 +73,7 @@ export default function RequestCheckin() {
     return (
       <div className={box} style={{ background: `${tokens.warning}14`, border: `1px solid ${tokens.warning}4D` }}>
         <div className="flex items-center gap-3">
-          <span className="text-xl">⏳</span>
+          <Clock size={20} style={{ color: tokens.warning }} aria-hidden="true" />
           <div>
             <div className="font-semibold" style={{ color: tokens.textPrimary }}>Check-in requested</div>
             <div className="text-sm" style={{ color: tokens.textSecondary }}>Waiting for your gym to approve it.</div>
@@ -85,7 +86,7 @@ export default function RequestCheckin() {
   return (
     <div className={box} style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
       <div className="flex items-center gap-3">
-        <span className="text-xl">📍</span>
+        <MapPin size={20} style={{ color: tokens.textMuted }} aria-hidden="true" />
         <div>
           <div className="font-semibold" style={{ color: tokens.textPrimary }}>At the gym?</div>
           <div className="text-sm" style={{ color: tokens.textSecondary }}>Request a check-in — your trainer approves it to log your visit.</div>
@@ -95,7 +96,7 @@ export default function RequestCheckin() {
         onClick={request}
         disabled={submitting || status === 'loading'}
         className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold text-black transition-opacity disabled:opacity-60"
-        style={{ background: tokens.accentGradient }}
+        style={{ background: '#F5F5F7' }}
       >
         {submitting ? 'Requesting…' : 'Request check-in'}
       </button>

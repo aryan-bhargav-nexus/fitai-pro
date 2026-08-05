@@ -39,10 +39,10 @@ interface FailureRow { email: string; name: string; category: string; error: str
 
 const card: React.CSSProperties = { background: 'rgb(var(--color-surface))', border: '1px solid rgb(var(--color-border))', borderRadius: 12, padding: 20 }
 const label: React.CSSProperties = { display: 'block', fontSize: 12, color: 'rgb(var(--color-fg) / 0.5)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }
-const input: React.CSSProperties = { background: 'rgb(var(--color-card))', border: '1px solid #222', borderRadius: 8, color: 'rgb(var(--color-fg))', padding: '8px 10px', fontSize: 14, width: '100%' }
-const btn: React.CSSProperties = { background: 'rgb(var(--color-accent))', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }
-const btnSecondary: React.CSSProperties = { ...btn, background: '#1a1a1a', border: '1px solid #2a2a2a' }
-const btnDanger: React.CSSProperties = { ...btn, background: '#7f1d1d' }
+const input: React.CSSProperties = { background: 'rgb(var(--color-card))', border: '1px solid rgb(var(--color-border))', borderRadius: 8, color: 'rgb(var(--color-fg))', padding: '8px 10px', fontSize: 14, width: '100%' }
+const btn: React.CSSProperties = { background: '#F5F5F7', color: '#0E0E10', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }
+const btnSecondary: React.CSSProperties = { ...btn, background: 'rgb(var(--color-surface))', color: 'rgb(var(--color-fg))', border: '1px solid rgb(var(--color-border))' }
+const btnDanger: React.CSSProperties = { ...btn, background: 'rgb(var(--color-danger))', color: '#fff' }
 const btnDisabled: React.CSSProperties = { opacity: 0.5, cursor: 'not-allowed' }
 
 function formatSeconds(s: number): string {
@@ -282,7 +282,7 @@ export default function DemoGeneratorClient() {
               <select style={input} value={selectedGymId} onChange={e => setSelectedGymId(e.target.value)} disabled={loadingGyms}>
                 {gyms.map(g => (
                   <option key={g.id} value={g.id}>
-                    {g.is_demo ? '🧪 ' : ''}{g.name} ({g.type})
+                    {g.is_demo ? 'Demo · ' : ''}{g.name} ({g.type})
                   </option>
                 ))}
               </select>
@@ -350,18 +350,18 @@ export default function DemoGeneratorClient() {
 
           {(generating || progress.total > 0) && (
             <div style={{ marginTop: 16 }}>
-              <div style={{ height: 8, background: '#1a1a1a', borderRadius: 999, overflow: 'hidden' }}>
+              <div style={{ height: 8, background: 'rgb(var(--color-surface-elevated))', borderRadius: 999, overflow: 'hidden' }}>
                 <div style={{ height: '100%', width: `${pct}%`, background: 'rgb(var(--color-accent))', transition: 'width 0.3s' }} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgb(var(--color-fg) / 0.6)', marginTop: 6 }}>
-                <span>{progress.completed}/{progress.total} · ✓ {progress.succeeded} · ✗ {progress.failed}</span>
+                <span>{progress.completed}/{progress.total} · {progress.succeeded} succeeded · {progress.failed} failed</span>
                 <span>Elapsed {formatSeconds(elapsedMs / 1000)} · Est. remaining {generating ? formatSeconds(estRemainingMs / 1000) : '—'}</span>
               </div>
             </div>
           )}
 
           {failures.length > 0 && (
-            <div style={{ marginTop: 14, maxHeight: 200, overflowY: 'auto', border: '1px solid #2a1414', borderRadius: 8, padding: 10, background: 'rgba(127,29,29,0.15)' }}>
+            <div style={{ marginTop: 14, maxHeight: 200, overflowY: 'auto', border: '1px solid rgb(var(--color-danger) / 0.3)', borderRadius: 8, padding: 10, background: 'rgb(var(--color-danger) / 0.1)' }}>
               <div style={{ fontSize: 12, color: '#fca5a5', marginBottom: 6, fontWeight: 600 }}>{failures.length} failure(s) — generation continued past these:</div>
               {failures.map((f, i) => (
                 <div key={i} style={{ fontSize: 12, color: 'rgb(var(--color-fg) / 0.7)', marginBottom: 4 }}>
@@ -403,7 +403,7 @@ export default function DemoGeneratorClient() {
         </section>
 
         {/* ---- Cleanup ---- */}
-        <section style={{ ...card, borderColor: '#2a1414' }}>
+        <section style={{ ...card, borderColor: 'rgb(var(--color-danger) / 0.3)' }}>
           <h2 style={{ fontSize: 15, margin: '0 0 14px', color: '#fca5a5' }}>5. Delete demo data</h2>
           <p style={{ fontSize: 12, color: 'rgb(var(--color-fg) / 0.5)', marginBottom: 12 }}>
             Deletes ONLY profiles this tool tagged is_demo = true (and their cascaded history) — never a genuine

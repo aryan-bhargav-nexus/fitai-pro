@@ -37,7 +37,7 @@ export default async function AdminTrainerPage() {
           <div className="text-white font-syne font-black text-3xl">{count ?? 0}</div>
         </div>
 
-        <Link href="/admin" className="text-sm underline" style={{ color: '#60A5FA' }}>
+        <Link href="/admin" className="text-sm underline text-accent">
           View all organisations in the Gym admin dashboard →
         </Link>
       </div>

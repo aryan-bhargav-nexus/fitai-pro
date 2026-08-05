@@ -104,7 +104,7 @@ export default function RegeneratePlanSheet({ remaining, cap }: { remaining: num
                 type="button"
                 onClick={() => { router.push(DESTINATION[type]); close() }}
                 className="w-full py-3 rounded-xl font-bold text-black text-sm"
-                style={{ background: tokens.accentGradient }}
+                style={{ background: '#F5F5F7' }}
               >
                 View updated plan
               </button>
@@ -166,7 +166,7 @@ export default function RegeneratePlanSheet({ remaining, cap }: { remaining: num
               <a
                 href="/upgrade"
                 className="block text-center w-full py-3 rounded-xl font-bold text-black text-sm"
-                style={{ background: tokens.accentGradient }}
+                style={{ background: '#F5F5F7' }}
               >
                 View plans
               </a>
@@ -175,8 +175,8 @@ export default function RegeneratePlanSheet({ remaining, cap }: { remaining: num
                 type="button"
                 onClick={submit}
                 disabled={state === 'submitting'}
-                className="w-full py-3 rounded-xl font-bold text-black text-sm"
-                style={{ background: state === 'submitting' ? `${tokens.accent}66` : tokens.accentGradient }}
+                className="w-full py-3 rounded-xl font-bold text-black text-sm disabled:opacity-60"
+                style={{ background: '#F5F5F7' }}
               >
                 {state === 'submitting' ? 'Updating your plan…' : 'Regenerate'}
               </button>

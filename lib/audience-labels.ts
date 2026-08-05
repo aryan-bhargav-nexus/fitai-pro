@@ -20,17 +20,17 @@ export const audienceLabels: Record<OrgAudience, AudienceLabels> = {
   academy: {
     member: 'Athlete', members: 'Athletes', addMember: 'Add Athlete',
     ownerRole: 'Coach', orgWord: 'Academy',
-    onboardTitle: 'Athlete profile', accent: '#22D3EE',
+    onboardTitle: 'Athlete profile', accent: '#3B82F6',
   },
   trainer: {
     member: 'Client', members: 'Clients', addMember: 'Add Client',
     ownerRole: 'Trainer', orgWord: 'Practice',
-    onboardTitle: 'Client profile', accent: '#60A5FA',
+    onboardTitle: 'Client profile', accent: '#3B82F6',
   },
   individual: {
     member: 'You', members: 'You', addMember: 'Add',
     ownerRole: 'You', orgWord: 'Vytal',
-    onboardTitle: 'Build your plan', accent: '#818CF8',
+    onboardTitle: 'Build your plan', accent: '#3B82F6',
   },
 }
 

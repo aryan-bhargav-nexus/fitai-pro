@@ -22,10 +22,9 @@ const principles = [
 
 // About page polish (Phase 3 brand pass) — now shares HomeNav/HomeFooter
 // with the rest of the site instead of its own one-off nav and Footer, so
-// this reads as the same site rather than a bolted-on page. The blue→cyan
-// gradient is pulled back to two signature moments (the headline and the
-// closing CTA) instead of appearing on nearly every element; everything
-// else uses plain white/opacity text so those two moments still stand out.
+// this reads as the same site rather than a bolted-on page. Vytal V2's
+// blue-audit removed decorative gradient text entirely — headline and body
+// copy use plain fg tokens; blue is reserved for interactive elements only.
 export default function AboutContent() {
   return (
     <main className="bg-black">
@@ -40,8 +39,7 @@ export default function AboutContent() {
         </motion.span>
         <motion.h1
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}
-          className="font-syne font-black text-4xl sm:text-5xl md:text-6xl leading-[1.05] mb-6"
-          style={{ background: 'linear-gradient(135deg, #ffffff 0%, #3B82F6 130%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
+          className="font-syne font-black text-4xl sm:text-5xl md:text-6xl leading-[1.05] mb-6 text-fg"
         >
           Built from a simple question
         </motion.h1>

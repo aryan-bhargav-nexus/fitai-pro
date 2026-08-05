@@ -91,8 +91,8 @@ export default function PendingCheckins() {
                 <button
                   onClick={() => review(p.id, 'approve')}
                   disabled={busy === p.id}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-opacity disabled:opacity-50"
-                  style={{ background: tokens.accentGradient }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-opacity disabled:opacity-50"
+                  style={{ background: '#F5F5F7', color: '#0E0E10' }}
                 >
                   Approve
                 </button>

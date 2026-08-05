@@ -66,7 +66,7 @@ export default function VyraProposalCard({ title, whatChanges, why, whatStaysThe
         <button type="button" onClick={onCancel} className="text-xs px-4 py-2 rounded-lg" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
           Cancel
         </button>
-        <button type="button" onClick={apply} disabled={applying} className="flex-1 text-xs font-semibold px-4 py-2 rounded-lg text-black" style={{ background: applying ? `${tokens.accent}66` : tokens.accentGradient }}>
+        <button type="button" onClick={apply} disabled={applying} className="flex-1 text-xs font-semibold px-4 py-2 rounded-lg text-black disabled:opacity-60" style={{ background: '#F5F5F7' }}>
           {applying ? 'Applying...' : 'Apply change'}
         </button>
       </div>
