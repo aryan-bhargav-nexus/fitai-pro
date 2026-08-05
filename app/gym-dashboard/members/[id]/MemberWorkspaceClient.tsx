@@ -3,11 +3,14 @@
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
+import { Pencil, History, ClipboardList } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import GymShell from '@/components/gym/GymShell'
 import { Tabs } from '@/components/ui/Tabs'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import DropdownMenu from '@/components/ui/DropdownMenu'
+import StatCard from '@/components/ui/StatCard'
+import EmptyState from '@/components/ui/EmptyState'
 import AssessmentTab from '@/components/member/AssessmentTab'
 import WorkoutTab from '@/components/member/WorkoutTab'
 import NutritionTab from '@/components/member/NutritionTab'
@@ -247,17 +250,10 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
       {tab === 'overview' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              { label: 'Goal', value: member.primary_goal ? goalLabels[member.primary_goal] || member.primary_goal : '—' },
-              { label: 'Experience', value: member.training_experience ? expLabels[member.training_experience] || member.training_experience : '—' },
-              { label: 'BCA Score', value: latestReport?.inbody_score?.toString() || '—' },
-              { label: 'Body Fat', value: latestReport?.body_fat_percentage ? `${latestReport.body_fat_percentage}%` : '—' },
-            ].map((item, i) => (
-              <div key={i} className="rounded-2xl p-4" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
-                <div className="text-xs mb-1" style={{ color: tokens.textMuted }}>{item.label}</div>
-                <div className="font-mono font-bold text-sm" style={{ color: tokens.textPrimary }}>{item.value}</div>
-              </div>
-            ))}
+            <StatCard context="gym" label="Goal" value={member.primary_goal ? goalLabels[member.primary_goal] || member.primary_goal : '—'} />
+            <StatCard context="gym" label="Experience" value={member.training_experience ? expLabels[member.training_experience] || member.training_experience : '—'} />
+            <StatCard context="gym" label="BCA Score" value={latestReport?.inbody_score?.toString() || '—'} />
+            <StatCard context="gym" label="Body Fat" value={latestReport?.body_fat_percentage ? `${latestReport.body_fat_percentage}%` : '—'} />
           </div>
           <div className="rounded-2xl p-4" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
             <div className="text-xs mb-1" style={{ color: tokens.textMuted }}>Member since</div>
@@ -288,8 +284,8 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
           <div className="space-y-4">
             {!isEditingPlan && !showHistory && (
               <div className="flex gap-2">
-                <button onClick={startEditing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: `${tokens.accent}14`, border: `1px solid ${tokens.accent}40`, color: tokens.accent }}>✏️ Edit plan</button>
-                <button onClick={loadPlanHistory} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}>🕐 History</button>
+                <button onClick={startEditing} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: `${tokens.accent}14`, border: `1px solid ${tokens.accent}40`, color: tokens.accent }}><Pencil size={13} aria-hidden="true" /> Edit plan</button>
+                <button onClick={loadPlanHistory} className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}><History size={13} aria-hidden="true" /> History</button>
               </div>
             )}
 
@@ -299,7 +295,7 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
                   <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.textMuted }}>Editing plan</span>
                   <div className="flex gap-2">
                     <button onClick={() => setIsEditingPlan(false)} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ border: `1px solid ${tokens.border}`, color: tokens.textMuted }}>Cancel</button>
-                    <button onClick={savePlanChanges} disabled={savingPlan} className="px-3 py-1.5 rounded-xl text-xs font-bold text-black flex items-center gap-1.5" style={{ background: tokens.accentGradient }}>
+                    <button onClick={savePlanChanges} disabled={savingPlan} className="px-3 py-1.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5" style={{ background: tokens.accentGradient }}>
                       {savingPlan ? <><LoadingSpinner size={12} /> Saving...</> : 'Save Changes'}
                     </button>
                   </div>
@@ -378,9 +374,8 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
 
 function NoPlanEmpty() {
   return (
-    <div className="py-16 text-center" style={{ color: 'rgb(var(--color-fg-muted))' }}>
-      <div className="text-3xl mb-3">📋</div>
-      <p>No plan generated yet for this member.</p>
+    <div className="flex justify-center py-8">
+      <EmptyState context="gym" icon={<ClipboardList size={28} aria-hidden="true" />} title="No plan yet" description="No plan has been generated for this member yet." />
     </div>
   )
 }

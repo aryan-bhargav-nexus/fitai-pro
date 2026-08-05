@@ -195,7 +195,7 @@ export default function MembersPageClient({ ownerProfile, gymName, audience = 'g
               key={s.id}
               onClick={() => selectSegment(s.id)}
               className="px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
-              style={activeSegment === s.id ? { background: tokens.accentGradient, color: '#000' } : { background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}
+              style={activeSegment === s.id ? { background: tokens.accentGradient, color: '#fff' } : { background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}
             >
               {s.label}
             </button>
@@ -213,7 +213,7 @@ export default function MembersPageClient({ ownerProfile, gymName, audience = 'g
               key={f.id}
               onClick={() => setPlanStatusFilter(f.id)}
               className="px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
-              style={planStatusFilter === f.id ? { background: tokens.accentGradient, color: '#000' } : { background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}
+              style={planStatusFilter === f.id ? { background: tokens.accentGradient, color: '#fff' } : { background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textMuted }}
             >
               {f.label}
             </button>
@@ -236,7 +236,7 @@ export default function MembersPageClient({ ownerProfile, gymName, audience = 'g
             <DropdownMenu
               context="gym"
               align="start"
-              trigger={<span className="px-3 py-1.5 rounded-xl text-xs font-semibold inline-block" style={{ background: tokens.accentGradient, color: '#000' }}>{bulkReassigning ? 'Reassigning…' : 'Reassign trainer ⌄'}</span>}
+              trigger={<span className="px-3 py-1.5 rounded-xl text-xs font-semibold inline-block" style={{ background: tokens.accentGradient, color: '#fff' }}>{bulkReassigning ? 'Reassigning…' : 'Reassign trainer ⌄'}</span>}
               items={[{ label: 'General (unassigned)', onSelect: () => bulkReassign(null) }, ...trainers.map(t => ({ label: t.name, onSelect: () => bulkReassign(t.id) }))]}
             />
             <button onClick={() => setSelectedIds(new Set())} className="text-xs font-medium underline underline-offset-2" style={{ color: tokens.textMuted }}>Clear selection</button>

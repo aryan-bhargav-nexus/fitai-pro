@@ -2,8 +2,10 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import toast from 'react-hot-toast'
+import { Target, Flame, Eye, Sprout } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
+import StatCard from '@/components/ui/StatCard'
 import type { IntelligenceFeedItem, IntelligenceFeedResult, WorkflowStatus } from '@/lib/intelligence/types'
 import { SIGNAL_TYPE_LABELS, type PriorityLevel } from '@/lib/intelligence/config'
 
@@ -102,18 +104,10 @@ export default function IntelligenceFeed({ onOpenMember }: { onOpenMember?: (ite
 
       {feed && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: 'Needs Attention', value: feed.summary.needsAttention, icon: '🎯' },
-            { label: 'High Priority', value: feed.summary.highPriority, icon: '🔥' },
-            { label: 'Unreviewed', value: feed.summary.unreviewed, icon: '👁️' },
-            { label: 'Positive Progress', value: feed.summary.positiveProgress, icon: '🌱' },
-          ].map((s, i) => (
-            <div key={i} className="rounded-2xl p-4 bg-card border border-border">
-              <div className="text-lg mb-1">{s.icon}</div>
-              <div className="font-mono font-black text-xl text-accent">{s.value}</div>
-              <div className="text-white/40 text-xs mt-1">{s.label}</div>
-            </div>
-          ))}
+          <StatCard context="gym" icon={Target} label="Needs Attention" value={feed.summary.needsAttention} />
+          <StatCard context="gym" icon={Flame} label="High Priority" value={feed.summary.highPriority} />
+          <StatCard context="gym" icon={Eye} label="Unreviewed" value={feed.summary.unreviewed} />
+          <StatCard context="gym" icon={Sprout} label="Positive Progress" value={feed.summary.positiveProgress} />
         </div>
       )}
 
@@ -123,7 +117,7 @@ export default function IntelligenceFeed({ onOpenMember }: { onOpenMember?: (ite
             <button
               key={p.id}
               onClick={() => setFilter(p.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 ${filter === p.id ? 'bg-accent-gradient text-black' : 'bg-transparent text-fg/50'}`}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 ${filter === p.id ? 'bg-accent-gradient text-white' : 'bg-transparent text-fg/50'}`}
             >
               {p.label}
             </button>
@@ -315,7 +309,7 @@ function IntelligenceCard({
               </button>
             )}
             {item.workflowStatus !== 'actioned' && (
-              <button onClick={() => onAct('actioned')} disabled={isBusy('actioned')} className="px-3 py-1.5 rounded-xl text-xs font-bold text-black bg-accent-gradient">
+              <button onClick={() => onAct('actioned')} disabled={isBusy('actioned')} className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-accent-gradient">
                 {isBusy('actioned') ? '…' : 'Mark Actioned'}
               </button>
             )}

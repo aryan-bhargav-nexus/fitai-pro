@@ -110,7 +110,7 @@ export default function PlanReviewPageClient({ ownerProfile, gymName, audience =
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button onClick={() => reviewAdaptation(req.id, 'reject')} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ background: `${tokens.danger}14`, border: `1px solid ${tokens.danger}4D`, color: tokens.danger }}>Reject</button>
-                  <button onClick={() => reviewAdaptation(req.id, 'approve')} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-bold text-black" style={{ background: tokens.accentGradient }}>
+                  <button onClick={() => reviewAdaptation(req.id, 'approve')} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-bold text-white" style={{ background: tokens.accentGradient }}>
                     {reviewingId === req.id ? '…' : '✓ Approve & Apply'}
                   </button>
                 </div>

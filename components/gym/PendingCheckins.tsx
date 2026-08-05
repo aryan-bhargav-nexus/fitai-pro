@@ -70,7 +70,7 @@ export default function PendingCheckins() {
         <h2 className="font-syne font-bold flex items-center gap-2" style={{ color: tokens.textPrimary }}>
           Check-in requests
           {list.length > 0 && (
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full text-black" style={{ background: tokens.accentGradient }}>
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: tokens.accentGradient }}>
               {list.length}
             </span>
           )}
@@ -91,7 +91,7 @@ export default function PendingCheckins() {
                 <button
                   onClick={() => review(p.id, 'approve')}
                   disabled={busy === p.id}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-black transition-opacity disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-opacity disabled:opacity-50"
                   style={{ background: tokens.accentGradient }}
                 >
                   Approve

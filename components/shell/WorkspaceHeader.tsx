@@ -97,7 +97,7 @@ export default function WorkspaceHeader({
             align="end"
             trigger={
               <span
-                className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
                 style={{ background: tokens.accentGradient }}
                 aria-label="Account menu"
               >

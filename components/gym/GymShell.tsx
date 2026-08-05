@@ -66,7 +66,7 @@ export default function GymShell({ gymName, roleLabel, userName, onSignOut, brea
       <a
         href="#main-content"
         className="skip-link"
-        style={{ background: tokens.accentGradient, color: '#000' }}
+        style={{ background: tokens.accentGradient, color: '#fff' }}
       >
         Skip to content
       </a>

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
+import { neutral } from '@/lib/design/primitives'
 import { isNavItemActive } from '@/lib/member/nav'
 
 export interface SidebarNavItem {
@@ -69,9 +70,11 @@ export default function Sidebar({ context, logoLabel, items, secondaryItems, use
       style={{ borderRight: `1px solid ${tokens.border}` }}
     >
       <div className="flex items-center gap-2 px-2 mb-8">
+        {/* Brand kit LOGO mark — monochrome (white on transparent), never the
+            accent color; blue is reserved for status/data, not the wordmark. */}
         <span
-          className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-black text-black shrink-0"
-          style={{ background: tokens.accentGradient }}
+          className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-black shrink-0"
+          style={{ background: neutral[1000], color: neutral[0] }}
         >
           V
         </span>
@@ -90,7 +93,7 @@ export default function Sidebar({ context, logoLabel, items, secondaryItems, use
 
       <div className="flex items-center gap-3 pt-4 mt-4 px-1" style={{ borderTop: `1px solid ${tokens.border}` }}>
         <span
-          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black shrink-0"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
           style={{ background: tokens.accentGradient }}
         >
           {userInitial}

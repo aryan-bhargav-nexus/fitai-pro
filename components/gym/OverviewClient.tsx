@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Users, ClipboardList, TrendingUp, Gauge } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import PendingCheckins from '@/components/gym/PendingCheckins'
 import CoachTip from '@/components/ui/CoachTip'
 import StatCard from '@/components/ui/StatCard'
+import LineChartCard from '@/components/ui/charts/LineChartCard'
 import QuickActionModals from '@/components/gym/QuickActionModals'
 import GymShell from '@/components/gym/GymShell'
 import { getLabels } from '@/lib/audience-labels'
@@ -76,6 +78,17 @@ export default function OverviewClient({ ownerProfile, gymName, audience = 'gym'
     ),
   }
 
+  // Members Over Time (brand kit DASHBOARD PREVIEW chart) — cumulative
+  // member count at the end of each of the last 6 months, derived from real
+  // created_at data already loaded for this page (no new API call).
+  const monthLabels: string[] = []
+  const growthValues: number[] = []
+  for (let i = 5; i >= 0; i--) {
+    const bucketEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 1)
+    monthLabels.push(bucketEnd.toLocaleDateString('en-US', { month: 'short' }))
+    growthValues.push(members.filter(m => new Date(m.created_at) < bucketEnd).length)
+  }
+
   const signOut = async () => {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
     window.location.href = '/auth/signout'
@@ -102,16 +115,19 @@ export default function OverviewClient({ ownerProfile, gymName, audience = 'gym'
         </p>
       </div>
 
-      <div className="mb-6">
-        <CoachTip context="gym" title={isOwner ? 'Today’s focus' : 'Coaching moment'}>
-          {attentionCount
-            ? `Start with Plan Review — ${attentionCount} AI-proposed adaptation${attentionCount === 1 ? '' : 's'} need${attentionCount === 1 ? 's' : ''} your approval before members see them.`
-            : 'No pending reviews right now. Check the Attention page for members who may need a nudge or a check-in.'}
-        </CoachTip>
-      </div>
-
-      <div className="mb-6">
-        <QuickActionModals gymId={ownerProfile.gym_id} isOwner={isOwner} addMemberLabel={L.addMember} />
+      {/* KPI row — brand kit DASHBOARD PREVIEW: stat cards directly under the header. */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <StatCard context="gym" icon={Users} label={`Total ${L.members}`} value={stats.total} />
+        <StatCard context="gym" icon={ClipboardList} label="Plans Generated" value={stats.plansGenerated} />
+        <StatCard
+          context="gym"
+          icon={TrendingUp}
+          label="This Month"
+          value={stats.thisMonth}
+          delta={thisMonthDelta !== 0 ? `${thisMonthDelta > 0 ? '↑' : '↓'} ${Math.abs(thisMonthDelta)} vs last month` : undefined}
+          deltaTone={thisMonthDelta > 0 ? 'success' : 'muted'}
+        />
+        <StatCard context="gym" icon={Gauge} label="Avg BCA Score" value={stats.avgScore || '—'} />
       </div>
 
       {!!attentionCount && (
@@ -127,21 +143,30 @@ export default function OverviewClient({ ownerProfile, gymName, audience = 'gym'
         </button>
       )}
 
-      <div role="region" aria-label="Pending actions" className="mb-6">
-        <PendingCheckins />
-      </div>
+      {/* Two-column body — brand kit's chart + activity-feed pairing. Main
+          column carries the coach prompt, quick actions and growth trend;
+          side column is the real-time operational queue. */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 flex flex-col gap-6">
+          <CoachTip context="gym" title={isOwner ? 'Today’s focus' : 'Coaching moment'}>
+            {attentionCount
+              ? `Start with Plan Review — ${attentionCount} AI-proposed adaptation${attentionCount === 1 ? '' : 's'} need${attentionCount === 1 ? 's' : ''} your approval before members see them.`
+              : 'No pending reviews right now. Check the Attention page for members who may need a nudge or a check-in.'}
+          </CoachTip>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard context="gym" label={`Total ${L.members}`} value={stats.total} />
-        <StatCard context="gym" label="Plans Generated" value={stats.plansGenerated} />
-        <StatCard
-          context="gym"
-          label="This Month"
-          value={stats.thisMonth}
-          delta={thisMonthDelta !== 0 ? `${thisMonthDelta > 0 ? '↑' : '↓'} ${Math.abs(thisMonthDelta)} vs last month` : undefined}
-          deltaTone={thisMonthDelta > 0 ? 'success' : 'muted'}
-        />
-        <StatCard context="gym" label="Avg BCA Score" value={stats.avgScore || '—'} />
+          <QuickActionModals gymId={ownerProfile.gym_id} isOwner={isOwner} addMemberLabel={L.addMember} />
+
+          <LineChartCard
+            context="gym"
+            title="Members Over Time"
+            xLabels={monthLabels}
+            series={[{ label: `Total ${L.members}`, values: growthValues, tone: 'accent' }]}
+          />
+        </div>
+
+        <div role="region" aria-label="Pending actions" className="lg:col-span-1">
+          <PendingCheckins />
+        </div>
       </div>
     </GymShell>
   )
