@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { TRAINER_COLORS, glassCard } from './palette'
+import { glassCard } from './palette'
 
 export default function TrainerFinalCta() {
   const reduceMotion = useReducedMotion()
@@ -25,8 +25,7 @@ export default function TrainerFinalCta() {
         </p>
         <Link
           href="/get-started?audience=trainer"
-          className="inline-block px-9 py-4 rounded-full font-bold text-black text-base transition-opacity hover:opacity-90"
-          style={{ background: TRAINER_COLORS.accent }}
+          className="inline-block px-9 py-4 rounded-full font-bold text-black bg-white text-base transition-opacity hover:opacity-90"
         >
           Get Started →
         </Link>

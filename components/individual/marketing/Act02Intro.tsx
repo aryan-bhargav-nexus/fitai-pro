@@ -56,8 +56,7 @@ export default function Act02Intro() {
         >
           <a
             href="#pricing"
-            className="inline-block px-8 py-3.5 rounded-full font-semibold text-black text-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-            style={{ background: INDIVIDUAL_COLORS.blue }}
+            className="inline-block px-8 py-3.5 rounded-full font-semibold text-black bg-white text-sm transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             See plans &amp; pricing
           </a>

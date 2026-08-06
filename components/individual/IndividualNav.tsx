@@ -69,8 +69,7 @@ export default function IndividualNav() {
           </Link>
           <Link
             href="/individual#pricing"
-            className="px-4 py-2 rounded-full text-sm font-semibold text-black transition-opacity hover:opacity-90"
-            style={{ background: INDIVIDUAL_COLORS.blue }}
+            className="px-4 py-2 rounded-full text-sm font-semibold text-black bg-white transition-opacity hover:opacity-90"
           >
             Get Started
           </Link>

@@ -104,7 +104,7 @@ export default function Act09Pricing() {
                 href={`/individual/signup?tier=${t.key}`}
                 onClick={() => chooseTier(t.key)}
                 className="block w-full text-center px-5 py-3 rounded-xl font-semibold text-sm transition-opacity hover:opacity-90"
-                style={t.highlight ? { background: INDIVIDUAL_COLORS.blue, color: '#000' } : { background: 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgb(var(--color-fg))' }}
+                style={t.highlight ? { background: '#F5F5F7', color: '#000' } : { background: 'transparent', border: `1px solid ${INDIVIDUAL_COLORS.cardBorder}`, color: 'rgb(var(--color-fg))' }}
               >
                 Choose {t.name}
               </Link>

@@ -14,11 +14,6 @@ export default function TrainerHero() {
 
   return (
     <section className="relative w-full pt-32 pb-24 sm:pb-28 lg:pb-32 px-4 sm:px-6 overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="absolute left-1/2 -translate-x-1/2 -top-24 w-[560px] h-[560px] max-w-full rounded-full -z-10"
-        style={{ background: TRAINER_COLORS.accentSoft, filter: 'blur(120px)' }}
-      />
       <div className="max-w-3xl mx-auto text-center">
         <motion.div
           {...fadeUp(0)}
@@ -44,8 +39,7 @@ export default function TrainerHero() {
         <motion.div {...fadeUp(0.24)} className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
             href="/get-started?audience=trainer"
-            className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-black text-base text-center transition-opacity hover:opacity-90"
-            style={{ background: TRAINER_COLORS.gradient, boxShadow: '0 0 36px rgba(59,130,246,0.3)' }}
+            className="w-full sm:w-auto px-8 py-4 rounded-full font-semibold text-black bg-white text-base text-center transition-opacity hover:opacity-90"
           >
             Get Started
           </Link>

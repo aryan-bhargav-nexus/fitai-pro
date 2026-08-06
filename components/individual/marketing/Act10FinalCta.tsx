@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { INDIVIDUAL_COLORS, glassCard } from '../palette'
+import { glassCard } from '../palette'
 
 // Act 10 — Final CTA. The close of the narrative: a direct, single-purpose
 // call to create an account. No waitlist, no "Book a Demo" (that CTA
@@ -29,8 +29,7 @@ export default function Act10FinalCta() {
         </p>
         <Link
           href="/individual/signup"
-          className="inline-block px-9 py-4 rounded-full font-bold text-black text-base transition-opacity hover:opacity-90"
-          style={{ background: INDIVIDUAL_COLORS.gradient }}
+          className="inline-block px-9 py-4 rounded-full font-bold text-black bg-white text-base transition-opacity hover:opacity-90"
         >
           Get Started →
         </Link>

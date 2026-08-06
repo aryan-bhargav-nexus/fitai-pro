@@ -55,8 +55,7 @@ export default function TrainerPlans() {
               </div>
               <Link
                 href={`/get-started?audience=trainer&tier=${p.key}`}
-                className="block text-center px-5 py-2.5 rounded-xl font-semibold text-sm"
-                style={{ background: TRAINER_COLORS.accent, color: '#000' }}
+                className="block text-center px-5 py-2.5 rounded-xl font-semibold text-sm bg-white text-black"
               >
                 Get Started
               </Link>
