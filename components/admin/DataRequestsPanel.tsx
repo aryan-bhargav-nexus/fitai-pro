@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import Modal from '@/components/ui/Modal'
+import Button from '@/components/ui/Button'
 
 interface RequestRow {
   id: string
@@ -21,16 +23,23 @@ const TYPE_LABELS: Record<string, string> = {
   consent_withdrawal: 'Consent withdrawal',
 }
 
+interface DataRequestsPanelProps {
+  /** Fires with the open (pending/in_progress) request count after every load, so the parent tab can show a live badge instead of a hardcoded 0. */
+  onPendingCountChange?: (count: number) => void
+}
+
 // Self-fetching, RLS-gated — same pattern as MemberCheckinHistory.tsx.
 // Super_admin has a `for all` policy on member_data_requests (set in
 // supabase/phase7-privacy-governance.sql), so resolution is a direct client
 // write, matching how the existing Alerts (error_logs) tab already works —
 // no new API route needed for this.
-export default function DataRequestsPanel() {
+export default function DataRequestsPanel({ onPendingCountChange }: DataRequestsPanelProps) {
   const supabase = createClient()
   const [loading, setLoading] = useState(true)
   const [requests, setRequests] = useState<RequestRow[]>([])
   const [resolvingId, setResolvingId] = useState<string | null>(null)
+  const [pendingResolution, setPendingResolution] = useState<{ id: string; status: 'completed' | 'rejected' } | null>(null)
+  const [note, setNote] = useState('')
 
   async function load() {
     setLoading(true)
@@ -45,17 +54,33 @@ export default function DataRequestsPanel() {
 
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function resolve(id: string, status: 'completed' | 'rejected') {
+  useEffect(() => {
+    onPendingCountChange?.(requests.filter(r => r.status === 'pending' || r.status === 'in_progress').length)
+  }, [requests, onPendingCountChange])
+
+  function openResolution(id: string, status: 'completed' | 'rejected') {
+    setNote('')
+    setPendingResolution({ id, status })
+  }
+
+  async function confirmResolve() {
+    if (!pendingResolution) return
+    const { id, status } = pendingResolution
     setResolvingId(id)
-    const note = window.prompt(status === 'completed' ? 'Resolution note (optional):' : 'Reason for rejecting (optional):') ?? ''
     const { error } = await supabase
       .from('member_data_requests')
-      .update({ status, resolution_note: note || null, resolved_at: new Date().toISOString() })
+      .update({ status, resolution_note: note.trim() || null, resolved_at: new Date().toISOString() })
       .eq('id', id)
-    if (error) { toast.error(error.message); setResolvingId(null); return }
+    if (error) {
+      console.error('Failed to resolve data request', error)
+      toast.error("Couldn't update this request. Please try again.")
+      setResolvingId(null)
+      return
+    }
     toast.success('Request updated')
     setRequests(prev => prev.map(r => (r.id === id ? { ...r, status } : r)))
     setResolvingId(null)
+    setPendingResolution(null)
   }
 
   if (loading) return <div className="flex items-center justify-center py-12 text-white/30 text-sm">Loading…</div>
@@ -84,7 +109,7 @@ export default function DataRequestsPanel() {
               {r.member_note && <p className="text-white/50 text-sm mb-3">{r.member_note}</p>}
               <div className="flex gap-2">
                 <button
-                  onClick={() => resolve(r.id, 'completed')}
+                  onClick={() => openResolution(r.id, 'completed')}
                   disabled={resolvingId === r.id}
                   className="px-3 py-1.5 rounded-xl text-xs font-semibold"
                   style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#4ade80' }}
@@ -92,7 +117,7 @@ export default function DataRequestsPanel() {
                   Mark completed
                 </button>
                 <button
-                  onClick={() => resolve(r.id, 'rejected')}
+                  onClick={() => openResolution(r.id, 'rejected')}
                   disabled={resolvingId === r.id}
                   className="px-3 py-1.5 rounded-xl text-xs font-semibold"
                   style={{ border: '1px solid #1a1a1a', color: 'rgba(255,255,255,0.4)' }}
@@ -118,6 +143,42 @@ export default function DataRequestsPanel() {
           </div>
         </>
       )}
+
+      <Modal
+        open={pendingResolution !== null}
+        onClose={() => setPendingResolution(null)}
+        title={pendingResolution?.status === 'completed' ? 'Mark request completed' : 'Reject request'}
+        context="gym"
+        preventClose={resolvingId !== null}
+      >
+        <p className="text-white/40 text-sm mb-3">
+          {pendingResolution?.status === 'completed'
+            ? 'Add an optional resolution note. The member will see this request marked as completed.'
+            : 'Add an optional reason for rejecting this request.'}
+        </p>
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={3}
+          placeholder="Note (optional)"
+          className="w-full rounded-xl p-3 text-sm text-white bg-transparent outline-none resize-none mb-4"
+          style={{ border: '1px solid #1a1a1a', background: '#111' }}
+          autoFocus
+        />
+        <div className="flex gap-2 justify-end">
+          <Button variant="ghost" context="gym" onClick={() => setPendingResolution(null)} disabled={resolvingId !== null}>
+            Cancel
+          </Button>
+          <Button
+            variant={pendingResolution?.status === 'rejected' ? 'danger' : 'primary'}
+            context="gym"
+            onClick={confirmResolve}
+            loading={resolvingId !== null}
+          >
+            {pendingResolution?.status === 'completed' ? 'Mark completed' : 'Reject request'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }
