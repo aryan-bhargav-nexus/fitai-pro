@@ -151,7 +151,7 @@ export default function OverviewClient({ ownerProfile, gymName, audience = 'gym'
           the real-time operational queue. */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
-          <QuickActionModals gymId={ownerProfile.gym_id} isOwner={isOwner} addMemberLabel={L.addMember} />
+          <QuickActionModals gymId={ownerProfile.gym_id} isOwner={isOwner} addMemberLabel={L.addMember} showCheckInQR={false} />
 
           <LineChartCard
             context="gym"

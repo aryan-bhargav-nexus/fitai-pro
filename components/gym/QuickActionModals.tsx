@@ -17,6 +17,11 @@ interface QuickActionModalsProps {
   gymId: string | null
   isOwner: boolean
   addMemberLabel: string
+  // Overview dashboard decluttering: the Check-in QR button is hidden there
+  // (defaults to shown everywhere else, e.g. the Members page) while the QR
+  // check-in feature itself — state, modal, generateQR, the API route — is
+  // untouched and unconditional, so it's a pure render toggle, not a removal.
+  showCheckInQR?: boolean
 }
 
 // Vytal V2 Milestone 3A — the "+ Member / + Trainer / Check-in QR" cluster,
@@ -25,7 +30,7 @@ interface QuickActionModalsProps {
 // duplicate-nav removal) can both drop it in without duplicating ~150
 // lines of modal state/JSX. Same handlers/APIs as before, no behavior
 // change.
-export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: QuickActionModalsProps) {
+export default function QuickActionModals({ gymId, isOwner, addMemberLabel, showCheckInQR = true }: QuickActionModalsProps) {
   const router = useRouter()
   const supabase = createClient()
   const tokens = resolveBrandTokens('gym')
@@ -140,13 +145,15 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <button
-          onClick={openQRModal}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
-          style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }}
-        >
-          <QrCode size={16} aria-hidden="true" /> Check-in QR
-        </button>
+        {showCheckInQR && (
+          <button
+            onClick={openQRModal}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
+            style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.border}`, color: tokens.textPrimary }}
+          >
+            <QrCode size={16} aria-hidden="true" /> Check-in QR
+          </button>
+        )}
         {isOwner && (
           <button
             onClick={() => { setTrainerCreds(null); setShowTrainerModal(true) }}
