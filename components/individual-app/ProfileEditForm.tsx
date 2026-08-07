@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { resolveBrandTokens } from '@/lib/design/theme'
@@ -49,6 +50,7 @@ const bodyTypeOptions: { id: BodyType; label: string }[] = [
 ]
 
 const inputStyle = { background: tokens.surface, border: `1px solid ${tokens.border}`, outline: 'none', color: tokens.textPrimary } as const
+const errorInputStyle = { ...inputStyle, border: `1px solid ${tokens.danger}` } as const
 
 // Phase 2 Part 10. Reuses the exact same /api/complete-profile endpoint
 // onboarding uses — no parallel write path, no divergence in validation.
@@ -73,10 +75,20 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
   const [weightKg, setWeightKg] = useState(initial.weight_kg ? String(initial.weight_kg) : '')
   const [bodyType, setBodyType] = useState(initial.body_type)
   const [age, setAge] = useState(initial.age ? String(initial.age) : '')
+  const [attempted, setAttempted] = useState(false)
 
-  const save = async () => {
-    if (!goal || !experience || !diet || !age) {
-      toast.error('Goal, experience, diet, and age are required.')
+  const ageNum = age ? Number(age) : null
+  const ageOutOfRange = !ageNum || ageNum < 13 || ageNum > 100
+  const goalInvalid = attempted && !goal
+  const experienceInvalid = attempted && !experience
+  const dietInvalid = attempted && !diet
+  const ageInvalid = attempted && ageOutOfRange
+
+  const save = async (e?: FormEvent) => {
+    e?.preventDefault()
+    setAttempted(true)
+    if (!goal || !experience || !diet || ageOutOfRange) {
+      toast.error('Goal, experience, diet, and a valid age are required.')
       return
     }
     setSaving(true)
@@ -117,19 +129,20 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
   }
 
   return (
-    <div className="space-y-6">
+    <form onSubmit={save} className="space-y-6">
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Age</label>
-          <input type="number" value={age} onChange={e => setAge(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
+          <input type="number" min={13} max={100} required value={age} onChange={e => setAge(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={ageInvalid ? errorInputStyle : inputStyle} />
+          {ageInvalid && <p className="text-[11px] mt-1" style={{ color: tokens.danger }}>Enter an age between 13 and 100.</p>}
         </div>
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Height (cm)</label>
-          <input type="number" value={heightCm} onChange={e => setHeightCm(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
+          <input type="number" min={100} max={250} value={heightCm} onChange={e => setHeightCm(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
         </div>
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Weight (kg)</label>
-          <input type="number" value={weightKg} onChange={e => setWeightKg(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
+          <input type="number" min={30} max={300} value={weightKg} onChange={e => setWeightKg(e.target.value)} className="w-full px-4 py-3 rounded-xl text-sm" style={inputStyle} />
         </div>
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: tokens.textMuted }}>Days available / week</label>
@@ -143,11 +156,12 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
           {goalOptions.map(o => (
             <button key={o.id} type="button" onClick={() => setGoal(o.id)}
               className="px-4 py-2 rounded-full text-xs font-medium"
-              style={{ background: goal === o.id ? `${tokens.accent}26` : tokens.surface, border: `1px solid ${goal === o.id ? tokens.accent : tokens.border}`, color: goal === o.id ? tokens.textPrimary : tokens.textSecondary }}>
+              style={{ background: goal === o.id ? `${tokens.accent}26` : tokens.surface, border: `1px solid ${goal === o.id ? tokens.accent : goalInvalid ? tokens.danger : tokens.border}`, color: goal === o.id ? tokens.textPrimary : tokens.textSecondary }}>
               {o.label}
             </button>
           ))}
         </div>
+        {goalInvalid && <p className="text-[11px] mt-1.5" style={{ color: tokens.danger }}>Choose a goal.</p>}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -167,11 +181,12 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
           {experienceOptions.map(o => (
             <button key={o.id} type="button" onClick={() => setExperience(o.id)}
               className="px-4 py-2 rounded-full text-xs font-medium"
-              style={{ background: experience === o.id ? `${tokens.accent}26` : tokens.surface, border: `1px solid ${experience === o.id ? tokens.accent : tokens.border}`, color: experience === o.id ? tokens.textPrimary : tokens.textSecondary }}>
+              style={{ background: experience === o.id ? `${tokens.accent}26` : tokens.surface, border: `1px solid ${experience === o.id ? tokens.accent : experienceInvalid ? tokens.danger : tokens.border}`, color: experience === o.id ? tokens.textPrimary : tokens.textSecondary }}>
               {o.label}
             </button>
           ))}
         </div>
+        {experienceInvalid && <p className="text-[11px] mt-1.5" style={{ color: tokens.danger }}>Choose your training experience.</p>}
       </div>
 
       <div>
@@ -180,11 +195,12 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
           {dietOptions.map(o => (
             <button key={o.id} type="button" onClick={() => setDiet(o.id)}
               className="px-4 py-2 rounded-full text-xs font-medium"
-              style={{ background: diet === o.id ? `${tokens.accentSecondary}26` : tokens.surface, border: `1px solid ${diet === o.id ? tokens.accentSecondary : tokens.border}`, color: diet === o.id ? tokens.textPrimary : tokens.textSecondary }}>
+              style={{ background: diet === o.id ? `${tokens.accentSecondary}26` : tokens.surface, border: `1px solid ${diet === o.id ? tokens.accentSecondary : dietInvalid ? tokens.danger : tokens.border}`, color: diet === o.id ? tokens.textPrimary : tokens.textSecondary }}>
               {o.label}
             </button>
           ))}
         </div>
+        {dietInvalid && <p className="text-[11px] mt-1.5" style={{ color: tokens.danger }}>Choose a dietary preference.</p>}
       </div>
 
       <div>
@@ -233,12 +249,12 @@ export default function ProfileEditForm({ initial, hasBca }: ProfileEditFormProp
           className="px-6 py-3.5 rounded-xl font-semibold text-sm" style={{ background: tokens.surface, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}>
           Cancel
         </button>
-        <button type="button" disabled={saving} onClick={save}
+        <button type="submit" disabled={saving}
           className="flex-1 py-3.5 rounded-xl font-bold text-black text-sm disabled:opacity-60"
           style={{ background: '#F5F5F7' }}>
           {saving ? 'Saving...' : 'Save changes'}
         </button>
       </div>
-    </div>
+    </form>
   )
 }
