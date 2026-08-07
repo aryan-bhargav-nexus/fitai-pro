@@ -149,26 +149,38 @@ export default function WorkoutPlanEditor({ value, onChange, context = 'gym' }: 
           const open = expandedIndex === di
           return (
             <div key={di} className="rounded-2xl overflow-hidden" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
-              <button
-                type="button"
+              {/* A real <button> can't contain another interactive control
+                  (the remove-day button below) without invalid/unreliable
+                  HTML, so the row toggle is a div with an explicit button
+                  role + keyboard handler instead of a real <button>. */}
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => setExpandedIndex(open ? null : di)}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left"
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setExpandedIndex(open ? null : di)
+                  }
+                }}
+                aria-expanded={open}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 {open ? <ChevronDown size={16} style={{ color: tokens.textMuted }} /> : <ChevronRight size={16} style={{ color: tokens.textMuted }} />}
                 <span className="text-sm font-semibold flex-1" style={{ color: tokens.textPrimary }}>
                   {day.day || `Day ${di + 1}`}{day.focus ? ` — ${day.focus}` : ''}
                 </span>
                 <span className="text-xs font-mono" style={{ color: tokens.textMuted }}>{day.exercises.length} exercise{day.exercises.length === 1 ? '' : 's'}</span>
-                <span
-                  role="button"
+                <button
+                  type="button"
                   aria-label="Remove day"
                   onClick={e => { e.stopPropagation(); removeDay(di) }}
                   className="p-1.5 rounded-lg"
                   style={{ color: tokens.danger }}
                 >
                   <Trash2 size={14} />
-                </span>
-              </button>
+                </button>
+              </div>
 
               {open && (
                 <div className="px-4 pb-4 space-y-4" style={{ borderTop: `1px solid ${tokens.border}` }}>

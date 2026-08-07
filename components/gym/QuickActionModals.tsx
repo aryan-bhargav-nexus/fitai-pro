@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { Input } from '@/components/ui/Input'
 import { resolveBrandTokens } from '@/lib/design/theme'
+import { useDialogShell } from '@/lib/hooks/useDialogShell'
 import { QrCode } from 'lucide-react'
 
 const QR_LIFETIME = 60
@@ -129,6 +130,13 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
     } finally { setCreatingTrainer(false) }
   }
 
+  // Focus trap, Escape-to-close, and focus restore — the same shared a11y
+  // shell every other Modal/Sheet/Drawer in the app already uses; these
+  // three were the one place that had bypassed it.
+  const qrPanelRef = useDialogShell(showQRModal, closeQRModal)
+  const memberPanelRef = useDialogShell(showModal, () => setShowModal(false))
+  const trainerPanelRef = useDialogShell(showTrainerModal, () => setShowTrainerModal(false))
+
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -162,10 +170,10 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
       <AnimatePresence>
         {showQRModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/85" style={{ backdropFilter: 'blur(4px)' }} onClick={closeQRModal}>
-            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="w-full max-w-xs rounded-2xl p-6 text-center bg-surface-elevated border border-border" onClick={e => e.stopPropagation()}>
+            <motion.div ref={qrPanelRef} role="dialog" aria-modal="true" aria-label="QR Check-in" tabIndex={-1} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="w-full max-w-xs rounded-2xl p-6 text-center bg-surface-elevated border border-border outline-none" onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-syne font-bold text-white">QR Check-in</h2>
-                <button onClick={closeQRModal} className="w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-white bg-border">✕</button>
+                <button onClick={closeQRModal} aria-label="Close" className="w-7 h-7 rounded-full flex items-center justify-center text-white/40 hover:text-white bg-border">✕</button>
               </div>
               {generatingQR || !qrDataUrl ? (
                 <div className="w-full max-w-[280px] aspect-square mx-auto flex items-center justify-center rounded-xl bg-surface">
@@ -187,7 +195,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
       <AnimatePresence>
         {showModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80" style={{ backdropFilter: 'blur(4px)' }} onClick={() => setShowModal(false)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="w-full max-w-md rounded-2xl p-6 bg-surface-elevated border border-border" onClick={e => e.stopPropagation()}>
+            <motion.div ref={memberPanelRef} role="dialog" aria-modal="true" aria-label={createdCreds ? 'Member created' : `Add New ${addMemberLabel}`} tabIndex={-1} initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="w-full max-w-md rounded-2xl p-6 bg-surface-elevated border border-border outline-none" onClick={e => e.stopPropagation()}>
               {createdCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Member created</h2>
@@ -231,7 +239,7 @@ export default function QuickActionModals({ gymId, isOwner, addMemberLabel }: Qu
       <AnimatePresence>
         {showTrainerModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80" style={{ backdropFilter: 'blur(4px)' }} onClick={() => setShowTrainerModal(false)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="w-full max-w-md rounded-2xl p-6 bg-surface-elevated border border-border" onClick={e => e.stopPropagation()}>
+            <motion.div ref={trainerPanelRef} role="dialog" aria-modal="true" aria-label={trainerCreds ? 'Trainer created' : 'Add Trainer'} tabIndex={-1} initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="w-full max-w-md rounded-2xl p-6 bg-surface-elevated border border-border outline-none" onClick={e => e.stopPropagation()}>
               {trainerCreds ? (
                 <>
                   <h2 className="font-syne font-bold text-xl text-white mb-2">Trainer created</h2>
