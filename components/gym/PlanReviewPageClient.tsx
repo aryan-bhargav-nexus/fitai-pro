@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import toast from 'react-hot-toast'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import EmptyState from '@/components/ui/EmptyState'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import GymShell from '@/components/gym/GymShell'
 import { Bot } from 'lucide-react'
 import { getLabels } from '@/lib/audience-labels'
@@ -40,6 +41,7 @@ export default function PlanReviewPageClient({ ownerProfile, gymName, audience =
   const [adaptationRequests, setAdaptationRequests] = useState<AdaptationRequest[]>([])
   const [loading, setLoading] = useState(false)
   const [reviewingId, setReviewingId] = useState<string | null>(null)
+  const [pendingRejectId, setPendingRejectId] = useState<string | null>(null)
 
   const fetchAIQueue = async () => {
     setLoading(true)
@@ -71,7 +73,10 @@ export default function PlanReviewPageClient({ ownerProfile, gymName, audience =
       setAdaptationRequests(prev => prev.filter(r => r.id !== requestId))
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to review request')
-    } finally { setReviewingId(null) }
+    } finally {
+      setReviewingId(null)
+      setPendingRejectId(null)
+    }
   }
 
   const signOut = async () => {
@@ -110,7 +115,7 @@ export default function PlanReviewPageClient({ ownerProfile, gymName, audience =
                   <p className="text-xs" style={{ color: tokens.textMuted }}>{new Date(req.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
                 </div>
                 <div className="flex gap-2 shrink-0">
-                  <button onClick={() => reviewAdaptation(req.id, 'reject')} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ background: `${tokens.danger}14`, border: `1px solid ${tokens.danger}4D`, color: tokens.danger }}>Reject</button>
+                  <button onClick={() => setPendingRejectId(req.id)} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ background: `${tokens.danger}14`, border: `1px solid ${tokens.danger}4D`, color: tokens.danger }}>Reject</button>
                   <button onClick={() => reviewAdaptation(req.id, 'approve')} disabled={reviewingId === req.id} className="px-3 py-1.5 rounded-xl text-xs font-bold" style={{ background: '#F5F5F7', color: '#0E0E10' }}>
                     {reviewingId === req.id ? '…' : '✓ Approve & Apply'}
                   </button>
@@ -123,6 +128,18 @@ export default function PlanReviewPageClient({ ownerProfile, gymName, audience =
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingRejectId !== null}
+        onClose={() => setPendingRejectId(null)}
+        onConfirm={() => pendingRejectId && reviewAdaptation(pendingRejectId, 'reject')}
+        title="Reject this proposal?"
+        description="This discards the AI-proposed plan adaptation. The member's plan stays unchanged."
+        confirmLabel="Reject"
+        loading={reviewingId === pendingRejectId}
+        context="gym"
+        danger
+      />
     </GymShell>
   )
 }
