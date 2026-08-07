@@ -1,7 +1,7 @@
 'use client'
 
+import Image from 'next/image'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Dumbbell } from 'lucide-react'
 import { BOOK_DEMO_HREF } from '../navigation/HomeNav'
 import TrainerIntelligenceHeroMock from './TrainerIntelligenceHeroMock'
 import PhotographyBlock from '@/components/marketing/PhotographyBlock'
@@ -34,7 +34,17 @@ export default function HeroSection() {
           gradients) — the dashboard mockup itself is the visual weight. */}
       <div className="max-w-6xl mx-auto relative z-10 grid lg:grid-cols-[auto_minmax(0,0.85fr)_minmax(0,1.05fr)] gap-12 lg:gap-10 items-center">
         <div className="hidden lg:block w-32 self-stretch">
-          <PhotographyBlock caption="Strength floor" icon={Dumbbell} aspect="3 / 5" className="h-full" />
+          <PhotographyBlock caption="Strength floor" aspect="3 / 5" className="h-full">
+            <Image
+              src="/images/editorial/hero-athlete.webp"
+              alt="Athlete performing dumbbell curl"
+              fill
+              priority
+              quality={95}
+              sizes="128px"
+              className="object-cover grayscale"
+            />
+          </PhotographyBlock>
         </div>
 
         <div className="text-center lg:text-left">
