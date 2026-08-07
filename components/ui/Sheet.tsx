@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import clsx from 'clsx'
 import { MOTION_SHEET_SPRING } from '@/lib/motion'
 import { resolveTokens, type ThemeContext } from '@/lib/design/memberTokens'
+import { trapTabKey } from '@/lib/hooks/useFocusTrap'
 
 interface SheetProps {
   open: boolean
@@ -50,6 +51,7 @@ export default function Sheet({ open, onClose, title, children, context = 'indiv
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !preventClose) onClose()
+      trapTabKey(e, panelRef.current)
     }
     document.addEventListener('keydown', onKeyDown)
 
@@ -72,7 +74,7 @@ export default function Sheet({ open, onClose, title, children, context = 'indiv
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center" role="dialog" aria-label={title} aria-modal="true">
+        <div className="fixed inset-0 z-[40] flex items-end sm:items-center sm:justify-center" role="dialog" aria-label={title} aria-modal="true">
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={fastFade}

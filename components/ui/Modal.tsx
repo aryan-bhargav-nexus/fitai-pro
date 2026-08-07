@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import clsx from 'clsx'
 import { MOTION_SHEET_SPRING } from '@/lib/motion'
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
+import { trapTabKey } from '@/lib/hooks/useFocusTrap'
 
 interface ModalProps {
   open: boolean
@@ -42,6 +43,7 @@ export default function Modal({ open, onClose, title, children, context = 'indiv
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !preventClose) onClose()
+      trapTabKey(e, panelRef.current)
     }
     document.addEventListener('keydown', onKeyDown)
 
