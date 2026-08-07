@@ -60,6 +60,16 @@ export default function VyraOverlay({ initialPrefill, activeContext, onClose }: 
     return () => { abortRef.current?.abort() }
   }, [])
 
+  // Every other dialog surface (Modal/Sheet/Drawer) closes on Escape — this
+  // hand-rolled overlay was missing it.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
   const send = async (text?: string) => {
     const messageText = (text ?? input).trim()
     if (!messageText) return
