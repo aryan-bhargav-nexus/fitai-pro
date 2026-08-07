@@ -1,12 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import clsx from 'clsx'
 import { MOTION_SHEET_SPRING } from '@/lib/motion'
 import { resolveBrandTokens, type BrandContext } from '@/lib/design/theme'
-import { trapTabKey } from '@/lib/hooks/useFocusTrap'
+import { useDialogShell } from '@/lib/hooks/useDialogShell'
 
 interface DrawerProps {
   open: boolean
@@ -34,28 +33,7 @@ interface DrawerProps {
 export default function Drawer({ open, onClose, title, children, context = 'individual', side = 'right', widthClassName = 'w-full sm:w-[400px]', preventClose, hideTitle }: DrawerProps) {
   const tokens = resolveBrandTokens(context)
   const reducedMotion = useReducedMotion()
-  const panelRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const previouslyFocused = document.activeElement as HTMLElement | null
-    panelRef.current?.focus()
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !preventClose) onClose()
-      trapTabKey(e, panelRef.current)
-    }
-    document.addEventListener('keydown', onKeyDown)
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = previousOverflow
-      previouslyFocused?.focus?.()
-    }
-  }, [open, preventClose, onClose])
+  const panelRef = useDialogShell(open, onClose, preventClose)
 
   const fastFade = { duration: reducedMotion ? 0 : 0.2 }
   const panelTransition = reducedMotion ? { duration: 0 } : MOTION_SHEET_SPRING

@@ -1,12 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import clsx from 'clsx'
 import { MOTION_SHEET_SPRING } from '@/lib/motion'
 import { resolveTokens, type ThemeContext } from '@/lib/design/memberTokens'
-import { trapTabKey } from '@/lib/hooks/useFocusTrap'
+import { useDialogShell } from '@/lib/hooks/useDialogShell'
 
 interface SheetProps {
   open: boolean
@@ -42,28 +41,7 @@ interface SheetProps {
 export default function Sheet({ open, onClose, title, children, context = 'individual', widthClassName = 'sm:w-[440px]', preventClose, hideTitle }: SheetProps) {
   const tokens = resolveTokens(context)
   const reducedMotion = useReducedMotion()
-  const panelRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const previouslyFocused = document.activeElement as HTMLElement | null
-    panelRef.current?.focus()
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !preventClose) onClose()
-      trapTabKey(e, panelRef.current)
-    }
-    document.addEventListener('keydown', onKeyDown)
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = previousOverflow
-      previouslyFocused?.focus?.()
-    }
-  }, [open, preventClose, onClose])
+  const panelRef = useDialogShell(open, onClose, preventClose)
 
   const fastFade = { duration: reducedMotion ? 0 : 0.2 }
   const panelTransition = reducedMotion ? { duration: 0 } : MOTION_SHEET_SPRING
