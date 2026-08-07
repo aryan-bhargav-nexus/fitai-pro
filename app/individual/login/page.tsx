@@ -218,11 +218,7 @@ function IndividualLoginInner() {
             </button>
           </form>
 
-          <p className="text-white/30 text-xs text-center mt-8">
-            New to Vytal Individual?{' '}
-            <Link href="/individual/signup" className="text-white/60 hover:text-white transition-colors">Create an account</Link>
-          </p>
-          <p className="text-white/20 text-xs text-center mt-3">
+          <p className="text-white/20 text-xs text-center mt-8">
             Here for your gym?{' '}
             <Link href="/login" className="text-white/40 hover:text-white/70 transition-colors">Sign in to Vytal for Gyms</Link>
           </p>

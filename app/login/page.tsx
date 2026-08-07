@@ -6,7 +6,6 @@ import { motion } from 'framer-motion'
 import dynamic from 'next/dynamic'
 import toast from 'react-hot-toast'
 import { createBrowserClient } from '@supabase/ssr'
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import BackToVytal from '@/components/auth/BackToVytal'
@@ -301,12 +300,6 @@ export default function LoginPage() {
 
           <p className="text-white/20 text-xs text-center mt-8">
             Gym or trainer member? Contact your gym owner to get added.
-          </p>
-          <p className="text-white/20 text-xs text-center mt-2">
-            Signing in for yourself?{' '}
-            <Link href="/individual/signup" className="text-white/40 hover:text-white/70 transition-colors">
-              Create a Vytal Individual account
-            </Link>
           </p>
         </motion.div>
       </div>

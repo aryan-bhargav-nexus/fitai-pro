@@ -47,8 +47,10 @@ function GetStartedInner() {
   const [loading, setLoading] = useState(false)
 
   // Owner audiences aren't on paid checkout yet — send them to the waitlist.
+  // Trainer self-serve checkout is paused along with the rest of the public
+  // Personal Trainer product — always redirected regardless of billing config.
   useEffect(() => {
-    if (!paymentsEnabledFor(audience)) router.replace(`/${audience === 'gym' ? 'gyms' : audience === 'academy' ? 'academies' : 'trainers'}`)
+    if (audience === 'trainer' || !paymentsEnabledFor(audience)) router.replace('/gyms')
   }, [router, audience])
 
   const focus = (e: React.FocusEvent<HTMLInputElement>) => (e.target.style.borderColor = `${meta.accent}88`)
@@ -104,7 +106,7 @@ function GetStartedInner() {
     rzp.open()
   }
 
-  if (!paymentsEnabledFor(audience)) return <div className="min-h-screen bg-black" />
+  if (audience === 'trainer' || !paymentsEnabledFor(audience)) return <div className="min-h-screen bg-black" />
 
   return (
     <div className="min-h-screen bg-background">

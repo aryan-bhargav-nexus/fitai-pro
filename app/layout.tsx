@@ -41,10 +41,9 @@ export const metadata: Metadata = {
   description: OG_DESCRIPTION,
   applicationName: "Vytal",
   keywords: [
-    "member intelligence for gyms", "trainer intelligence software", "gym software", "AI personalisation for gyms",
+    "member intelligence for gyms", "gym software", "AI personalisation for gyms",
     "gym member retention software", "body composition", "personalised workout plan", "gym nutrition guidance",
-    "fitness assessment", "AI fitness assistant", "Vytal", "gym management AI",
-    "personal trainer software", "software for personal trainers", "AI fitness coach app",
+    "fitness assessment", "AI fitness assistant", "Vytal", "gym management AI", "gym intelligence platform",
   ],
   authors: [{ name: "Vytal" }],
   alternates: { canonical: "/" },

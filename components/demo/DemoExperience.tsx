@@ -255,8 +255,8 @@ export default function DemoExperience() {
           <Link href="/book-demo" className="px-7 py-3.5 rounded-full font-semibold text-black text-sm bg-[#F5F5F7]">
             Book a live demo →
           </Link>
-          <Link href="/signup" className="px-7 py-3.5 rounded-full font-semibold text-white text-sm bg-fg/[0.04] border border-fg/15">
-            Get started
+          <Link href="/gyms" className="px-7 py-3.5 rounded-full font-semibold text-white text-sm bg-fg/[0.04] border border-fg/15">
+            See the platform
           </Link>
         </div>
       </div>

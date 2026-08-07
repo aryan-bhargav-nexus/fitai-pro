@@ -57,18 +57,6 @@ export default function HomeNav() {
               {l.label}
             </Link>
           ))}
-          <Link
-            href="/trainers"
-            className={`text-sm text-white/35 hover:text-white/60 transition-colors ${focusRing}`}
-          >
-            Personal Trainers
-          </Link>
-          <Link
-            href="/individual"
-            className={`text-sm text-white/35 hover:text-white/60 transition-colors ${focusRing}`}
-          >
-            Individuals
-          </Link>
           <Link href="/login" className={`text-sm text-white/60 hover:text-white transition-colors ${focusRing}`}>
             Login
           </Link>
@@ -119,10 +107,6 @@ export default function HomeNav() {
                 </Link>
               ))}
               <Link href="/login" onClick={() => setMenuOpen(false)} className="text-white/70 text-sm">Login</Link>
-              <Link href="/trainers" onClick={() => setMenuOpen(false)} className="text-white/40 text-sm">Personal Trainers</Link>
-              <Link href="/individual" onClick={() => setMenuOpen(false)} className="text-white/40 text-sm">
-                Individuals
-              </Link>
             </div>
           </motion.div>
         )}

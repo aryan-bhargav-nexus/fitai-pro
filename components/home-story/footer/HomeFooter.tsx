@@ -18,12 +18,11 @@ export default function HomeFooter() {
           <div>
             <Wordmark size="sm" />
             <p className="text-white/35 text-sm mt-2 max-w-sm">
-              Member intelligence for gyms and personal trainers — know who needs attention, why, and what to do next.
+              Member intelligence for gyms — know who needs attention, why, and what to do next.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
             <Link href="/gyms#intelligence-loop" className="text-white/50 hover:text-white transition-colors">How It Works</Link>
-            <Link href="/trainers" className="text-white/50 hover:text-white transition-colors">Personal Trainers</Link>
             <Link href="/gyms#trust" className="text-white/50 hover:text-white transition-colors">Security</Link>
             <Link href="/privacy" className="text-white/50 hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms" className="text-white/50 hover:text-white transition-colors">Terms</Link>
@@ -39,7 +38,7 @@ export default function HomeFooter() {
 
         <div className="pt-6 flex flex-col gap-4 border-t border-border">
           <p className="text-white/30 text-xs leading-relaxed max-w-3xl">
-            Vytal is an AI-assisted platform for gyms and personal trainers, not a medical service. Nothing on this site is
+            Vytal is an AI-assisted platform for gyms, not a medical service. Nothing on this site is
             certified medical, nutritional, or health advice, diagnosis, or treatment. Always consult a
             qualified professional before starting any workout, diet, or supplement programme.
           </p>
