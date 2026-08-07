@@ -43,7 +43,7 @@ export default function TrainerIntelligenceHeroMock() {
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: reduceMotion ? 0.4 : 0.7, delay: 0.5, ease: 'easeOut' }}
       className="w-full max-w-lg mx-auto lg:mx-0 rounded-2xl p-5 sm:p-6 relative bg-card border border-border"
-      style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
+      style={{ boxShadow: '0 30px 90px rgba(0,0,0,0.65), 0 10px 30px rgba(0,0,0,0.5)' }}
       aria-label="Illustrative Trainer Intelligence product preview"
     >
       {/* Secondary cards, stacked subtly behind the primary card */}

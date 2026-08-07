@@ -72,7 +72,7 @@ export default function EditorialPhotographySection({ variant = 'gym' }: Editori
       <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
         {frames.map((frame, i) => (
           <motion.div key={frame.caption} {...reveal(0.05 + i * 0.1)}>
-            <PhotographyBlock caption={frame.caption} icon={frame.icon} aspect="4 / 5">
+            <PhotographyBlock caption={frame.image ? undefined : frame.caption} icon={frame.icon} aspect="4 / 5">
               {frame.image && (
                 <Image src={frame.image} alt={frame.caption} fill quality={100} className="object-cover" />
               )}
