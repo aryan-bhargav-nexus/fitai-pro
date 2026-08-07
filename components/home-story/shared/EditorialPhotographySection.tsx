@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
+import Image from 'next/image'
 import { Dumbbell, Users, ScanLine, Salad, Smartphone, MessageCircle, type LucideIcon } from 'lucide-react'
 import PhotographyBlock from '@/components/marketing/PhotographyBlock'
 
@@ -21,15 +22,17 @@ import PhotographyBlock from '@/components/marketing/PhotographyBlock'
 interface Frame {
   caption: string
   icon: LucideIcon
+  /** Real production photograph, when the shoot has covered this frame — see PhotographyBlock. */
+  image?: string
 }
 
 const VARIANTS: Record<'gym' | 'trainer' | 'individual', { eyebrow: string; frames: Frame[] }> = {
   gym: {
     eyebrow: 'The floor Vytal runs on',
     frames: [
-      { caption: 'Training floor', icon: Dumbbell },
-      { caption: 'Body composition scan', icon: ScanLine },
-      { caption: 'Trainer, in the room', icon: Users },
+      { caption: 'Training floor', icon: Dumbbell, image: '/images/editorial/training-floor.png' },
+      { caption: 'Body composition scan', icon: ScanLine, image: '/images/editorial/bca-analysis.png' },
+      { caption: 'Trainer, in the room', icon: Users, image: '/images/editorial/nutrition.png' },
     ],
   },
   trainer: {
@@ -69,7 +72,11 @@ export default function EditorialPhotographySection({ variant = 'gym' }: Editori
       <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
         {frames.map((frame, i) => (
           <motion.div key={frame.caption} {...reveal(0.05 + i * 0.1)}>
-            <PhotographyBlock caption={frame.caption} icon={frame.icon} aspect="4 / 5" />
+            <PhotographyBlock caption={frame.caption} icon={frame.icon} aspect="4 / 5">
+              {frame.image && (
+                <Image src={frame.image} alt={frame.caption} fill quality={100} className="object-cover" />
+              )}
+            </PhotographyBlock>
           </motion.div>
         ))}
       </div>

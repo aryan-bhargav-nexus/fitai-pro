@@ -30,8 +30,33 @@ export default function HeroSection() {
 
   return (
     <section id="hero" className="relative isolate w-full pt-36 pb-24 md:pt-48 md:pb-32 px-4 sm:px-6 overflow-hidden bg-background">
-      {/* Flat matte-black hero (brand-kit brief: no decorative glows, no
-          gradients) — the dashboard mockup itself is the visual weight. */}
+      {/* Cinematic photography background, athlete kept as focal point via
+          object-position, layered with a black overlay (text legibility), a
+          left gradient (copy sits on the left column) and a bottom fade
+          (blends into bg-background at the section edge). */}
+      <div className="absolute inset-0 z-0">
+        <Image
+          src="/images/editorial/website-hero.png"
+          alt="Athlete training on the gym floor"
+          fill
+          priority
+          quality={100}
+          className="object-cover"
+          style={{ objectPosition: '60% 35%' }}
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-black/55" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 45%, transparent 75%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{ background: 'linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.9) 100%)' }}
+        />
+      </div>
+
       <div className="max-w-6xl mx-auto relative z-10 grid lg:grid-cols-[auto_minmax(0,0.85fr)_minmax(0,1.05fr)] gap-12 lg:gap-10 items-center">
         <div className="hidden lg:block w-32 self-stretch">
           <PhotographyBlock caption="Strength floor" aspect="3 / 5" className="h-full">
