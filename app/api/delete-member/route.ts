@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     // Returns the count of BCA source files that could not be removed from
     // Storage, so the caller can surface a real warning rather than a bare
     // "success" if cleanup was materially incomplete.
-    const purgeAccount = async (id: string, userId: string | null): Promise<{ storageFailures: number }> => {
+    const purgeAccount = async (id: string, userId: string | null): Promise<{ storageFailures: number; authDeleteFailed: boolean }> => {
       // Storage cleanup runs BEFORE the relational inbody_reports rows are
       // deleted, deliberately: the row is what tells us which Storage paths
       // exist, so reading it first (and only deleting the row after) means a
@@ -98,16 +98,49 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      await supabase.from('chat_messages').delete().eq('member_id', id)
-      await supabase.from('plans').delete().eq('member_id', id)
-      await supabase.from('inbody_reports').delete().eq('member_id', id)
-      await supabase.from('profiles').delete().eq('id', id)
-      if (userId) await supabase.auth.admin.deleteUser(userId)
+      // These three are best-effort dependent-row cleanup: if one fails we log
+      // it and continue, since re-running this purge later is idempotent
+      // (deleting already-deleted rows is a no-op) — but the profile delete
+      // below is not best-effort, because a member with dependent rows gone
+      // but a profile still present would look "half deleted" to the rest of
+      // the app, so its failure aborts the whole request instead of silently
+      // returning success.
+      const { error: chatError } = await supabase.from('chat_messages').delete().eq('member_id', id)
+      if (chatError) {
+        await logError('delete-member:chat_messages', chatError.message, { severity: 'warning', context: { memberId: id } })
+      }
+      const { error: plansError } = await supabase.from('plans').delete().eq('member_id', id)
+      if (plansError) {
+        await logError('delete-member:plans', plansError.message, { severity: 'warning', context: { memberId: id } })
+      }
+      const { error: reportsError } = await supabase.from('inbody_reports').delete().eq('member_id', id)
+      if (reportsError) {
+        await logError('delete-member:inbody_reports', reportsError.message, { severity: 'warning', context: { memberId: id } })
+      }
 
-      return { storageFailures }
+      const { error: profileError } = await supabase.from('profiles').delete().eq('id', id)
+      if (profileError) {
+        await logError('delete-member:profile', profileError.message, { severity: 'critical', context: { memberId: id } })
+        throw new Error(`Failed to delete profile ${id}: ${profileError.message}`)
+      }
+
+      let authDeleteFailed = false
+      if (userId) {
+        const { error: authError } = await supabase.auth.admin.deleteUser(userId)
+        if (authError) {
+          authDeleteFailed = true
+          await logError('delete-member:auth-user', authError.message, {
+            severity: 'critical',
+            context: { memberId: id, userId },
+          })
+        }
+      }
+
+      return { storageFailures, authDeleteFailed }
     }
 
     let totalStorageFailures = 0
+    let anyAuthDeleteFailed = false
 
     // Removing a gym owner also removes their gym and every member in it,
     // otherwise those members would be orphaned with no owner.
@@ -120,22 +153,33 @@ export async function POST(req: NextRequest) {
       for (const gm of gymMembers || []) {
         const result = await purgeAccount(gm.id, gm.user_id)
         totalStorageFailures += result.storageFailures
+        anyAuthDeleteFailed = anyAuthDeleteFailed || result.authDeleteFailed
       }
-      await supabase.from('gyms').delete().eq('id', member.gym_id)
+      const { error: gymError } = await supabase.from('gyms').delete().eq('id', member.gym_id)
+      if (gymError) {
+        await logError('delete-member:gym', gymError.message, { severity: 'critical', context: { gymId: member.gym_id } })
+      }
     }
 
     // Finally remove the target account itself.
     const targetResult = await purgeAccount(member.id, member.user_id)
     totalStorageFailures += targetResult.storageFailures
+    anyAuthDeleteFailed = anyAuthDeleteFailed || targetResult.authDeleteFailed
+
+    const warnings: string[] = []
+    if (totalStorageFailures > 0) {
+      warnings.push(`${totalStorageFailures} uploaded file(s) could not be removed from storage and may need manual cleanup.`)
+    }
+    if (anyAuthDeleteFailed) {
+      warnings.push('The account was removed but its login could not be revoked and may need manual cleanup in Supabase Auth.')
+    }
 
     return NextResponse.json({
       success: true,
-      // Explicit rather than a silent bare "success" — Part 13's own
-      // requirement: don't claim deletion succeeded if storage cleanup
-      // materially failed. Already logged via error_logs either way.
-      storageWarning: totalStorageFailures > 0
-        ? `${totalStorageFailures} uploaded file(s) could not be removed from storage and may need manual cleanup.`
-        : undefined,
+      // Explicit rather than a silent bare "success" — don't claim deletion
+      // succeeded cleanly if storage/auth cleanup materially failed. Already
+      // logged via error_logs either way.
+      storageWarning: warnings.length > 0 ? warnings.join(' ') : undefined,
     })
   } catch (err) {
     return safeErrorResponse('delete-member', err, "Couldn't remove this account. Please try again.")

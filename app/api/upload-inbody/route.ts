@@ -46,10 +46,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Image must be 10 MB or smaller' }, { status: 400 })
     }
 
-    // Sanitise the extension; the path is prefixed with the auth user id so the
-    // storage RLS policy (name like 'inbody/<uid>-%') scopes the object to them.
-    const rawExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
-    const fileExt = rawExt.slice(0, 5) || 'jpg'
+    // Derive the extension from the already-validated MIME type rather than
+    // the client-supplied filename — a filename is arbitrary attacker input,
+    // while file.type is what everything downstream (Storage contentType,
+    // extract-inbody's re-read of fileData.type) actually trusts. This also
+    // guarantees the extension is always one of a real, known image type
+    // instead of whatever truncated garbage a filename might contain.
+    const extByMime: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/heic': 'heic',
+      'image/heif': 'heif',
+      'image/gif': 'gif',
+    }
+    const fileExt = extByMime[file.type.toLowerCase()] || 'jpg'
     const filePath = `inbody/${memberId}-${Date.now()}.${fileExt}`
 
     const arrayBuffer = await file.arrayBuffer()

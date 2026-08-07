@@ -13,7 +13,10 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key'
 const hoisted = vi.hoisted(() => ({
   db: {} as Record<string, Record<string, unknown>[]>,
   users: {} as Record<string, { id: string }>,
+  failOn: undefined as { table: string; op: 'insert' | 'update' | 'upsert' | 'delete'; error: { code?: string; message: string } } | undefined,
 }))
+
+vi.mock('@/lib/error-logger', () => ({ logError: vi.fn(async () => {}) }))
 
 vi.mock('@/lib/supabase/server', async () => {
   const { makeFakeSupabase } = await import('./testUtils')
@@ -28,7 +31,7 @@ vi.mock('@/lib/supabase/server', async () => {
         deleteUser: async (_userId: string) => ({ error: null }),
       },
     },
-    from: (table: string) => makeFakeSupabase(hoisted.db).from(table),
+    from: (table: string) => makeFakeSupabase(hoisted.db, { failOn: hoisted.failOn }).from(table),
     storage: {
       from: (_bucket: string) => ({
         remove: async (_paths: string[]) => ({ error: null }),
@@ -46,6 +49,7 @@ let POST: typeof import('@/app/api/delete-member/route').POST
 beforeEach(async () => {
   hoisted.db = {}
   hoisted.users = {}
+  hoisted.failOn = undefined
   vi.resetModules()
   const mod = await import('@/app/api/delete-member/route')
   POST = mod.POST
@@ -108,5 +112,17 @@ describe('POST /api/delete-member', () => {
     const res = await POST(req('admin', 'p-trainer-b'))
     expect(res.status).toBe(200)
     expect(profileExists('p-trainer-b')).toBe(false)
+  })
+
+  it('does not report success when the profile row itself fails to delete', async () => {
+    seedProfile({ token: 'owner-a', userId: 'u-owner-a', profileId: 'p-owner-a', role: 'gym_owner', gymId: 'gym-a' })
+    seedProfile({ token: 'ignore1', userId: 'u-trainer-a', profileId: 'p-trainer-a', role: 'trainer', gymId: 'gym-a' })
+    hoisted.failOn = { table: 'profiles', op: 'delete', error: { message: 'connection reset' } }
+
+    const res = await POST(req('owner-a', 'p-trainer-a'))
+    expect(res.status).not.toBe(200)
+    expect((await res.json()).success).not.toBe(true)
+    // The row must still exist — a failed delete must never be reported as done.
+    expect(profileExists('p-trainer-a')).toBe(true)
   })
 })
