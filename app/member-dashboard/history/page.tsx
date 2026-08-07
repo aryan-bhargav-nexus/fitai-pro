@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getWorkoutHistory } from '@/lib/services/workout'
 import WorkoutHistoryList from '@/components/workout/WorkoutHistoryList'
+import PageErrorState from '@/components/ui/PageErrorState'
 
 const HISTORY_LIST_LIMIT = 30
 
@@ -34,9 +35,7 @@ export default async function GymMemberWorkoutHistoryPage() {
           {result.ok ? (
             <WorkoutHistoryList items={result.data} context="gym" detailBasePath="/member-dashboard/history" />
           ) : (
-            <div className="rounded-2xl p-6 bg-danger/10 border border-danger/25">
-              <p className="text-white/60 text-sm">Couldn&rsquo;t load your workout history. Please try again.</p>
-            </div>
+            <PageErrorState message="Couldn't load your workout history." />
           )}
         </div>
       </main>
