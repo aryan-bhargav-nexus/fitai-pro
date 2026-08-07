@@ -19,13 +19,16 @@ import { red } from '@/lib/design/primitives'
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   context?: ThemeContext
   error?: string
+  /** Marks the field as passed validation — e.g. after a debounced availability check. Ignored when `error` is set. */
+  valid?: boolean
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { context = 'individual', error, className, style, ...props },
+  { context = 'individual', error, valid, className, style, ...props },
   ref,
 ) {
   const tokens = resolveTokens(context)
+  const borderColor = error ? tokens.danger : valid ? tokens.success : tokens.border
   return (
     <input
       ref={ref}
@@ -34,7 +37,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30',
         className,
       )}
-      style={{ background: tokens.surface, border: `1px solid ${error ? tokens.danger : tokens.border}`, color: tokens.textPrimary, ...style }}
+      style={{ background: tokens.surface, border: `1px solid ${borderColor}`, color: tokens.textPrimary, ...style }}
       aria-invalid={!!error || undefined}
       {...props}
     />
@@ -44,13 +47,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   context?: ThemeContext
   error?: string
+  valid?: boolean
 }
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { context = 'individual', error, className, style, rows = 3, ...props },
+  { context = 'individual', error, valid, className, style, rows = 3, ...props },
   ref,
 ) {
   const tokens = resolveTokens(context)
+  const borderColor = error ? tokens.danger : valid ? tokens.success : tokens.border
   return (
     <textarea
       ref={ref}
@@ -60,7 +65,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30',
         className,
       )}
-      style={{ background: tokens.surface, border: `1px solid ${error ? tokens.danger : tokens.border}`, color: tokens.textPrimary, ...style }}
+      style={{ background: tokens.surface, border: `1px solid ${borderColor}`, color: tokens.textPrimary, ...style }}
       aria-invalid={!!error || undefined}
       {...props}
     />
