@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
@@ -48,6 +48,16 @@ const expLabels: Record<string, string> = {
   advanced: 'Advanced',
 }
 
+// Hoisted rather than recreated per render — useSortableColumns puts this
+// object in a useMemo dependency array, so a fresh identity every render
+// (from declaring this inline in the component body) silently defeated that
+// memo: the full sort ran on every render, list up to MAX_GYM_MEMBER_LIST_ROWS.
+const memberSortAccessors = {
+  name: (m: MemberRow) => m.name?.toLowerCase() ?? '',
+  joined: (m: MemberRow) => m.created_at,
+  score: (m: MemberRow) => m.inbody_reports?.[0]?.inbody_score ?? null,
+}
+
 // Vytal V2 Milestone 3A — the Members page, promoted from a client-state
 // tab (duplicating the sidebar's own nav) to its own real route. Same
 // roster table, search, segments, filters, bulk reassignment, and
@@ -75,32 +85,29 @@ export default function MembersPageClient({ ownerProfile, gymName, audience = 'g
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkReassigning, setBulkReassigning] = useState(false)
 
-  const now0 = new Date()
-  const filtered = members.filter(m => {
-    const matchesSearch =
-      m.name?.toLowerCase().includes(search.toLowerCase()) ||
-      m.email?.toLowerCase().includes(search.toLowerCase())
-    const matchesPlanStatus =
-      planStatusFilter === 'all' ||
-      (planStatusFilter === 'has_plan' ? (m.plans?.length ?? 0) > 0 : (m.plans?.length ?? 0) === 0)
-    const matchesGoal = goalFilter === 'all' || m.primary_goal === goalFilter
-    const matchesSegment =
-      activeSegment === 'none' ? true :
-      activeSegment === 'no_plan' ? (m.plans?.length ?? 0) === 0 :
-      activeSegment === 'new_this_month' ? (() => {
-        const d = new Date(m.created_at)
-        return d.getMonth() === now0.getMonth() && d.getFullYear() === now0.getFullYear()
-      })() :
-      activeSegment === 'needs_attention' ? (needsAttentionIds?.has(m.id) ?? false) :
-      true
-    return matchesSearch && matchesPlanStatus && matchesGoal && matchesSegment
-  })
+  const filtered = useMemo(() => {
+    const now0 = new Date()
+    return members.filter(m => {
+      const matchesSearch =
+        m.name?.toLowerCase().includes(search.toLowerCase()) ||
+        m.email?.toLowerCase().includes(search.toLowerCase())
+      const matchesPlanStatus =
+        planStatusFilter === 'all' ||
+        (planStatusFilter === 'has_plan' ? (m.plans?.length ?? 0) > 0 : (m.plans?.length ?? 0) === 0)
+      const matchesGoal = goalFilter === 'all' || m.primary_goal === goalFilter
+      const matchesSegment =
+        activeSegment === 'none' ? true :
+        activeSegment === 'no_plan' ? (m.plans?.length ?? 0) === 0 :
+        activeSegment === 'new_this_month' ? (() => {
+          const d = new Date(m.created_at)
+          return d.getMonth() === now0.getMonth() && d.getFullYear() === now0.getFullYear()
+        })() :
+        activeSegment === 'needs_attention' ? (needsAttentionIds?.has(m.id) ?? false) :
+        true
+      return matchesSearch && matchesPlanStatus && matchesGoal && matchesSegment
+    })
+  }, [members, search, planStatusFilter, goalFilter, activeSegment, needsAttentionIds])
 
-  const memberSortAccessors = {
-    name: (m: MemberRow) => m.name?.toLowerCase() ?? '',
-    joined: (m: MemberRow) => m.created_at,
-    score: (m: MemberRow) => m.inbody_reports?.[0]?.inbody_score ?? null,
-  }
   const { sorted, toggleSort, ariaSortFor } = useSortableColumns(filtered, memberSortAccessors)
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
