@@ -7,6 +7,11 @@ function getResend() {
 }
 
 const FROM_EMAIL = 'Vytal <noreply@getvytal.in>'
+if (process.env.NODE_ENV === 'production' && !process.env.NEXT_PUBLIC_APP_URL) {
+  // A silent localhost fallback here would ship real emails with dead
+  // localhost links — surface it loudly instead of letting it pass quietly.
+  console.error('[lib/resend] NEXT_PUBLIC_APP_URL is not set in production — outgoing email links will point at localhost.')
+}
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 const ADMIN_ALERT_EMAIL = process.env.ADMIN_ALERT_EMAIL || 'cpt.aryanbhargav@gmail.com'
 
