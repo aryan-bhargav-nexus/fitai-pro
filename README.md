@@ -68,8 +68,8 @@ Before starting, you need accounts at these free services:
 1. Go to [resend.com](https://resend.com) and create a free account
 2. Go to **API Keys** and click **Create API Key**
 3. Copy the key (starts with `re_...`)
-4. **Important:** In `lib/resend.ts`, change `noreply@fitaipro.com` to a verified sender email.
-   On the free plan, use `onboarding@resend.dev` for testing.
+4. **Important:** `lib/resend.ts` sends from `noreply@getvytal.in` — update `FROM_EMAIL` there if you're
+   using a different verified domain. On the free plan, use `onboarding@resend.dev` for testing.
 
 ---
 
@@ -91,6 +91,10 @@ NEXT_PUBLIC_WHATSAPP_NUMBER=447700900000
 
 Replace `447700900000` with your WhatsApp number (country code + number, no + sign, no spaces).
 
+If you're working on billing or cron jobs, see `.env.local.example` for the additional
+`RAZORPAY_*`, `CRON_SECRET`, and `ADMIN_ALERT_EMAIL` variables those features need — they're
+optional for the core app to run locally.
+
 ---
 
 ## Step 6 — Run the Project Locally
@@ -103,6 +107,15 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) — you should see the landing page!
+
+Other useful scripts:
+
+```bash
+npm run typecheck   # TypeScript, no emit
+npm run lint        # ESLint
+npm run test        # Vitest unit tests
+npm run build        # Production build
+```
 
 ---
 
@@ -153,33 +166,38 @@ Open [http://localhost:3000](http://localhost:3000) — you should see the landi
 ```
 fitai-pro/
 ├── app/
-│   ├── page.tsx                    ← Landing page
-│   ├── layout.tsx                  ← Root layout (fonts, cursor, toast)
+│   ├── page.tsx                    ← Redirects to /gyms (the real marketing homepage)
+│   ├── layout.tsx                  ← Root layout (fonts, theme, toast)
+│   ├── error.tsx / global-error.tsx ← App-wide error boundaries
 │   ├── globals.css                 ← Global styles
-│   ├── login/page.tsx              ← Login page
-│   ├── onboard/page.tsx            ← Member onboarding (3 steps)
+│   ├── gyms/, about/, demo/, ...   ← Public marketing pages
+│   ├── login/, signup/             ← Gym-side auth
+│   ├── individual/                 ← Vytal Individual product (own auth, onboarding, app shell)
+│   ├── onboard/page.tsx            ← Gym member onboarding
 │   ├── member-dashboard/           ← Member dashboard + tabs
-│   ├── gym-dashboard/              ← Gym owner dashboard
+│   ├── gym-dashboard/              ← Gym owner / trainer dashboard
 │   ├── admin/                      ← Super admin panel
-│   └── api/                        ← API routes
-│       ├── extract-inbody/         ← AI InBody image reading
+│   └── api/                        ← API routes (60+), including:
+│       ├── extract-inbody/, upload-inbody/  ← BCA/InBody image upload + AI reading
 │       ├── generate-plans/         ← AI plan generation
-│       ├── chat/                   ← Streaming AI chat
-│       ├── create-member/          ← Create member accounts
-│       └── create-gym/             ← Create gym + owner
-├── components/
-│   ├── landing/                    ← All landing page sections
-│   ├── member/                     ← Assessment, Workout, Nutrition, Chat tabs
-│   ├── login/                      ← Login 3D orb
-│   └── ui/                         ← Cursor, Toast, Spinner
+│       ├── chat/, vyra/            ← Streaming AI chat / Vyra assistant
+│       ├── create-member/, create-trainer/, create-gym/, delete-member/
+│       ├── razorpay/                ← Billing (subscriptions, webhook)
+│       ├── cron/                    ← Vercel Cron jobs (trial reminders, signals, retention)
+│       └── admin/demo-generator/    ← Synthetic demo data (super-admin only)
+├── components/                     ← UI components, grouped by product area (gym/, individual-app/, ui/, ...)
 ├── lib/
 │   ├── supabase/client.ts          ← Browser Supabase client
 │   ├── supabase/server.ts          ← Server Supabase client + service role
 │   ├── gemini.ts                   ← All Gemini AI functions
-│   └── resend.ts                   ← Email functions
+│   ├── resend.ts                   ← Email functions
+│   ├── razorpay.ts                 ← Billing/payment helpers
+│   ├── error-logger.ts             ← Central error logging (error_logs table + critical-alert email)
+│   └── services/                   ← Domain services (events, permissions, workout, memberState, ...)
 ├── types/index.ts                  ← TypeScript types
 ├── middleware.ts                   ← Auth routing middleware
-├── supabase/schema.sql             ← Complete database schema + RLS policies
+├── supabase/                       ← Schema + migration .sql files (no CLI/link — paste into the SQL Editor by hand, one file at a time, in date order)
+├── __tests__/                      ← Vitest unit tests
 └── .env.local.example              ← Environment variable template
 ```
 

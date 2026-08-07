@@ -5,8 +5,10 @@ const BASE = 'https://getvytal.in'
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date()
   const entries: { path: string; priority: number; freq: 'weekly' | 'monthly' }[] = [
-    { path: '', priority: 1.0, freq: 'weekly' },
-    { path: '/gyms', priority: 0.9, freq: 'weekly' },
+    // '/' is a 307 redirect to '/gyms' and never serves indexable content
+    // itself — listing it wastes crawl budget on a non-canonical URL, so
+    // '/gyms' (the real homepage) is the sole priority-1.0 entry instead.
+    { path: '/gyms', priority: 1.0, freq: 'weekly' },
     { path: '/demo', priority: 0.7, freq: 'monthly' },
     { path: '/about', priority: 0.5, freq: 'monthly' },
     { path: '/terms', priority: 0.3, freq: 'monthly' },
