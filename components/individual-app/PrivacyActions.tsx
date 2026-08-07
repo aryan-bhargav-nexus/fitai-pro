@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { resolveBrandTokens } from '@/lib/design/theme'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 
 const tokens = resolveBrandTokens('individual')
 
@@ -98,20 +99,18 @@ export default function PrivacyActions({ hasPendingDeletion }: PrivacyActionsPro
             </button>
           )}
         </div>
-        {confirming && (
-          <div className="mt-4 rounded-xl p-4" style={{ background: tokens.surfaceSubtle, border: `1px solid ${tokens.danger}40` }}>
-            <p className="text-xs leading-relaxed mb-3" style={{ color: tokens.textSecondary }}>
-              This submits a request to permanently delete your Vytal Individual account and data. It does not happen instantly — you&rsquo;ll be contacted to confirm before anything is removed.
-            </p>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setConfirming(false)} className="text-xs px-4 py-2 rounded-xl" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>Cancel</button>
-              <button type="button" onClick={requestDeletion} disabled={requesting} className="text-xs px-4 py-2 rounded-xl font-semibold text-black" style={{ background: tokens.danger }}>
-                {requesting ? 'Submitting...' : 'Confirm request'}
-              </button>
-            </div>
-          </div>
-        )}
       </div>
+
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onConfirm={requestDeletion}
+        title="Delete my account & data"
+        description="This submits a request to permanently delete your Vytal Individual account and data. It does not happen instantly — you'll be contacted to confirm before anything is removed."
+        confirmLabel="Confirm request"
+        loading={requesting}
+        danger
+      />
     </div>
   )
 }
