@@ -167,6 +167,9 @@ export default function AdminClient({
   const [memberList, setMemberList] = useState(members)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [confirmingGymId, setConfirmingGymId] = useState<string | null>(null)
+  const [togglingGymId, setTogglingGymId] = useState<string | null>(null)
+  const [pendingPrivacyCount, setPendingPrivacyCount] = useState(0)
 
   const flaggedCount = activity.filter(a => a.flagged).length
   const errors24h = errors.filter(e => Date.now() - new Date(e.created_at).getTime() < 86_400_000).length
@@ -250,8 +253,11 @@ export default function AdminClient({
   }
 
   const toggleGymStatus = async (gym: Gym) => {
+    setConfirmingGymId(null)
     const newStatus = gym.status === 'active' ? 'inactive' : 'active'
+    setTogglingGymId(gym.id)
     const { error } = await supabase.from('gyms').update({ status: newStatus }).eq('id', gym.id)
+    setTogglingGymId(null)
     if (error) { toast.error('Failed to update status'); return }
     setGyms(prev => prev.map(g => g.id === gym.id ? { ...g, status: newStatus } : g))
     toast.success(`Gym ${newStatus}`)
@@ -294,7 +300,7 @@ export default function AdminClient({
     { id: 'abuse', label: 'Abuse Watch', icon: ShieldAlert, count: flaggedCount, alert: flaggedCount > 0 },
     { id: 'alerts', label: 'Alerts', icon: TriangleAlert, count: unresolvedCount, alert: unresolvedCount > 0 },
     { id: 'prompts', label: 'AI Prompts', icon: Bot, count: prompts.length },
-    { id: 'privacy', label: 'Privacy Requests', icon: Lock, count: 0 },
+    { id: 'privacy', label: 'Privacy Requests', icon: Lock, count: pendingPrivacyCount, alert: pendingPrivacyCount > 0 },
   ]
 
   return (
@@ -452,11 +458,26 @@ export default function AdminClient({
                       <td className="px-6 py-4 text-white/40 text-sm">{new Date(gym.created_at).toLocaleDateString()}</td>
                       <td className="px-6 py-4">
                         <button
-                          onClick={() => toggleGymStatus(gym)}
-                          className="px-3 py-1.5 rounded-xl text-xs font-semibold"
-                          style={{ border: '1px solid rgb(var(--color-border))', color: 'rgb(var(--color-fg) / 0.4)' }}
+                          onClick={() => {
+                            if (togglingGymId === gym.id) return
+                            if (gym.status !== 'active') { toggleGymStatus(gym); return }
+                            if (confirmingGymId === gym.id) toggleGymStatus(gym)
+                            else { setConfirmingGymId(gym.id); setTimeout(() => setConfirmingGymId(c => (c === gym.id ? null : c)), 4000) }
+                          }}
+                          disabled={togglingGymId === gym.id}
+                          title={gym.status === 'active' ? 'Deactivate gym (owner and members lose access)' : 'Reactivate gym'}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200"
+                          style={{
+                            background: confirmingGymId === gym.id ? 'rgb(var(--color-danger))' : 'transparent',
+                            border: `1px solid ${confirmingGymId === gym.id ? 'rgb(var(--color-danger))' : 'rgb(var(--color-border))'}`,
+                            color: confirmingGymId === gym.id ? '#000' : 'rgb(var(--color-fg) / 0.4)',
+                          }}
                         >
-                          {gym.status === 'active' ? 'Deactivate' : 'Activate'}
+                          {togglingGymId === gym.id
+                            ? '…'
+                            : confirmingGymId === gym.id
+                              ? 'Confirm?'
+                              : gym.status === 'active' ? 'Deactivate' : 'Activate'}
                         </button>
                       </td>
                     </tr>
@@ -766,7 +787,7 @@ export default function AdminClient({
           </div>
         )}
 
-        {activeTab === 'privacy' && <DataRequestsPanel />}
+        {activeTab === 'privacy' && <DataRequestsPanel onPendingCountChange={setPendingPrivacyCount} />}
       </div>
 
       {/* Plan viewer modal */}

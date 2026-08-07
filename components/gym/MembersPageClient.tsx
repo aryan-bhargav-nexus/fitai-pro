@@ -117,7 +117,8 @@ export default function MembersPageClient({ ownerProfile, gymName, audience = 'g
         const res = await fetch('/api/intelligence/feed', { headers: { Authorization: `Bearer ${session?.access_token}` } })
         const data = await res.json()
         if (res.ok) setNeedsAttentionIds(new Set((data.attention || []).map((i: { memberId: string }) => i.memberId)))
-      } catch { /* segment just shows no matches on failure */ }
+        else toast.error("Couldn't load members needing attention. Please try again.")
+      } catch { toast.error("Couldn't load members needing attention. Please try again.") }
       finally { setLoadingSegment(false) }
     }
   }
