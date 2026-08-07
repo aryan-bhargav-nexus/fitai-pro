@@ -117,7 +117,7 @@ export default function RegeneratePlanSheet({ remaining, cap }: { remaining: num
           <>
             <div className="flex items-center justify-between mb-1">
               <h2 className="font-syne font-bold text-lg" style={{ color: tokens.textPrimary }}>Regenerate your plan</h2>
-              <button type="button" onClick={close} aria-label="Close" className="text-xl leading-none px-2 py-1" style={{ color: tokens.textMuted }}>×</button>
+              <button type="button" onClick={close} disabled={state === 'submitting'} aria-label="Close" className="text-xl leading-none px-2 py-1 disabled:opacity-40" style={{ color: tokens.textMuted }}>×</button>
             </div>
             {cap != null && (
               <p className="text-xs mb-5" style={{ color: exhausted ? tokens.warning : tokens.textMuted }}>

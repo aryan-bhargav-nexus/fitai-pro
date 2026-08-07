@@ -81,7 +81,10 @@ export default function BcaUploadForm() {
 
   if (submitting) {
     return (
-      <div className="rounded-2xl p-10 text-center" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
+      // min-h matches the dropzone+button it replaces (image preview at
+      // max-h-64 plus the submit button below) so submitting doesn't yank
+      // the rest of the page up.
+      <div className="rounded-2xl p-10 text-center min-h-[440px] flex flex-col items-center justify-center" style={{ background: tokens.surface, border: `1px solid ${tokens.border}` }}>
         <LoadingSpinner size={32} />
         <p className="text-sm mt-4" style={{ color: tokens.textMuted }}>Reading your report and refreshing your plan...</p>
       </div>
