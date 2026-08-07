@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 interface BackToVytalProps {
-  /** Where "back" actually goes. Defaults to the main gateway. */
+  /** Where "back" actually goes. Defaults to the homepage. */
   href?: string
   label?: string
   className?: string

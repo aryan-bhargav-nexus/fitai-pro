@@ -1,12 +1,9 @@
 import type { Metadata } from 'next'
 import HomeStoryExperience from '@/components/home-story/HomeStoryExperience'
 
-// Homepage gateway restructure: the full B2B marketing site (previously
-// rendered at `/`, unchanged section-for-section) now lives here. The old
-// `/gyms` (AudienceLanding gyms page) was relocated to `/gyms-legacy` first
-// so nothing was lost. Metadata below is what `/` used to inherit
-// implicitly from app/layout.tsx's defaults before those defaults were
-// repointed to describe the new gateway homepage instead.
+// Canonical marketing homepage — the full B2B marketing site. `/` is a
+// permanent redirect here (the old Gym-vs-Individual gateway chooser was
+// removed entirely; there is now exactly one public entry point).
 export const metadata: Metadata = {
   title: 'Vytal — Member Intelligence for Gyms',
   description:

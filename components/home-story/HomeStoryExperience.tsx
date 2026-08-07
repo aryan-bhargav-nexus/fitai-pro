@@ -22,12 +22,10 @@ import CredibilityStrip from './shared/CredibilityStrip'
 // `app/home-preview/page.tsx` (an unreachable fallback behind a
 // next.config.mjs redirect to `/`, kept only so the internal preview route
 // still renders something correct if that redirect is ever removed) both
-// render this exact same component. `app/page.tsx` itself is a separate,
-// lighter "choose your journey" gateway (components/gateway/*) that links
-// into this — it does NOT render this component directly (see Session 2's
-// gateway-repositioning pass, which made the Gym panel there primary
-// without inlining the full Gym story onto `/`). Every section here was
-// built and Founder-approved across Website Phases 1-9.
+// render this exact same component. `app/page.tsx` itself does not render
+// this component — it's a permanent redirect straight to `/gyms` (the old
+// Gym-vs-Individual gateway chooser was removed entirely). Every section
+// here was built and Founder-approved across Website Phases 1-9.
 export default function HomeStoryExperience() {
   return (
     <main className="bg-background">

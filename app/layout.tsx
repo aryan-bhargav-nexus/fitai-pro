@@ -24,18 +24,19 @@ const dmMono = DM_Mono({
 });
 
 const SITE_URL = "https://getvytal.in";
-// Homepage brand reposition: `/` introduces Vytal as one intelligence
-// platform, not software for gyms — no gym/member/trainer-specific language
-// here at all, that's one decision deeper at `/gyms`. These defaults are
-// inherited by any route without its own metadata override; `/gyms` carries
-// its own explicit gym-focused override, `/individual` its own separately.
+// Gateway removal: Vytal is a single Gym Intelligence Platform now, and `/`
+// is a permanent redirect straight to `/gyms` (no intermediate audience
+// choice). These are the sitewide fallback defaults inherited by any route
+// without its own metadata override (e.g. /login, /admin) — canonical points
+// at `/gyms`, the one real marketing entry point, since `/` itself never
+// serves content to crawlers.
 const OG_DESCRIPTION =
-  "Vytal transforms assessments, recovery, nutrition, attendance and progress into continuous intelligence that helps people make better decisions.";
+  "Vytal helps gyms understand which members need attention, why, and what trainers should do next — while giving every member a personalised workout, nutrition and AI assistant experience.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Vytal — One Intelligence Platform",
+    default: "Vytal — Member Intelligence for Gyms",
     template: "%s | Vytal",
   },
   description: OG_DESCRIPTION,
@@ -46,7 +47,7 @@ export const metadata: Metadata = {
     "fitness assessment", "AI fitness assistant", "Vytal", "gym management AI", "gym intelligence platform",
   ],
   authors: [{ name: "Vytal" }],
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/gyms" },
   robots: {
     index: true,
     follow: true,
@@ -54,14 +55,14 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: SITE_URL,
+    url: `${SITE_URL}/gyms`,
     siteName: "Vytal",
-    title: "Vytal — One Intelligence Platform",
+    title: "Vytal — Member Intelligence for Gyms",
     description: OG_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vytal — One Intelligence Platform",
+    title: "Vytal — Member Intelligence for Gyms",
     description: OG_DESCRIPTION,
   },
   // iOS "Add to Home Screen": use the V-logo tile and name the shortcut "Vytal".
