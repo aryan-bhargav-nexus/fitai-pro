@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import BackToVytal from '@/components/auth/BackToVytal'
 import { resolveHomeForContexts } from '@/lib/product-context'
+import { identifyUser, trackLogin } from '@/lib/analytics/client'
 
 const LoginOrb = dynamic(() => import('@/components/login/LoginOrb'), { ssr: false })
 
@@ -90,6 +91,16 @@ export default function LoginPage() {
         setLoading(false)
         return
       }
+
+      const primaryContext = contexts[0]
+      identifyUser(data.user.id, {
+        gym_id: primaryContext?.gym_id ?? undefined,
+        audience: primaryContext?.audience,
+        role: primaryContext?.role,
+        environment: process.env.NODE_ENV,
+      })
+      trackLogin({ audience: primaryContext?.audience, role: primaryContext?.role })
+
       if (routing.type === 'chooser') {
         // No Gym context on this identity (and no unambiguous single/last-
         // used context either) — hand off to the context chooser rather

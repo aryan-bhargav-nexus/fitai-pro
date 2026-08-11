@@ -3,6 +3,8 @@ import { sendDemoRequestEmail, sendDemoConfirmationEmail } from '@/lib/resend'
 import { logError } from '@/lib/error-logger'
 import { checkRateLimit, clientIp } from '@/lib/rate-limit'
 import { createServiceClient } from '@/lib/supabase/server'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 // Website Phase 9 — the new site's own Book a Demo submission endpoint.
 // Insert-first, notify-second: the lead is durably stored in demo_requests
@@ -82,6 +84,8 @@ export async function POST(req: NextRequest) {
     } catch (confirmErr) {
       await logError('book-demo:confirm', confirmErr, { severity: 'warning', context: { leadId: lead.id } })
     }
+
+    await captureServerEvent({ event: POSTHOG_EVENTS.DemoBooked, distinctId: lead.id })
 
     return NextResponse.json({ success: true })
   } catch (err) {

@@ -10,6 +10,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import BackToVytal from '@/components/auth/BackToVytal'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import { resolveHomeForContexts } from '@/lib/product-context'
+import { identifyUser, trackLogin } from '@/lib/analytics/client'
 
 // Vytal Individual's own login — dedicated product context, copy, and
 // post-auth destination. Reuses the same Supabase auth backend as the Gym
@@ -96,6 +97,16 @@ function IndividualLoginInner() {
         setLoading(false)
         return
       }
+
+      const primaryContext = contexts[0]
+      identifyUser(data.user.id, {
+        gym_id: primaryContext?.gym_id ?? undefined,
+        audience: primaryContext?.audience,
+        role: primaryContext?.role,
+        environment: process.env.NODE_ENV,
+      })
+      trackLogin({ audience: primaryContext?.audience, role: primaryContext?.role })
+
       if (routing.type === 'chooser' || routing.type === 'last_used') {
         // Multiple contexts and no unambiguous single destination — hand
         // off to the context chooser rather than guessing (Phase 6.6 Part 19).

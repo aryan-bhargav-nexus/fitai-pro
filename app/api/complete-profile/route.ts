@@ -7,6 +7,8 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
 import { evaluateMemberMemories } from '@/lib/services/memberMemory'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 // Server-side replacement for the direct browser -> Postgres write that used
 // to happen in app/onboard/page.tsx. Always operates on the caller's OWN
@@ -160,6 +162,12 @@ export async function POST(req: NextRequest) {
       await evaluateMemberMemories(supabase, updated.id)
         .catch(err => logError('memory:profile-trigger', err, { severity: 'warning', memberId: updated.id }))
     }
+
+    await captureServerEvent({
+      event: POSTHOG_EVENTS.ProfileUpdated,
+      distinctId: requestingUser.id,
+      properties: { gym_id: updated.gym_id },
+    })
 
     return NextResponse.json({ success: true })
   } catch (err) {

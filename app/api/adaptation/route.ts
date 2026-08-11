@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { canAccessMemberRow, getVisibleMemberIds } from '@/lib/services/permissions'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -187,6 +189,12 @@ export async function PATCH(req: NextRequest) {
 
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 })
 
+  await captureServerEvent({
+    event: action === 'approve' ? POSTHOG_EVENTS.PlanApproved : POSTHOG_EVENTS.PlanRejected,
+    distinctId: user.id,
+    properties: { gym_id: adaptRequest.gym_id, plan_id: adaptRequest.plan_id, reviewer_role: profile.role },
+  })
+
   return NextResponse.json({ success: true, status: updatePayload.status })
 }
 
@@ -278,6 +286,12 @@ export async function POST(req: NextRequest) {
   })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  await captureServerEvent({
+    event: POSTHOG_EVENTS.PlanSubmittedForReview,
+    distinctId: user.id,
+    properties: { gym_id: profile.gym_id, plan_id: planId, member_id: memberId },
+  })
 
   return NextResponse.json({ success: true })
 }

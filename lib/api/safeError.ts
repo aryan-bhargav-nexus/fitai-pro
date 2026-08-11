@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { logError } from '@/lib/error-logger'
+import { captureErrorEvent } from '@/lib/services/analytics'
 
 type Severity = 'warning' | 'error' | 'critical'
 
@@ -19,8 +20,14 @@ export function safeErrorResponse(
   source: string,
   err: unknown,
   fallback: string,
-  opts: { status?: number; severity?: Severity; memberId?: string } = {},
+  opts: { status?: number; severity?: Severity; memberId?: string; distinctId?: string } = {},
 ) {
   logError(source, err, { severity: opts.severity ?? 'error', memberId: opts.memberId }).catch(() => {})
+  // distinctId is opt-in: most call sites don't have (or need) a resolved
+  // user to attribute this to — passing it turns on the Section 7 "API
+  // failures" analytics event for that specific call site.
+  if (opts.distinctId) {
+    captureErrorEvent({ category: 'api_failure', distinctId: opts.distinctId, source }).catch(() => {})
+  }
   return NextResponse.json({ error: fallback }, { status: opts.status ?? 500 })
 }

@@ -4,6 +4,18 @@ import { verifyWebhookSignature, minimizeWebhookPayload, hashWebhookBody } from 
 import { logError } from '@/lib/error-logger'
 import { getPlan, type SubscriptionStatus } from '@/lib/billing/plans'
 import { computeIndividualSubscriptionPatch, computeIndividualPayFirstPatch } from '@/lib/individual/subscriptionWebhookLogic'
+import { captureServerEvent, flushAnalytics } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
+
+// Subscription lifecycle events this webhook cares about for product
+// analytics — a small subset of ORG_STATUS_MAP's event vocabulary, since not
+// every Razorpay event type maps to a Started/Renewed/Cancelled moment.
+const SUBSCRIPTION_LIFECYCLE_MAP: Record<string, typeof POSTHOG_EVENTS[keyof typeof POSTHOG_EVENTS]> = {
+  'subscription.activated': POSTHOG_EVENTS.SubscriptionStarted,
+  'subscription.charged': POSTHOG_EVENTS.SubscriptionRenewed,
+  'subscription.cancelled': POSTHOG_EVENTS.SubscriptionCancelled,
+  'subscription.completed': POSTHOG_EVENTS.SubscriptionCancelled,
+}
 
 export const maxDuration = 30
 
@@ -164,6 +176,19 @@ export async function POST(req: NextRequest) {
           await supabase.from('gyms').update(patch).eq('id', matchedGymId)
         }
       }
+    }
+
+    const lifecycleEvent = SUBSCRIPTION_LIFECYCLE_MAP[eventType]
+    const analyticsDistinctId = matchedMemberId || matchedGymId
+    if (lifecycleEvent && analyticsDistinctId && !outOfOrder) {
+      await captureServerEvent({
+        event: lifecycleEvent,
+        distinctId: analyticsDistinctId,
+        properties: matchedGymId ? { gym_id: matchedGymId } : { member_id: matchedMemberId ?? undefined },
+      })
+      // Serverless functions can freeze before an unflushed batch sends —
+      // this is a short-lived webhook invocation, so flush before returning.
+      await flushAnalytics()
     }
 
     return NextResponse.json({ received: true })

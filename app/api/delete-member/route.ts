@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { logError } from '@/lib/error-logger'
 import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 export async function POST(req: NextRequest) {
   try {
@@ -165,6 +167,14 @@ export async function POST(req: NextRequest) {
     const targetResult = await purgeAccount(member.id, member.user_id)
     totalStorageFailures += targetResult.storageFailures
     anyAuthDeleteFailed = anyAuthDeleteFailed || targetResult.authDeleteFailed
+
+    if (member.role === 'member') {
+      await captureServerEvent({
+        event: POSTHOG_EVENTS.MemberArchived,
+        distinctId: requestingUser.id,
+        properties: { gym_id: member.gym_id, member_id: member.id },
+      })
+    }
 
     const warnings: string[] = []
     if (totalStorageFailures > 0) {

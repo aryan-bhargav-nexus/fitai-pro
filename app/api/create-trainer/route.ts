@@ -4,6 +4,8 @@ import { sendWelcomeEmail } from '@/lib/resend'
 import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { generateTempPassword } from '@/lib/auth/tempPassword'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 export async function POST(req: NextRequest) {
   try {
@@ -93,6 +95,12 @@ export async function POST(req: NextRequest) {
     } catch (emailErr) {
       console.error('Trainer welcome email failed (non-fatal):', emailErr)
     }
+
+    await captureServerEvent({
+      event: POSTHOG_EVENTS.TrainerCreated,
+      distinctId: requestingUser.id,
+      properties: { gym_id: gymId, trainer_id: newUser.user.id },
+    })
 
     return NextResponse.json({ success: true, userId: newUser.user.id, tempPassword })
   } catch (err) {

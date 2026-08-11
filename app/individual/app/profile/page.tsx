@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { resolveBrandTokens } from '@/lib/design/theme'
+import SignOutLink from '@/components/analytics/SignOutLink'
 
 const tokens = resolveBrandTokens('individual')
 
@@ -93,13 +94,13 @@ export default async function IndividualProfilePage() {
         <Link href="/gyms" className="text-xs" style={{ color: tokens.textMuted }}>
           For Gyms &amp; Trainers →
         </Link>
-        <a
+        <SignOutLink
           href="/auth/signout?next=/individual/login"
           className="text-xs px-4 py-2 rounded-xl font-semibold"
           style={{ background: tokens.surface, border: `1px solid ${tokens.border}`, color: tokens.textSecondary }}
         >
           Sign out
-        </a>
+        </SignOutLink>
       </div>
     </div>
   )

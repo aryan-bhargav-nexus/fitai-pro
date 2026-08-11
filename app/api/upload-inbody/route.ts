@@ -4,6 +4,8 @@ import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
+import { captureServerEvent, captureErrorEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 export async function POST(req: NextRequest) {
   try {
@@ -74,6 +76,7 @@ export async function POST(req: NextRequest) {
       .upload(filePath, buffer, { contentType: file.type, upsert: false })
 
     if (uploadError) {
+      await captureErrorEvent({ category: 'upload_failure', distinctId: requestingUser.id, source: 'upload-inbody' })
       return safeErrorResponse('upload-inbody:storage', uploadError, "Couldn't upload your scan image. Please try again.", { memberId })
     }
 
@@ -104,6 +107,11 @@ export async function POST(req: NextRequest) {
           occurred_at: emitResult.event.occurred_at,
         })
       }
+      await captureServerEvent({
+        event: POSTHOG_EVENTS.BcaUploaded,
+        distinctId: requestingUser.id,
+        properties: { gym_id: profile.gym_id },
+      })
     }
 
     // The bucket is private — return the storage path, not a public URL. The

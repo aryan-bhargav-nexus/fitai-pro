@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Users, ClipboardList, TrendingUp, Gauge } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect } from '@/lib/analytics/client'
 import PendingCheckins from '@/components/gym/PendingCheckins'
 import CoachTip from '@/components/ui/CoachTip'
 import StatCard from '@/components/ui/StatCard'
@@ -91,7 +92,7 @@ export default function OverviewClient({ ownerProfile, gymName, audience = 'gym'
 
   const signOut = async () => {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   const commandItems = [

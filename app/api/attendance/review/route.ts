@@ -8,6 +8,8 @@ import { applyEventToMemberState } from '@/lib/services/memberState'
 import { evaluateMemberSignals } from '@/lib/services/signals'
 import { evaluateMemberMemories } from '@/lib/services/memberMemory'
 import { logError } from '@/lib/error-logger'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -85,6 +87,11 @@ export async function POST(req: NextRequest) {
       ]).catch(err => logError('signals:attendance-trigger', err, { severity: 'warning', memberId }))
       await evaluateMemberMemories(supabase, memberId)
         .catch(err => logError('memory:attendance-trigger', err, { severity: 'warning', memberId }))
+      await captureServerEvent({
+        event: POSTHOG_EVENTS.AttendanceCheckedIn,
+        distinctId: user.id,
+        properties: { gym_id: profile.gym_id, member_id: memberId },
+      })
     }
   }
 

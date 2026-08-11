@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect, trackSettingsUpdated } from '@/lib/analytics/client'
 import MyDataSection from '@/components/member/MyDataSection'
 import { resolveBrandTokens } from '@/lib/design/theme'
 
@@ -168,6 +169,7 @@ export default function MemberSettingsClient({ profile, userId, hasPlan = false,
         if (retryErr) throw retryErr
       }
       toast.success('Settings saved')
+      trackSettingsUpdated({ role: 'member' })
       if (hasPlan) setShowRegen(true)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not save settings')
@@ -212,7 +214,7 @@ export default function MemberSettingsClient({ profile, userId, hasPlan = false,
 
   async function handleSignOut() {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   if (regenerating) {

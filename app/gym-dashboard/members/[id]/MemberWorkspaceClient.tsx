@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { Pencil, History, ClipboardList } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect } from '@/lib/analytics/client'
 import GymShell from '@/components/gym/GymShell'
 import { Tabs } from '@/components/ui/Tabs'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
@@ -126,7 +127,7 @@ export default function MemberWorkspaceClient({ ownerProfile, gymName, audience 
 
   const signOut = async () => {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   const startEditing = () => {

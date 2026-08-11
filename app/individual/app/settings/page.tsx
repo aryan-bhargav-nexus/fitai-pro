@@ -4,6 +4,7 @@ import ChangePasswordButton from '@/components/individual-app/ChangePasswordButt
 import ReplayWalkthroughButtons from '@/components/individual-app/ReplayWalkthroughButtons'
 import { getMyProfileContexts, labelContexts, type ProfileContext } from '@/lib/identity/multiProduct'
 import ThemeToggle from '@/components/ui/ThemeToggle'
+import SignOutLink from '@/components/analytics/SignOutLink'
 
 // Settings — "How do I want this product to behave?" (Phase 0.3, Section 4).
 // Phase 2 Part 11: only genuinely functional pieces are wired up (Account →
@@ -55,9 +56,9 @@ export default async function IndividualSettingsPage() {
             <div className="text-white/80 text-sm font-medium">Sign out everywhere</div>
             <div className="text-white/30 text-xs mt-0.5">End your session on this and every device</div>
           </div>
-          <a href="/auth/signout?next=/individual/login" className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
+          <SignOutLink href="/auth/signout?next=/individual/login" className="text-xs px-4 py-2 rounded-xl font-semibold" style={{ background: tokens.surfaceSubtle, color: tokens.textSecondary }}>
             Sign out
-          </a>
+          </SignOutLink>
         </div>
       </div>
 

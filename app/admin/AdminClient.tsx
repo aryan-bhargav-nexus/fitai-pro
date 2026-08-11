@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect } from '@/lib/analytics/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import AssessmentTab from '@/components/member/AssessmentTab'
 import WorkoutTab from '@/components/member/WorkoutTab'
@@ -179,7 +180,7 @@ export default function AdminClient({
     // Full navigation through the server sign-out route so the auth cookies are
     // actually cleared (a soft router.push left the session alive).
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   const deleteMember = async (m: Member) => {

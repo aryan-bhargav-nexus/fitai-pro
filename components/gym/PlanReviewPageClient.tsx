@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect } from '@/lib/analytics/client'
 import toast from 'react-hot-toast'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import EmptyState from '@/components/ui/EmptyState'
@@ -81,7 +82,7 @@ export default function PlanReviewPageClient({ ownerProfile, gymName, audience =
 
   const signOut = async () => {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   return (

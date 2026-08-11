@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect, trackSettingsUpdated } from '@/lib/analytics/client'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import ListCard from '@/components/ui/ListCard'
 import StatCard from '@/components/ui/StatCard'
@@ -72,6 +73,7 @@ export default function GymOwnerSettingsClient({ profile, gymName, gymType, trai
       const { error } = await supabase.from('profiles').update({ name: name.trim() }).eq('id', profile.id)
       if (error) throw error
       toast.success('Settings saved')
+      trackSettingsUpdated({ role: 'gym_owner' })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not save settings')
     } finally { setSaving(false) }
@@ -93,7 +95,7 @@ export default function GymOwnerSettingsClient({ profile, gymName, gymType, trai
 
   async function handleSignOut() {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   return (

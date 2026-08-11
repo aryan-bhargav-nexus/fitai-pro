@@ -8,6 +8,8 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
 import { generateTempPassword } from '@/lib/auth/tempPassword'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 export async function POST(req: NextRequest) {
   try {
@@ -137,6 +139,11 @@ export async function POST(req: NextRequest) {
       // No temp password / welcome-credentials email — this person already
       // has a working Vytal login. A "you've been added" notification is a
       // real gap (Phase 6.6 report Section 37), not silently faked here.
+      await captureServerEvent({
+        event: POSTHOG_EVENTS.MemberCreated,
+        distinctId: requestingUser.id,
+        properties: { gym_id: gymId, member_id: linkedProfile.id, generation_source: 'linked_existing_identity' },
+      })
       return NextResponse.json({ success: true, userId: existingUserId, linkedExistingAccount: true })
     }
 
@@ -219,6 +226,12 @@ export async function POST(req: NextRequest) {
     } catch (emailErr) {
       await logError('create-member:welcome-email', emailErr, { severity: 'warning', context: { email } })
     }
+
+    await captureServerEvent({
+      event: POSTHOG_EVENTS.MemberCreated,
+      distinctId: requestingUser.id,
+      properties: { gym_id: gymId, member_id: newProfile.id, generation_source: 'staff_created' },
+    })
 
     return NextResponse.json({ success: true, userId: newUser.user.id, tempPassword })
   } catch (err) {

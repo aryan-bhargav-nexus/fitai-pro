@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect } from '@/lib/analytics/client'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import { INDIVIDUAL_COLORS } from '@/components/individual/palette'
 import { Flame, Dumbbell, Zap, type LucideIcon } from 'lucide-react'
@@ -305,6 +306,7 @@ export default function IndividualOnboardingPage() {
           <a
             href="/auth/signout?next=/individual/login"
             className="text-sm text-white/60 hover:text-white transition-colors py-2 px-2 -mr-2 shrink-0"
+            onClick={(e) => { e.preventDefault(); trackLogoutAndRedirect('/auth/signout?next=/individual/login') }}
           >
             Sign out
           </a>

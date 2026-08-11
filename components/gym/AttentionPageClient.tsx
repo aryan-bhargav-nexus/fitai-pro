@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect } from '@/lib/analytics/client'
 import IntelligenceFeed from '@/components/gym/IntelligenceFeed'
 import GymShell from '@/components/gym/GymShell'
 import { getLabels } from '@/lib/audience-labels'
@@ -27,7 +28,7 @@ export default function AttentionPageClient({ ownerProfile, gymName, audience = 
   const viewMember = (memberId: string) => router.push(`/gym-dashboard/members/${memberId}`)
   const signOut = async () => {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   return (

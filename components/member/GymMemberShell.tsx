@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Home, Dumbbell, Utensils, TrendingUp, Search } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect } from '@/lib/analytics/client'
 import MemberNavigation, { type MemberNavItem } from './MemberNavigation'
 import AIChatProvider from './AIChatProvider'
 import { resolveTokens } from '@/lib/design/memberTokens'
@@ -41,7 +42,7 @@ export default function GymMemberShell({ name, userId, gymName, hasPlans, childr
   const handleSignOut = async () => {
     const supabase = createClient()
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   // Vytal OS §18 — Search/Command Palette is mounted once at the shell

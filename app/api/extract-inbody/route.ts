@@ -8,6 +8,8 @@ import { emitMemberEvent } from '@/lib/services/events'
 import { applyEventToMemberState } from '@/lib/services/memberState'
 import { evaluateMemberSignals } from '@/lib/services/signals'
 import { evaluateMemberMemories } from '@/lib/services/memberMemory'
+import { captureServerEvent, captureErrorEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 export const maxDuration = 60
 
@@ -57,6 +59,8 @@ export async function POST(req: NextRequest) {
 
     const supabase = createServiceClient()
 
+    await captureServerEvent({ event: POSTHOG_EVENTS.BcaProcessingStarted, distinctId: requestingUser.id })
+
     // Download from the private bucket server-side — no public URL is ever exposed.
     const { data: fileData, error: downloadError } = await supabase.storage
       .from('inbody-images')
@@ -78,6 +82,7 @@ export async function POST(req: NextRequest) {
       metrics = await extractInBodyFromImage(imageBase64, contentType)
     } catch (aiErr) {
       await logError('extract-inbody:gemini', aiErr, { severity: 'warning', context: { memberId } })
+      await captureErrorEvent({ category: 'ai_failure', distinctId: requestingUser.id, source: 'extract-inbody' })
     }
 
     // DB foreign keys reference profiles.id, so resolve it from the auth user id
@@ -136,6 +141,11 @@ export async function POST(req: NextRequest) {
         .catch(err => logError('signals:bca-trigger', err, { severity: 'warning', memberId: profile.id }))
       await evaluateMemberMemories(supabase, profile.id)
         .catch(err => logError('memory:bca-trigger', err, { severity: 'warning', memberId: profile.id }))
+      await captureServerEvent({
+        event: POSTHOG_EVENTS.BcaProcessingCompleted,
+        distinctId: requestingUser.id,
+        properties: { gym_id: profile.gym_id, inbody_report_id: data.id },
+      })
     }
 
     return NextResponse.json({ success: true, inbody: data })

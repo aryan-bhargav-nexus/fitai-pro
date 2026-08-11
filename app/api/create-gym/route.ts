@@ -6,6 +6,8 @@ import { logError } from '@/lib/error-logger'
 import { safeErrorResponse } from '@/lib/api/safeError'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { generateTempPassword } from '@/lib/auth/tempPassword'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 export async function POST(req: NextRequest) {
   try {
@@ -107,6 +109,12 @@ export async function POST(req: NextRequest) {
         await logError('create-gym:welcome-email', e, { severity: 'warning', context: { ownerEmail } })
       }
     }
+
+    await captureServerEvent({
+      event: POSTHOG_EVENTS.GymCreated,
+      distinctId: requestingUser.id,
+      properties: { gym_id: gym.id, category: orgType },
+    })
 
     return NextResponse.json({ success: true, gymId: gym.id, password: tempPassword })
   } catch (err) {

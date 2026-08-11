@@ -6,6 +6,8 @@ import { emitMemberEvent } from '@/lib/services/events'
 import { completeWorkout } from '@/lib/services/workout'
 import { evaluateMemberSignals } from '@/lib/services/signals'
 import { requireUser, workoutErrorResponse, resolveContextParam } from '../../_lib'
+import { captureServerEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 // Part 12 — completes even with skipped/incomplete exercises. Idempotent:
 // completing an already-completed workout returns it unchanged.
@@ -39,6 +41,12 @@ export async function POST(req: Request, { params }: { params: { sessionId: stri
       // Session 2, Part 6 — real logged completion feeds workout.adherence_declining.
       await evaluateMemberSignals(eventsClient, memberId, ['workout.adherence_declining'])
         .catch(e => logError('signals:workout-complete-trigger', e, { severity: 'warning', memberId }))
+
+      await captureServerEvent({
+        event: POSTHOG_EVENTS.WorkoutCompleted,
+        distinctId: user.id,
+        properties: { gym_id: result.data.session.gym_id, session_id: result.data.session.id },
+      })
     }
 
     return NextResponse.json({ success: true, workout: result.data.session })

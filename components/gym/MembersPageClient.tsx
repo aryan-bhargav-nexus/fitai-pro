@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import { trackLogoutAndRedirect } from '@/lib/analytics/client'
 import { resolveBrandTokens } from '@/lib/design/theme'
 import { getLabels } from '@/lib/audience-labels'
 import { Table, TableHead, TableBody, TableRow, TableHeaderCell, TableCell } from '@/components/ui/Table'
@@ -172,7 +173,7 @@ export default function MembersPageClient({ ownerProfile, gymName, audience = 'g
 
   const signOut = async () => {
     try { await supabase.auth.signOut({ scope: 'global' }) } catch {}
-    window.location.href = '/auth/signout'
+    trackLogoutAndRedirect()
   }
 
   return (

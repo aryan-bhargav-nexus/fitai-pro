@@ -21,6 +21,8 @@ import { evaluateMemberSignals } from '@/lib/services/signals'
 import { firstNameOnly } from '@/lib/privacy/minimize'
 import { getBcaEntitlement, getRegenerationEntitlement, recordBcaAnalysis, recordPlanRegeneration } from '@/lib/individual/entitlements'
 import { validateRegenerationRequest, regenerationTargets, type RegenerationType } from '@/lib/individual/regeneration'
+import { captureServerEvent, captureErrorEvent } from '@/lib/services/analytics'
+import { POSTHOG_EVENTS } from '@/lib/events/posthogRegistry'
 
 // Free preview: a 3-day workout taster; nutrition + assessment stay locked.
 const FREE_ASSESSMENT = `## Your free preview
@@ -602,6 +604,7 @@ export async function POST(req: NextRequest) {
       // for this abort decision — both flags are already settled by the
       // time we get here.
       if (isRegeneration && (gymWorkoutGenerationFailed || gymNutritionGenerationFailed)) {
+        await captureErrorEvent({ category: 'generation_failure', distinctId: requestingUser.id, source: 'generate-plans' })
         const failedPart = gymWorkoutGenerationFailed && gymNutritionGenerationFailed
           ? 'plan'
           : gymWorkoutGenerationFailed ? 'workout plan' : 'nutrition plan'
@@ -675,6 +678,15 @@ export async function POST(req: NextRequest) {
         event_type: 'plan.generated',
         event_data: emitResult.event.event_data,
         occurred_at: emitResult.event.occurred_at,
+      })
+    }
+
+    const generationSource = isProfileUpdate ? 'profile_update' : isRegeneration ? 'regeneration' : 'onboarding'
+    for (const event of [POSTHOG_EVENTS.WorkoutGenerated, POSTHOG_EVENTS.NutritionGenerated, POSTHOG_EVENTS.AssessmentGenerated]) {
+      await captureServerEvent({
+        event,
+        distinctId: requestingUser.id,
+        properties: { gym_id: profile.gym_id, plan_id: savedPlan.id, generation_source: generationSource },
       })
     }
 
